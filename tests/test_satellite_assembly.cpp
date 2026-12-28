@@ -107,6 +107,6 @@ int main()
     rejectsInvalidComponentsWithoutChangingAssembly();
     uninstallsAndReturnsTheOriginalComponentState();
     clearResetsInstalledOwnership();
-    std::cout << "All satellite assembly tests passed.\\n";
+    std::cout << "All satellite assembly tests passed.\n";
     return 0;
 }
