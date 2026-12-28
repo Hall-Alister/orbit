@@ -31,13 +31,13 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 5
             Label {
-                text: "MISSION STATUS"
+                text: "APPLICATION STATUS"
                 color: Theme.textMuted
                 font.family: Theme.fontFamily
                 font.pixelSize: 10
             }
             Label {
-                text: "DOCKED / STANDBY"
+                text: "READY / IDLE"
                 color: Theme.success
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontBody
@@ -65,13 +65,13 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 5
             Label {
-                text: "SIMULATION"
+                text: "CORE MODULE"
                 color: Theme.textMuted
                 font.family: Theme.fontFamily
                 font.pixelSize: 10
             }
             Label {
-                text: "INITIALISED"
+                text: "LINKED / IDLE"
                 color: Theme.accent
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontBody

@@ -82,18 +82,6 @@ Rectangle {
                 font.bold: true
             }
         }
-
-        Rectangle {
-            x: parent.width * 0.82
-            y: parent.height * 0.48
-            width: 9
-            height: 9
-            radius: 2
-            rotation: 45
-            color: Theme.warning
-            border.color: Theme.background
-            border.width: 1
-        }
     }
 
     Column {
