@@ -1,6 +1,7 @@
 add_library(orbit_core STATIC
     SimulationClock.cpp
     OrbitalSimulation.cpp
+    OrbitalDebris.cpp
     OrbitalRuntime.cpp
     LateralSteering.cpp
     OrbitalElements.cpp
