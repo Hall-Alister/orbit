@@ -1,9 +1,10 @@
 # Orbit Janitor: current project status
 
-**Last updated:** 28 December 2026  
+**Last updated:** 29 December 2026  
 **Repository:** https://github.com/grepm/orbit  
 **Canonical design:** [DESIGN.md](DESIGN.md)  
-**Architecture:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+**Architecture:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)  
+**Development roadmap:** [ROADMAP.md](ROADMAP.md)
 
 ## Where the project is now
 
@@ -23,32 +24,36 @@ Orbit Janitor has a working technical foundation, not yet a playable salvage gam
 - **Satellite mass accounting:** sums caller-supplied non-component dry mass, installed component mass, and propellant mass without defining hull or fuel values.
 - **Qt application adapter:** deploy, pause, resume, stow, live telemetry, and keyboard steering-intent exposure.
 - **Qt Quick interface:** orbital viewport, telemetry panel, and visible steering status.
-- **Automated validation:** native Qt build, app startup smoke test, CTest, QML keyboard tests, WebAssembly build/package checks, and headless Chrome startup smoke test. The QML keyboard tests were added after the latest successful run and are awaiting CI.
+- **Automated validation:** native Qt build, app startup smoke test, CTest, QML keyboard tests, WebAssembly build/package checks, and headless Chrome startup smoke test. The QML keyboard tests and full-ellipse orbital validation both pass in CI.
 
 The preview's 7,000 km circular orbit is a deterministic engineering test scenario, not a confirmed campaign starting orbit.
 
 ## Latest validation
 
-- [Run 52300128025](https://github.com/grepm/orbit/actions/runs/52300128025): passed Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly on commit `21b6a8a728444f0fcfc1b0b48c9e13403840956b`. Linux configured, built, launched the application, and passed CTest. Browser built the WebAssembly app, verified the complete runtime, passed DOM checks, launched headless Chrome, and uploaded the browser build.
+- [Run 52302766765](https://github.com/grepm/orbit/actions/runs/52302766765): passed Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly on commit `cb9e8a66fda8bfbe9dd621e18378378eebd66622`. It validates the extracted QML keyboard handler tests and a full elliptical revolution, in addition to the native build, CTest, WebAssembly build/package checks, DOM checks, and headless Chrome startup.
 - [Run 52299330830](https://github.com/grepm/orbit/actions/runs/52299330830): previous successful baseline validating mass-accounting and thrust-physics integration.
-- The QML keyboard handler has now been extracted into a reusable component with direct key-event tests for both layouts, opposing keys, releases, and focus loss. This new test target has not yet been validated by CI.
+- The QML keyboard handler has direct key-event tests for both layouts, opposing keys, releases, auto-repeat handling, and focus loss.
+- Orbital integration now has a full elliptical-orbit test at the 120 Hz fixed step, checking periapsis, apoapsis, energy drift, angular-momentum drift, and return-position error.
 
 The Chrome check confirms Qt startup and rendering-host creation. It does not prove interactive keyboard behaviour in Chrome or on a Chromebook.
 
 ## Next implementation
 
-1. Validate the reusable QML keyboard handler with the new Qt Quick Test suite.
-2. Define the propulsion/fuel relationship before applying physical thrust: authoritative force, fuel consumption, and component-performance rules remain unresolved.
-3. Build a continuous orbital transfer planner. Manual plotting is confirmed, but waypoint-to-orbit mapping, route curve, and transfer solver remain open in DESIGN.md.
-4. Execute validated trajectories through the fixed-step runtime and connect transfer pacing.
-5. Add debris interception, collection, and the minimum salvage/recovery loop.
-6. Add maintenance, base power/upkeep, docking, saving, and campaign progression as separate systems.
+1. Begin PR #13: model orbital debris and deterministic encounter/proximity queries.
+2. Define the minimum propulsion/fuel relationship before applying physical thrust; authoritative force, fuel consumption, and component-performance rules remain unresolved.
+3. Build a prototype transfer path with continuous execution. Exact manual waypoint-to-orbit mapping and final route geometry are intentionally deferred until after the first playable prototype.
+4. Add collection, cargo, docking, and the minimum repeatable salvage/recovery loop.
+5. Follow the staged milestones in [ROADMAP.md](ROADMAP.md); the current estimate is six gameplay PRs after #11.
 
 ## Browser preview
 
 The WebAssembly target reuses the Qt Quick/C++ application rather than maintaining a separate JavaScript frontend. Headless Chrome startup is validated, but interactive browser input, sustained rendering, background-tab timing, and storage still need device-level testing.
 
 The GitHub Pages workflow is manual-only and has not been deployed. Public publishing is separate from CI.
+
+## Development roadmap
+
+The first playable browser prototype is currently estimated at approximately six additional gameplay PRs after #11 (targeting #18). The prototype will prove a small end-to-end salvage expedition; precision manual trajectory mapping, advanced route recommendations, and the full campaign are later work. See [ROADMAP.md](ROADMAP.md) for milestones and exit criteria.
 
 ## Pull requests
 
