@@ -1,3 +1,13 @@
 add_executable(orbit_core_tests test_core.cpp)
 target_link_libraries(orbit_core_tests PRIVATE orbit_core)
 add_test(NAME orbit_core_tests COMMAND orbit_core_tests)
+
+find_package(Qt6 6.8 REQUIRED COMPONENTS Qml Test)
+add_executable(orbit_app_tests
+    test_simulation_controller.cpp
+    ../src/app/SimulationController.cpp
+    ../src/app/SimulationController.h
+)
+target_include_directories(orbit_app_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(orbit_app_tests PRIVATE orbit_core Qt6::Qml Qt6::Test)
+add_test(NAME orbit_app_tests COMMAND orbit_app_tests)

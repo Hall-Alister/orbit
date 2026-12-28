@@ -12,27 +12,25 @@ Implementation boundaries and build instructions are in docs/ARCHITECTURE.md.
 - C++20 simulation core
 - CMake build system
 
-The standalone application does not depend on Quickshell or Omarchy. Optional
-desktop integration can be added later without coupling it to the game core.
+The standalone desktop application does not depend on Quickshell or Omarchy.
+The Qt-independent core is deliberately kept separate from presentation and
+platform layers so a future browser client can be evaluated without rewriting
+simulation rules. A browser release is exploratory, not currently a target.
 
 ## Current foundation
 
-This branch establishes the application shell and code boundaries:
-
 - A C++ application entry point loading an embedded QML module.
-- A dark semantic-token theme baseline, ready for future palette integration.
-- A reusable orbital viewport shell and telemetry panel.
-- A Qt-facing simulation controller that exposes read-only clock telemetry to QML.
-- A Qt-independent C++ core library.
-- Foundational 2D vector math.
-- A fixed-step simulation clock with bounded catch-up and safe configuration defaults.
-- Headless core tests registered with CTest.
-- GitHub Actions CI that configures, builds, smoke-tests application startup, and runs core tests.
+- A dark semantic-token theme baseline and reusable viewport/telemetry shell.
+- A Qt-facing simulation controller with event-loop scheduling, explicit
+  stopped/running/paused states, and read-only telemetry for QML.
+- A Qt-independent C++ core with vector math and a bounded fixed-step clock.
+- Headless core tests and Qt application-layer tests registered with CTest.
+- GitHub Actions CI that configures, builds, smoke-tests application startup,
+  and runs both test suites.
 
-The clock is configured but is not advanced until an application update loop drives
-it. No orbital physics or gameplay rules have been implemented. The existing
-Quickshell prototype files remain in the repository as historical reference and
-are not part of the standalone executable.
+The runtime starts only when explicitly requested; the idle application does
+not advance simulation time. No orbital physics or gameplay rules have been
+implemented. The historical Quickshell prototype is not part of this app.
 
 ## Build
 
@@ -44,4 +42,4 @@ Controls and Layouts QML modules are available at runtime.
     ctest --test-dir build --output-on-failure
     ./build/orbit-janitor
 
-See docs/ARCHITECTURE.md for the design boundaries and performance rules.
+See docs/ARCHITECTURE.md for design boundaries and performance rules.

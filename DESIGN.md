@@ -936,36 +936,33 @@ This section is the short-form authority for the current design baseline.
 | D-062 | Mars is a possible destination/expedition, not the location of the Titan colony. |
 | D-063 | A teenager on a human colony on Titan is part of the transmission/endgame thread. |
 | D-064 | The long-term objective is to reach Titan and make contact. |
-| D-065 | The game has persistent progression and a larger campaign thread. |
+| D-065 | The game has persistent progression and a larger campaign thread. |\n| D-066 | The current desktop implementation uses Qt 6 / Qt Quick, QML presentation, a C++20 simulation core, and CMake. This technical architecture was approved on 28 December 2026. |\n| D-067 | The C++ simulation core must remain independent of Qt and platform APIs where practical, preserving the option of a future browser client. |
 
 ---
 
 # 15. Proposals that must not be mistaken for confirmed requirements
 
-The following ideas appeared in assistant messages or were discussed tentatively. They may be revisited, but they are not locked.
+The following ideas appeared in assistant messages or were discussed tentatively. They may be revisited, but they are not locked. The current Qt/C++ implementation architecture is no longer a proposal; it is recorded in the confirmed decisions register.
 
-1. **Qt Quick as the final framework.** It was recommended, not explicitly approved by the user.
-2. **C++ simulation core.** Proposed architecture only.
-3. **A particular project directory structure or domain-model class list.** Proposed architecture only.
-4. **A specific Omarchy theme file path or palette-reading implementation.** Technical suggestion; verify current Omarchy documentation before using.
-5. **A specific Shift + arrow or Alt + arrow combination for generated route selection.** The modifier was not conclusively selected.
-6. **A precise CPU tier system or numerical accuracy scale.** No tiers or values were approved.
-7. **A fixed maximum number of manual waypoints based on CPU.** The user liked limitations, but the rule is not set.
-8. **A specific spline/curve algorithm for manually plotted paths.** The user said the path could be curved; implementation is open.
-9. **A fixed list of base subsystems beyond the confirmed power/solar requirement.** Batteries, cooling, communications, life support, and similar systems are not confirmed.
-10. **Automatic saving immediately upon docking.** The station menu includes a Save option; auto-save behaviour remains unresolved.
-11. **Independent autonomous fleet operations.** A possible later expansion, not a confirmed first-release feature.
-12. **A specific construction recipe or mandatory one-of-each component rule.** The old prototype had a fixed recipe, but the future construction system is not locked to it.
-13. **Exact repair costs, quantities, or field-repair rules.** Not decided.
-14. **Exact visual palette, accent colours, scanline intensity, flicker rate, or pixel-art pipeline.** Not decided.
-15. **Exact narrative explanation for humanity's disappearance.** Not decided.
-16. **Exact identity, dialogue, or backstory of the teenager on Titan.** Not decided.
-17. **A mandatory Mars progression stage.** Mars was discussed as a destination; its role in the campaign is open.
-18. **A specific post-Titan free-roam or post-game mode.** The main contact objective is confirmed; post-ending structure is open.
-19. **A particular campaign/base degradation rate, failure timer, or recovery grace period.** Not decided.
-20. **A particular save-slot count, autosave system, or campaign reset policy.** Not decided.
-
----
+1. **A particular project directory structure or domain-model class list.** The repository has an initial layout, but the final domain model remains open.
+2. **A specific Omarchy theme file path or palette-reading implementation.** Verify current Omarchy documentation before using.
+3. **A specific Shift + arrow or Alt + arrow combination for generated route selection.** The modifier was not conclusively selected.
+4. **A precise CPU tier system or numerical accuracy scale.** No tiers or values were approved.
+5. **A fixed maximum number of manual waypoints based on CPU.** The rule is not set.
+6. **A specific spline/curve algorithm for manually plotted paths.** Implementation is open.
+7. **A fixed list of base subsystems beyond the confirmed power/solar requirement.** Batteries, cooling, communications, life support, and similar systems are not confirmed.
+8. **Automatic saving immediately upon docking.** Auto-save behaviour remains unresolved.
+9. **Independent autonomous fleet operations.** A possible later expansion, not a confirmed first-release feature.
+10. **A specific construction recipe or mandatory one-of-each component rule.** The future construction system is not locked to one recipe.
+11. **Exact repair costs, quantities, or field-repair rules.** Not decided.
+12. **Exact visual palette, accent colours, scanline intensity, flicker rate, or pixel-art pipeline.** Not decided.
+13. **Exact narrative explanation for humanity's disappearance.** Not decided.
+14. **Exact identity, dialogue, or backstory of the teenager on Titan.** Not decided.
+15. **A mandatory Mars progression stage.** Mars's role in the campaign is open.
+16. **A specific post-Titan free-roam or post-game mode.** Post-ending structure is open.
+17. **A particular campaign/base degradation rate, failure timer, or recovery grace period.** Not decided.
+18. **A particular save-slot count, autosave system, or campaign reset policy.** Not decided.
+19. **A browser edition of Orbit Janitor.** This is an exploratory possibility raised because the user currently has a Chromebook. No browser framework, port, hosting, or release commitment has been approved.
 
 # 16. Explicitly ruled out or clarified approaches
 
@@ -1088,7 +1085,7 @@ These are design constraints for future development, not a complete technical ar
 12. Keep the flight computer's voice useful and characterful without making messages obstructive.
 13. Do not require Omarchy, Quickshell, Aether, or Herdr for the standalone game.
 14. Verify current repository state and current technical documentation before choosing implementation details.
-15. Do not begin implementation until the user explicitly says the ideation/specification is ready.
+15. Keep the C++ simulation core independent of Qt and platform APIs where practical, so a future browser client can be evaluated without rewriting game rules. A browser release is exploratory and is not currently approved.\n16. Do not implement unresolved gameplay systems until the relevant design decisions are sufficiently specified.
 
 ---
 

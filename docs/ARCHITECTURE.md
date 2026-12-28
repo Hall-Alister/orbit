@@ -38,8 +38,28 @@ The dependency direction must not reverse:
 - src/core/: Qt-independent game/simulation primitives and systems.
 - qml/: QML module and main application window.
 - qml/components/: reusable presentation components.
-- tests/: headless tests for the core.
+- tests/: headless tests for the core and Qt application adapters.
 - docs/: architecture and development notes.
+
+## Simulation runtime
+
+The Qt-facing SimulationController owns the event-loop adapter around the
+Qt-independent SimulationClock.
+
+- A QTimer requests periodic updates while a simulation is explicitly running.
+- A QElapsedTimer measures actual elapsed wall time with a monotonic clock;
+  timer intervals are scheduling requests, not assumed elapsed durations.
+- The core clock converts measured frame deltas into bounded fixed steps.
+- The controller has explicit stopped, running, and paused states.
+- Pausing stops scheduling and invalidates the elapsed-time baseline.
+  Resuming establishes a new baseline, so paused time is not simulated.
+- Stopping resets the current clock. Starting a new simulation also resets it.
+- The idle application remains stopped; no expedition or orbital simulation is
+  implied by the presence of this infrastructure.
+
+The timer requests an 8 ms interval and uses Qt::PreciseTimer. Qt does not
+guarantee exact wake-up times, so correctness depends on measured elapsed time
+and the core clock's catch-up bounds, not on a precise timer cadence.
 
 ## Simulation performance rules
 
@@ -51,36 +71,62 @@ The dependency direction must not reverse:
 6. Profile before adding threads, object pools, SIMD, or other complexity.
 7. Keep deterministic calculations deterministic. Randomness should later be supplied through an explicit seeded source, not hidden global state.
 
-The initial SimulationClock implements only fixed-step scheduling and bounded catch-up. Its constructor replaces invalid timing and step-limit arguments with named safe defaults. The Qt-facing SimulationController owns the clock instance and exposes read-only telemetry to QML. The application update loop will advance it when simulation activity is implemented; the current idle shell does not advance simulation time. Neither class implements orbital physics.
+The SimulationClock implements only fixed-step scheduling and bounded catch-up. The SimulationController supplies Qt event-loop scheduling and exposes read-only telemetry to QML. Neither class implements orbital physics.
 
 ## Testing
 
-The core test target is a plain C++ executable registered with CTest. It does not need a GUI, display server, or Qt Test. Add focused tests alongside each new core system.
+The core tests are plain C++ and do not need a GUI, display server, or Qt Test.
+They cover vector arithmetic and fixed-step clock behaviour.
 
-The first tests cover vector arithmetic and fixed-step clock behaviour. The GitHub Actions workflow also smoke-tests that the application can load its QML window using Qt's offscreen platform plugin.
+The application-layer test target uses Qt Test with a headless QCoreApplication.
+It checks runtime start, pause, resume, stop, and clock-reset behaviour.
 
-These checks validate the foundation only. They do not validate orbital physics, which has not yet been implemented.
+GitHub Actions also smoke-tests that the application can load its QML window
+using Qt's offscreen platform plugin. These checks validate the foundation only;
+they do not validate orbital physics.
 
 ## Build
-
-Configure, build, and test with:
 
     cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
     cmake --build build --parallel
     ctest --test-dir build --output-on-failure
     ./build/orbit-janitor
 
-Qt development packages for Qt 6.8+ and the Qt Quick Controls / Layouts QML runtime modules must be installed. Exact Arch package names should be checked against current Arch repositories when packaging is added.
+Qt development packages for Qt 6.8+ and the Qt Quick Controls / Layouts QML
+runtime modules must be installed. Exact Arch package names should be checked
+against current Arch repositories when packaging is added.
 
 ## Qt documentation
 
-Implementation patterns were checked against the current Qt 6.12 documentation on 28 December 2026. The project minimum remains Qt 6.8 to retain compatibility with the QTP0004 policy and modern QML module integration.
+Implementation patterns were checked against current Qt documentation on
+28 December 2026. The project minimum remains Qt 6.8.
 
 - Qt Quick: https://doc.qt.io/qt-6/qtquick-index.html
 - QML/CMake integration: https://doc.qt.io/qt-6/qtqml-cmake-integration.html
-- QTP0004 and QML subdirectories: https://doc.qt.io/qt-6/qt-cmake-policy-qtp0004.html
+- QTP0004: https://doc.qt.io/qt-6/qt-cmake-policy-qtp0004.html
 - QML singleton registration: https://doc.qt.io/qt-6/qml-singleton.html
-- QQmlApplicationEngine and loadFromModule: https://doc.qt.io/qt-6/qqmlapplicationengine.html
+- QQmlApplicationEngine: https://doc.qt.io/qt-6/qqmlapplicationengine.html
+- QTimer: https://doc.qt.io/qt-6/qtimer.html
+- QElapsedTimer: https://doc.qt.io/qt-6/qelapsedtimer.html
+
+## Browser delivery: exploratory only
+
+The current confirmed product remains a standalone desktop application. A
+browser-accessible edition is an idea worth evaluating because the user
+currently has a Chromebook, but no browser release or framework change has
+been approved.
+
+To keep that option open:
+
+- Preserve the Qt-independent C++ core and avoid platform APIs in game rules.
+- Keep input, rendering, persistence, audio, and platform integration behind
+  application-facing interfaces where practical.
+- Before choosing a browser strategy, build a small technical spike. Possible
+  approaches include a separate web presentation layer reusing a WebAssembly
+  build of the core, or a Qt for WebAssembly build. Neither is selected.
+- Browser compatibility, keyboard focus, storage quotas, audio policies, and
+  graphics backends remain constraints to test; a URL alone does not remove
+  compatibility problems.
 
 ## Deliberately deferred
 
@@ -90,3 +136,4 @@ Implementation patterns were checked against the current Qt 6.12 documentation o
 - Resource and asset pipeline.
 - Theme file discovery and Omarchy palette adapter.
 - AUR packaging and optional Quickshell integration.
+- Browser packaging and deployment.
