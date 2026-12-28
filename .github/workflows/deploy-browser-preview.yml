@@ -1,0 +1,95 @@
+name: Deploy browser preview
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Qt WebAssembly preview
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      # Qt 6.8 binary WebAssembly packages are built against Emscripten 3.1.56.
+      - name: Set up matching Emscripten SDK
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 3.1.56
+          actions-cache-folder: 'emsdk-cache'
+
+      - name: Install Qt WebAssembly
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          host: all_os
+          target: wasm
+          arch: wasm_singlethread
+          cache: true
+
+      - name: Make Qt WebAssembly CMake launcher executable
+        run: chmod +x "$QT_ROOT_DIR/bin/qt-cmake"
+
+      - name: Configure WebAssembly application
+        run: |
+          "$QT_ROOT_DIR/bin/qt-cmake" -S . -B build-wasm \
+            -DCMAKE_BUILD_TYPE=MinSizeRel \
+            -DBUILD_TESTING=OFF
+
+      - name: Build browser application
+        run: cmake --build build-wasm --parallel 2
+
+      - name: Verify and stage browser runtime
+        run: |
+          set -euo pipefail
+          for file in \
+            orbit-janitor.html \
+            orbit-janitor.js \
+            orbit-janitor.wasm \
+            qtloader.js \
+            qtlogo.svg
+          do
+            test -s "build-wasm/$file" || {
+              echo "Missing required WebAssembly runtime file: $file"
+              exit 1
+            }
+          done
+
+          mkdir -p web-dist
+          cp \
+            build-wasm/orbit-janitor.html \
+            build-wasm/orbit-janitor.js \
+            build-wasm/orbit-janitor.wasm \
+            build-wasm/qtloader.js \
+            build-wasm/qtlogo.svg \
+            web-dist/
+          touch web-dist/.nojekyll
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web-dist
+
+  deploy:
+    name: Publish browser preview
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
