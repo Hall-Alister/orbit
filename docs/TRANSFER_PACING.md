@@ -1,7 +1,7 @@
 # Transfer-time pacing
 
 **Status:** Initial pacing model, approved 28 December 2026  
-**Repository:** Hall-Alister/orbit
+**Repository:** https://github.com/grepm/orbit
 
 ## Player-facing rule
 
