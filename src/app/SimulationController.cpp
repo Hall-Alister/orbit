@@ -89,6 +89,41 @@ double SimulationController::speedKmPerSecond() const noexcept
     return std::hypot(velocity.x, velocity.y);
 }
 
+double SimulationController::eccentricity() const noexcept
+{
+    const auto elements = core::calculateOrbitalElements(runtime_.state());
+    return elements ? elements->eccentricity : 0.0;
+}
+
+double SimulationController::periapsisDistanceKm() const noexcept
+{
+    const auto elements = core::calculateOrbitalElements(runtime_.state());
+    return elements ? elements->periapsisDistanceKm : 0.0;
+}
+
+double SimulationController::apoapsisDistanceKm() const noexcept
+{
+    const auto elements = core::calculateOrbitalElements(runtime_.state());
+    return elements && elements->apoapsisDistanceKm ? *elements->apoapsisDistanceKm : 0.0;
+}
+
+bool SimulationController::hasApoapsis() const noexcept
+{
+    const auto elements = core::calculateOrbitalElements(runtime_.state());
+    return elements && elements->apoapsisDistanceKm.has_value();
+}
+
+double SimulationController::orbitalPeriodSeconds() const noexcept
+{
+    const auto elements = core::calculateOrbitalElements(runtime_.state());
+    return elements && elements->orbitalPeriodSeconds ? *elements->orbitalPeriodSeconds : 0.0;
+}
+
+bool SimulationController::hasOrbitalPeriod() const noexcept
+{
+    const auto elements = core::calculateOrbitalElements(runtime_.state());
+    return elements && elements->orbitalPeriodSeconds.has_value();
+}
 void SimulationController::deploySatellite()
 {
     if (state_ == State::Running) {
