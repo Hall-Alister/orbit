@@ -8,7 +8,7 @@
 namespace orbit::app {
 // Qt-facing runtime adapter. The core clock remains independent of Qt;
 // this class owns event-loop scheduling and exposes read-only telemetry.
-class SimulationController final : public QObject {
+class SimulationController : public QObject {
     Q_OBJECT
     QML_ELEMENT
     Q_PROPERTY(double fixedStepHz READ fixedStepHz CONSTANT)
