@@ -57,7 +57,7 @@ The timer requests an 8 ms interval and uses Qt::PreciseTimer. Qt does not guara
 
 `FlightKeyboardHandler.qml` is a reusable QML input adapter. It maps the confirmed A/D and H/L layouts to left/right intent through the SimulationController. It tracks key-down and key-up state rather than applying repeated commands on key auto-repeat. If both directions are held, the result is neutral; releasing one key restores the still-held direction. Losing active focus clears all held state so a missed key-release event cannot leave steering stuck.
 
-The handler does not apply thrust. The core controller can resolve steering intent into acceleration when supplied with a force and total mass, but the project has not yet defined authoritative thruster output, fuel consumption, or the complete mass sources. Until those decisions exist, the UI reports intent without pretending that a physical manoeuvre occurred.
+The handler does not apply thrust. The core controller can resolve steering intent into acceleration when supplied with a force and total mass. PropulsionController additionally consumes a caller-supplied propellant mass flow over a caller-supplied frame duration before applying lateral acceleration. The project has not yet defined authoritative thruster output, fuel flow, or complete mass sources, so the application still reports steering intent rather than selecting balance values.
 
 The QML interaction test suite exercises the actual reusable handler component with simulated key events. It covers A/D, H/L, opposing-key resolution, release behaviour, and focus-loss clearing. This is distinct from the headless Chrome startup smoke test, which verifies application startup but does not synthesize browser keyboard events.
 
@@ -71,7 +71,7 @@ The QML interaction test suite exercises the actual reusable handler component w
 6. Profile before adding threads, object pools, SIMD, or other complexity.
 7. Keep deterministic calculations deterministic. Randomness should later be supplied through an explicit seeded source, not hidden global state.
 
-The core contains the SimulationClock, OrbitalSimulation, OrbitalRuntime, OrbitalElements, TransferPacing, LateralSteering, ThrustPhysics, FlightCommandController, ComponentState, ComponentInventory, SatelliteAssembly, and SatelliteMass. These provide fixed-step orbital motion, derived two-body diagnostics, caller-supplied lateral thrust conversion, component ownership and mass accounting, and configurable presentation-time pacing. They do not yet execute transfer trajectories or implement collision handling and other gameplay rules.
+The core contains the SimulationClock, OrbitalSimulation, OrbitalRuntime, OrbitalElements, TransferPacing, LateralSteering, ThrustPhysics, FlightCommandController, PropellantTank, PropulsionController, ComponentState, ComponentInventory, SatelliteAssembly, and SatelliteMass. These provide fixed-step orbital motion, derived two-body diagnostics, caller-supplied lateral thrust conversion, bounded propellant storage, fuel-backed lateral thrust, component ownership and mass accounting, and configurable presentation-time pacing. They do not yet execute transfer trajectories or implement collision handling and other gameplay rules.
 
 ## Testing
 
@@ -119,7 +119,7 @@ Remaining browser device checks include keyboard focus and key handling, renderi
 ## Deliberately deferred
 
 - Orbital transfer solver/execution and collision rules. TransferPacing supplies a configurable presentation-time mapping but is not connected to a live transfer.
-- Final thruster force curve, fuel use, and component-derived propulsion performance. ThrustPhysics performs unit-correct conversion from caller-supplied force and mass; SatelliteMass sums explicitly supplied mass sources.
+- Final thruster force curve, fuel mass-flow values, and component-derived propulsion performance. PropulsionController accepts caller-supplied force, mass flow, total mass, and frame duration; it does not define final game balance.
 - Actual values and sources for non-component dry mass and propellant mass, fuel capacity/consumption, component slots, compatibility, and derived system performance.
 - Manual plotting's waypoint-to-orbital-state mapping, route curve, solver, editing behaviour, and feasibility rules.
 - Save-file schema and migration strategy.
