@@ -22,7 +22,7 @@
 - Earth-centred 2D gravity and caller-supplied thrust integration using velocity-Verlet.
 - Derived orbital diagnostics: energy, angular momentum, eccentricity, periapsis, apoapsis, and period when bound.
 - Qt-independent orbital runtime with fault containment.
-- Transfer-time pacing primitive capped at 120 seconds; no transfer solver or execution yet.
+- Transfer-time pacing primitive capped at 120 seconds; explicit caller-authored burn execution is implemented, but there is no route solver or navigation layer yet.
 - ThrustPhysics converts caller-supplied force and total mass into acceleration using Newton's second law; no thruster curves or fuel rules are defined.
 - FlightCommandController stores lateral steering intent and can apply caller-supplied force/mass to OrbitalRuntime.
 - Reusable QML FlightKeyboardHandler maps A/D and H/L to left/right. It tracks key-down/up state, ignores auto-repeat, resolves opposing inputs to neutral, and clears held state on focus loss. The app displays intent only; no physical thrust is applied yet.
@@ -53,11 +53,10 @@ The Chrome smoke test checks that Qt hides its loading spinner, reveals the appl
 
 ## Next implementation boundaries
 
-1. Start PR #13 with orbital debris state, deterministic scenarios, and encounter/proximity queries.
-2. Complete PR #15's fuel-backed propulsion validation. Connect the core path to the application only when explicit caller-supplied force, fuel-flow, and mass values can be provided.
-3. Build a minimum continuous transfer path for the prototype. Exact cursor/waypoint-to-orbital-state mapping and final route geometry are deliberately deferred until after the first playable prototype.
-4. Add debris capture, cargo, docking, and the smallest repeatable salvage loop.
-5. Follow the staged milestones and exit criteria in [ROADMAP.md](../ROADMAP.md). Current estimate: approximately six gameplay PRs after #11.
+1. Complete PR #16 validation for deterministic caller-authored transfer burn sequences.
+2. Build the prototype navigation layer that supplies explicit transfer plans without prematurely fixing final manual waypoint mapping or route geometry.
+3. Add debris capture, cargo, docking, and the smallest repeatable salvage loop.
+4. Follow the staged milestones and exit criteria in [ROADMAP.md](../ROADMAP.md). Current estimate: approximately eight gameplay PRs after #11.
 
 ## First playable estimate
 
