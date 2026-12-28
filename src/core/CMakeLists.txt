@@ -1,6 +1,7 @@
 add_library(orbit_core STATIC
     SimulationClock.cpp
     OrbitalSimulation.cpp
+    OrbitalRuntime.cpp
     OrbitalElements.cpp
     TransferPacing.cpp
 )
