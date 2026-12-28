@@ -1,4 +1,5 @@
 #include "core/SatelliteMass.h"
+#include "core/PropellantTank.h"
 #include "core/ThrustPhysics.h"
 
 #include <cmath>
@@ -88,6 +89,25 @@ void testInstalledMassReducesAccelerationForTheSameForce()
             "doubling total mass halves acceleration for the same thrust force");
 }
 
+
+void testTankContentsFeedTotalSatelliteMass()
+{
+    using namespace orbit::core;
+    SatelliteAssembly assembly;
+    require(assembly.install(component("tank-battery", 3.0)),
+            "installed component contributes to tank-backed mass");
+
+    const PropellantTank tank(80.0, 25.0);
+    const auto total = calculateTotalSatelliteMassKg(72.0, assembly, tank);
+    require(total.has_value(), "valid tank-backed mass is calculated");
+    require(std::abs(*total - 100.0) < 1e-12,
+            "tank-backed total includes current propellant mass");
+
+    const PropellantTank invalidTank(10.0, 11.0);
+    require(!calculateTotalSatelliteMassKg(72.0, assembly, invalidTank),
+            "invalid tank state is rejected by mass accounting");
+}
+
 void testInvalidAndOverflowingMassInputsAreRejected()
 {
     using namespace orbit::core;
@@ -113,6 +133,7 @@ int main()
     testZeroOptionalMassSourcesAreValid();
     testZeroTotalMassIsRejected();
     testInstalledMassReducesAccelerationForTheSameForce();
+    testTankContentsFeedTotalSatelliteMass();
     testInvalidAndOverflowingMassInputsAreRejected();
 
     std::cout << "All Orbit Janitor satellite mass tests passed.\n";
