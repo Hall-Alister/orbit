@@ -31,12 +31,13 @@ PR numbers after #11 are provisional sequencing targets. A milestone may be spli
 | #13 | Orbital world and debris | Model debris as independent orbital objects; deterministic world state; encounter/proximity queries; testable scenario setup. | Debris state advances consistently with the satellite and can be detected without relying on visual overlap. |
 | #14 | Propellant storage and mass | Add bounded tank capacity, explicit consume/refill operations, and tank-backed satellite mass accounting without inventing fuel rates or tank component rules. | Valid/invalid tank states and mass accounting are covered by tests. |
 | #15 | Fuel-backed propulsion | Connect caller-supplied thrust force, propellant mass flow, total mass, and frame duration to lateral steering and the orbital runtime. | Valid thrust changes the orbit and consumes the expected fuel; invalid inputs leave fuel and thrust unchanged; insufficient fuel does not consume propellant and clears runtime thrust. |
-| #16 | Prototype navigation and transfer | Provide a minimal player-facing way to select and execute a valid transfer between prototype orbital states; use the fixed-step runtime and transfer pacing. | A transfer changes the orbit continuously, can be previewed/committed, and does not teleport the satellite. |
-| #17 | Salvage and cargo | Implement one debris collection path, cargo ownership, and a useful recovery result. | Player can encounter, collect, retain, and recover salvage with tests for invalid and capacity/ownership cases based on approved rules. |
-| #18 | Base and expedition loop | Implement the minimum docking, station interaction, refuel/repair or replacement flow needed to turn salvage into another expedition. | Player can return, dock, resolve cargo, prepare, and launch again. |
-| #19 | First playable browser prototype | Integrate the vertical slice, add session progress, improve onboarding and feedback, and validate the complete browser loop. | A new player can start, complete a salvage expedition, return to base, and begin another without developer intervention. |
+| #16 | Transfer execution foundation | Execute explicit caller-authored burn segments through fixed-step orbital simulation, fuel accounting, and changing satellite mass. | Burn sequences advance continuously, track progress, complete/cancel safely, and abort cleanly on fuel or integration failure. |
+| #17 | Prototype navigation and transfer | Add a small prototype navigation layer that supplies valid transfer burn sequences and uses transfer pacing; keep final manual waypoint mapping deferred. | A selected transfer changes the orbit continuously, can be inspected/committed, and never teleports the satellite. |
+| #18 | Salvage and cargo | Implement one debris collection path, cargo ownership, and a useful recovery result. | Player can encounter, collect, retain, and recover salvage with tests for invalid and capacity/ownership cases based on approved rules. |
+| #19 | Base and expedition loop | Implement the minimum docking, station interaction, refuel/repair or replacement flow needed to turn salvage into another expedition. | Player can return, dock, resolve cargo, prepare, and launch again. |
+| #20 | First playable browser prototype | Integrate the vertical slice, add session progress, improve onboarding and feedback, and validate the complete browser loop. | A new player can start, complete a salvage expedition, return to base, and begin another without developer intervention. |
 
-**Planning estimate:** approximately seven additional gameplay PRs after PR #11, making PR #19 the current target for the first playable browser prototype. This is a planning estimate, not a fixed commitment. It may change as the canonical design is translated into tested systems.
+**Planning estimate:** approximately eight additional gameplay PRs after PR #11, making PR #20 the current target for the first playable browser prototype. This is a planning estimate, not a fixed commitment. It may change as the canonical design is translated into tested systems.
 
 ## Trajectory mapping: prototype versus later development
 
@@ -91,6 +92,8 @@ The exact meaning and desired behaviour of the proposed curl-based setup should 
 
 As of 29 December 2026:
 - PR #11 is the cumulative core/browser-validation PR against main.
-- The elliptical-orbit validation test is committed as `cb9e8a6`.
-- CI run [52302766765](https://github.com/grepm/orbit/actions/runs/52302766765) passed Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly.
-- The current application is a technical orbital preview, not a playable salvage loop.
+- PR #13 adds deterministic orbital debris.
+- PR #14 adds bounded propellant storage and tank-backed satellite mass accounting; [push run 52308844481](https://github.com/grepm/orbit/actions/runs/52308844481) and [PR run 52308852841](https://github.com/grepm/orbit/actions/runs/52308852841) passed Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly.
+- PR #15 adds caller-configured fuel-backed lateral propulsion; [push run 52310705244](https://github.com/grepm/orbit/actions/runs/52310705244) and [PR run 52310714838](https://github.com/grepm/orbit/actions/runs/52310714838) passed both CI targets.
+- PR #16 adds explicit continuous transfer burn-sequence execution. Its latest CI is pending.
+- The current application is still a technical orbital preview, not a playable salvage loop.
