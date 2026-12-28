@@ -8,7 +8,7 @@
 
 ## Where the project is now
 
-Orbit Janitor has a working technical foundation, not yet a playable salvage game. The Qt Quick application displays a live Earth-centred orbital preview. The C++ simulation runs independently of the interface, and the same application builds for Qt WebAssembly. Draft PRs #13–#16 add deterministic orbital debris, bounded propellant storage with tank-backed mass accounting, caller-configured fuel-backed lateral propulsion, and explicit continuous burn-sequence execution.
+Orbit Janitor has a working technical foundation, not yet a playable salvage game. The Qt Quick application displays a live Earth-centred orbital preview. The C++ simulation runs independently of the interface, and the same application builds for Qt WebAssembly. Draft PRs #13–#17 add deterministic orbital debris, bounded propellant storage with tank-backed mass accounting, caller-configured fuel-backed lateral propulsion, continuous burn-sequence execution, and wall-clock paced transfer execution.
 
 ## What exists
 
@@ -34,7 +34,7 @@ The preview's 7,000 km circular orbit is a deterministic engineering test scenar
 ## Latest validation
 
 - PR #15 passed Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly: [push run 52310705244](https://github.com/grepm/orbit/actions/runs/52310705244) and [PR run 52310714838](https://github.com/grepm/orbit/actions/runs/52310714838).
-- PR #16 adds the first explicit transfer execution layer; its CI is pending.
+- PR #16 passed Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly, including native tests, WebAssembly packaging, DOM checks, and headless Chrome startup: [run 52312517719](https://github.com/grepm/orbit/actions/runs/52312517719).
 
 - [Run 52302766765](https://github.com/grepm/orbit/actions/runs/52302766765): passed Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly on commit `cb9e8a66fda8bfbe9dd621e18378378eebd66622`. It validates the extracted QML keyboard handler tests and a full elliptical revolution, in addition to the native build, CTest, WebAssembly build/package checks, DOM checks, and headless Chrome startup.
 - [Run 52299330830](https://github.com/grepm/orbit/actions/runs/52299330830): previous successful baseline validating mass-accounting and thrust-physics integration.
@@ -67,7 +67,7 @@ PR [#11](https://github.com/grepm/orbit/pull/11) is the single cumulative core/b
 ## Important limits
 
 - The project is not yet the first playable salvage loop.
-- Core debris-world, fuel, and transfer-execution primitives now exist in draft PRs #13–#16. Collision/docking/capture, cargo, base upkeep, campaign save, and narrative progression are not yet implemented in the playable application.
+- Core debris-world, fuel, and transfer-execution primitives now exist in draft PRs #13–#17. Collision/docking/capture, cargo, base upkeep, campaign save, and narrative progression are not yet implemented in the playable application.
 - Installed components contribute mass, but do not yet derive thrust, power, CPU, scoop, or other performance.
 - The core can now apply caller-configured fuel-backed lateral thrust. The Qt application still exposes steering intent rather than selecting final force, mass-flow, and mass values.
 - Do not invent unresolved gameplay rules to accelerate implementation; DESIGN.md remains authoritative.
