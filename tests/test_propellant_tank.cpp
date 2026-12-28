@@ -68,7 +68,7 @@ void testInvalidInitialStatesCannotBeMutated()
     const PropellantTank zeroCapacity(0.0, 0.0);
     const PropellantTank negativeCapacity(-1.0, 0.0);
     const PropellantTank negativeMass(100.0, -1.0);
-    const PropellantTank overfilled(100.0, 101.0);
+    PropellantTank overfilled(100.0, 101.0);
     const PropellantTank nonFinite(infinity, 0.0);
 
     require(!zeroCapacity.isValid(), "zero capacity is invalid");
