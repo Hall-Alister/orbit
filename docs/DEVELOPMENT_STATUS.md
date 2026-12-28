@@ -32,6 +32,7 @@ The following implementation branches are intentionally stacked. All listed PRs 
 | [#6](https://github.com/grepm/orbit/pull/6) | `feature/live-orbital-preview` | Live Qt/QML orbital preview and runtime controls | PR #5 branch |
 | [#7](https://github.com/grepm/orbit/pull/7) | `feature/browser-wasm-build` | Qt 6.8 single-threaded WebAssembly build experiment | PR #6 branch |
 | [#8](https://github.com/grepm/orbit/pull/8) | `feature/lateral-steering-core` | Qt-independent lateral steering command model and tests | PR #7 branch |
+| [#9](https://github.com/grepm/orbit/pull/9) | `feature/orbital-telemetry` | Expose derived orbital elements in the QML telemetry panel | PR #8 branch |
 
 Do not retarget or merge the stack casually. Review CI and diffs in dependency order. If a parent PR changes, re-check the descendants.
 
@@ -46,11 +47,14 @@ Do not retarget or merge the stack casually. Review CI and diffs in dependency o
 - Live orbital preview (PR #6): deploys a deterministic 7,000 km circular-orbit test scenario, renders Earth and the satellite in QML, and exposes orbital radius, speed, simulation time, and step count. Pause/resume/stow are wired to the runtime.
 - PR #6 validation: GitHub Actions run [52256154844](https://github.com/grepm/orbit/actions/runs/52256154844) completed successfully for head `e1eb1ca3c50830652ce5c9798269c8bea7535f5a`, including the native Qt 6.8 build, QML startup smoke test, and CTest suite.
 - Browser build experiment (PR #7): adds a separate Qt 6.8 `wasm_singlethread` CI job using Emscripten 3.1.56. It is intended to test whether the existing Qt Quick application can be built for Chrome without a second UI. Browser runtime behaviour and deployment are not yet validated.
-- Lateral steering command model (PR #8): maps left/neutral/right to a caller-configured acceleration perpendicular to the satellite's current velocity. The core does not set thrust strength, fuel use, mass conversion, or key-repeat behaviour. Deterministic unit tests cover direction, perpendicularity, magnitude, orientation changes, and invalid input. The first CI run exposed an incorrect expected sign in the rotated-velocity test; the expectation has been corrected to match the documented counter-clockwise convention.
+- Lateral steering command model (PR #8): maps left/neutral/right to a caller-configured acceleration perpendicular to the satellite's current velocity. The core does not set thrust strength, fuel use, mass conversion, or key-repeat behaviour. Deterministic unit tests cover direction, perpendicularity, magnitude, orientation changes, and invalid input.
+- Orbital telemetry (PR #9): exposes eccentricity, periapsis, apoapsis, and orbital period from the existing core calculation through read-only Qt properties and QML labels. Unbound trajectories use explicit availability flags rather than fabricated apoapsis/period values. Controller tests cover the deterministic circular staging orbit.
 
 The current project now has a live orbital preview, but it is not yet the first playable salvage loop. It does not yet have player steering, transfer planning/execution, debris, collection, fuel, mass/component systems, collision handling, campaign persistence, or finished gameplay UI.
 
-## Immediate handoff: PR #7 browser build and PR #8 steering core
+## Immediate handoff: PR #7 browser build, PR #8 steering core, and PR #9 telemetry
+
+PR #8's latest native and WebAssembly Actions run [52269031236](https://github.com/grepm/orbit/actions/runs/52269031236) passed. PR #7's browser workflow also passed in [run 52269003064](https://github.com/grepm/orbit/actions/runs/52269003064). PR #9 adds read-only orbital telemetry and is awaiting its own CI run.
 
 PR #6 is validated. GitHub Actions run [52256154844](https://github.com/grepm/orbit/actions/runs/52256154844) passed the native Qt 6.8 build, QML startup smoke test, and CTest suite for its head SHA.
 
