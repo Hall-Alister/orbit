@@ -24,10 +24,19 @@ std::uint32_t OrbitalRuntime::advance(double frameDeltaSeconds) noexcept
         return 0;
     }
 
-    return advanceFixedSteps(clock_.advance(frameDeltaSeconds));
+    return integrateFixedSteps(clock_.advance(frameDeltaSeconds));
 }
 
 std::uint32_t OrbitalRuntime::advanceFixedSteps(std::uint32_t steps) noexcept
+{
+    // Exact-step mode is independent of any fractional render-frame backlog.
+    clock_.reset();
+    const std::uint32_t completed = integrateFixedSteps(steps);
+    clock_.reset();
+    return completed;
+}
+
+std::uint32_t OrbitalRuntime::integrateFixedSteps(std::uint32_t steps) noexcept
 {
     if (status_ == Status::Faulted) {
         return 0;
