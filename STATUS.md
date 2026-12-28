@@ -22,7 +22,7 @@ The same application also builds for Qt WebAssembly. The browser build has now p
 - **Orbital diagnostics:** specific energy, angular momentum, eccentricity, periapsis, apoapsis, and orbital period where the orbit is bound.
 - **Runtime coordinator:** connects the fixed-step clock to the orbital simulation and safely faults if integration fails.
 - **Transfer pacing primitive:** maps a physical duration to a configurable real-time duration capped at 120 seconds. It does not yet calculate or execute transfers.
-- **Lateral steering primitive:** calculates acceleration perpendicular to the current velocity. It does not yet decide thrust strength, fuel consumption, mass conversion, or key-repeat behaviour.
+- **Component state model:** records the confirmed component families and keeps rarity, inherent quality, condition, and physical mass as separate properties. Validation is implemented without defining rarity tiers, slots, recipes, or balance values. A dedicated deterministic test suite covers valid and invalid states.\n- **Lateral steering primitive:** calculates acceleration perpendicular to the current velocity. It does not yet decide thrust strength, fuel consumption, mass conversion, or key-repeat behaviour.
 - **Qt application adapter:** deploy, pause, resume, and stow controls plus live telemetry.
 - **Qt Quick interface:** dark orbital viewport and telemetry panel.
 - **Automated validation:** native Qt build, application startup check, CTest, WebAssembly build/package checks, and headless Chrome startup smoke test.
@@ -44,11 +44,11 @@ The next major task is to turn the existing physics utilities into a coherent, p
 Planned order:
 
 1. **Consolidate the repository workflow.** Reduce the stacked PR chain to a small review surface while preserving the validated work. Do not discard commits or merge without the required review/approval.
-2. **Define the flight-command boundary.** Connect keyboard intent to a core command model without putting physics in QML. Keep final thrust strength, fuel use, mass conversion, and repeat timing configurable or unresolved until the design supports a decision.
-3. **Build transfer planning as a core system.** A route must represent a continuous trajectory, not a teleport or a direct altitude assignment. Validate planning separately from execution.
-4. **Execute transfers through the fixed-step runtime.** Connect the existing pacing primitive only after trajectory execution is physically and numerically stable.
-5. **Add the first salvage loop.** Introduce debris targets, interception/capture, and recovery rules from DESIGN.md before adding inventory or progression complexity.
-6. **Build campaign systems.** Satellite components, fuel/mass, base power and upkeep, docking, save/load, and campaign failure follow in separate testable layers.
+2. **Build the satellite assembly and inventory model.** Use the new component state type as a value object, then define explicit aggregate/ownership rules without inventing slot compatibility or crafting recipes.\n3. **Define the flight-command boundary.** Connect keyboard intent to a core command model without putting physics in QML. Keep final thrust strength, fuel use, mass conversion, and repeat timing configurable or unresolved until the design supports a decision.
+4. **Build transfer planning as a core system.** A route must represent a continuous trajectory, not a teleport or a direct altitude assignment. Validate planning separately from execution.
+5. **Execute transfers through the fixed-step runtime.** Connect the existing pacing primitive only after trajectory execution is physically and numerically stable.
+6. **Add the first salvage loop.** Introduce debris targets, interception/capture, and recovery rules from DESIGN.md before adding inventory or progression complexity.
+7. **Build campaign systems.** Satellite components, fuel/mass, base power and upkeep, docking, save/load, and campaign failure follow in separate testable layers.
 
 This order is deliberate: the orbital simulation is the foundation on which navigation and salvage depend. A larger interface or more decorative telemetry would not make the game more playable.
 
