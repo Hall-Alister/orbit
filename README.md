@@ -10,7 +10,7 @@ The canonical gameplay specification and decision register is in [DESIGN.md](DES
 
 The repository currently contains a live orbital simulation preview, a Qt-independent orbital dynamics core, orbital diagnostics, transfer-time pacing primitives, and a lateral steering command model. The native Qt application builds and has automated startup and test coverage. A separate Qt WebAssembly build is being evaluated so the project can eventually be tested in a browser on devices such as Chromebooks.
 
-The browser build is experimental. A successful compile and an actual Chrome runtime test are still required before browser support can be claimed.
+The browser build is experimental. CI now checks that the complete Qt runtime package is present and attempts a headless Chrome startup smoke test. Interactive testing on a real Chrome/Chromebook device is still required before browser support can be claimed.
 
 ## Current technology
 
@@ -67,7 +67,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for dependency boundaries, perf
 
 ## Browser direction
 
-The browser experiment uses Qt for WebAssembly to reuse the existing Qt Quick interface and C++ application layer. It is not a separate web implementation and is not yet a supported release target. CI packages the generated HTML, JavaScript, WebAssembly binary, Qt loader, and Qt splash asset as one artifact. A complete artifact is a prerequisite, not proof of runtime compatibility. The remaining milestone is real Chrome testing of startup, rendering, keyboard focus/input, and simulation behaviour when the tab is backgrounded.
+The browser experiment uses Qt for WebAssembly to reuse the existing Qt Quick interface and C++ application layer. It is not a separate web implementation and is not yet a supported release target. CI packages the generated HTML, JavaScript, WebAssembly binary, Qt loader, and Qt splash asset as one artifact, then attempts a headless Chrome startup check. That check is not a substitute for interactive testing of rendering, keyboard focus/input, and simulation behaviour when the tab is backgrounded on a real Chromebook.
 
 ## Contributing and design changes
 
