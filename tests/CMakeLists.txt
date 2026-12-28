@@ -58,3 +58,7 @@ add_test(NAME orbit_satellite_mass_tests COMMAND orbit_satellite_mass_tests)
 add_executable(orbit_propellant_tank_tests test_propellant_tank.cpp)
 target_link_libraries(orbit_propellant_tank_tests PRIVATE orbit_core)
 add_test(NAME orbit_propellant_tank_tests COMMAND orbit_propellant_tank_tests)
+
+add_executable(orbit_propulsion_controller_tests test_propulsion_controller.cpp)
+target_link_libraries(orbit_propulsion_controller_tests PRIVATE orbit_core)
+add_test(NAME orbit_propulsion_controller_tests COMMAND orbit_propulsion_controller_tests)
