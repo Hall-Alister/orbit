@@ -25,6 +25,7 @@ The same application builds for Qt WebAssembly. Headless Chrome has successfully
 - **Lateral steering primitive:** calculates acceleration perpendicular to the current velocity. It does not yet decide thrust strength, fuel consumption, mass conversion, or key-repeat behaviour.
 - **Component state model:** records the confirmed component families and keeps rarity, inherent quality, condition, and physical mass separate. Validation does not define rarity tiers, slots, recipes, or balance values.
 - **Component inventory:** stores individual component instances, supports adding/removing them, and tracks aggregate physical mass. There is no arbitrary capacity or slot rule.
+- **Satellite assembly:** owns installed component instances, supports installation/removal, counts component families, and derives installed component mass. It does not define slots, compatibility, recipes, or performance bonuses.
 - **Qt application adapter:** deploy, pause, resume, and stow controls plus live telemetry.
 - **Qt Quick interface:** dark orbital viewport and telemetry panel.
 - **Automated validation:** native Qt build, application startup check, CTest, WebAssembly build/package checks, and headless Chrome startup smoke test.
@@ -69,7 +70,7 @@ PR #11 is now the single cumulative core/browser-validation review against `main
 
 - The project is not yet the first playable salvage loop.
 - There is no debris field, collision/docking/capture logic, fuel system, resource cargo, base upkeep, campaign save system, or narrative progression in the current preview.
-- The component inventory is a data foundation, not a complete satellite assembly or installation system.
+- Satellite assembly now owns installed components and tracks installed mass, but does not yet derive thrust, power, CPU, scoop, or other system performance.
 - The steering model is a mathematical primitive, not integrated player control.
 - The browser startup smoke test is not a substitute for interactive Chromebook testing.
 - Unresolved gameplay decisions remain governed by DESIGN.md; do not invent them just to accelerate implementation.
