@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/FlightCommandController.h"
 #include "core/OrbitalElements.h"
 #include "core/OrbitalRuntime.h"
 
@@ -12,7 +13,8 @@
 namespace orbit::app {
 
 // Qt-facing adapter for the headless orbital runtime. It owns event-loop
-// scheduling and publishes read-only orbital telemetry to QML.
+// scheduling, publishes telemetry, and translates application input into
+// core flight-command intent.
 class SimulationController : public QObject {
     Q_OBJECT
     QML_ELEMENT
@@ -23,6 +25,7 @@ class SimulationController : public QObject {
     Q_PROPERTY(bool isRunning READ isRunning NOTIFY stateChanged)
     Q_PROPERTY(bool isPaused READ isPaused NOTIFY stateChanged)
     Q_PROPERTY(bool isDeployed READ isDeployed NOTIFY stateChanged)
+    Q_PROPERTY(QString steeringIntent READ steeringIntent NOTIFY steeringIntentChanged)
     Q_PROPERTY(double satelliteXKm READ satelliteXKm NOTIFY telemetryChanged)
     Q_PROPERTY(double satelliteYKm READ satelliteYKm NOTIFY telemetryChanged)
     Q_PROPERTY(double orbitalRadiusKm READ orbitalRadiusKm NOTIFY telemetryChanged)
@@ -44,6 +47,7 @@ public:
     [[nodiscard]] bool isRunning() const noexcept;
     [[nodiscard]] bool isPaused() const noexcept;
     [[nodiscard]] bool isDeployed() const noexcept;
+    [[nodiscard]] QString steeringIntent() const;
     [[nodiscard]] double satelliteXKm() const noexcept;
     [[nodiscard]] double satelliteYKm() const noexcept;
     [[nodiscard]] double orbitalRadiusKm() const noexcept;
@@ -55,6 +59,9 @@ public:
     [[nodiscard]] double orbitalPeriodSeconds() const noexcept;
     [[nodiscard]] bool hasOrbitalPeriod() const noexcept;
 
+    Q_INVOKABLE void setSteeringLeft();
+    Q_INVOKABLE void setSteeringRight();
+    Q_INVOKABLE void clearSteering();
     Q_INVOKABLE void deploySatellite();
     Q_INVOKABLE void startSimulation();
     Q_INVOKABLE void pauseSimulation();
@@ -64,13 +71,16 @@ public:
 signals:
     void telemetryChanged();
     void stateChanged();
+    void steeringIntentChanged();
 
 private:
     enum class State { Stowed, Running, Paused };
     [[nodiscard]] static core::OrbitalState initialOrbit() noexcept;
+    void setSteering(core::LateralSteeringDirection direction);
     void onTimerTick();
 
     core::OrbitalRuntime runtime_;
+    core::FlightCommandController flightCommands_;
     QTimer timer_;
     QElapsedTimer elapsedTimer_;
     State state_ = State::Stowed;

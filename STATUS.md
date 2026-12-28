@@ -23,31 +23,29 @@ The same application builds for Qt WebAssembly. Headless Chrome has successfully
 - **Runtime coordinator:** connects the fixed-step clock to the orbital simulation and safely faults if integration fails.
 - **Transfer pacing primitive:** maps a physical duration to a configurable real-time duration capped at 120 seconds. It does not yet calculate or execute transfers.
 - **Thrust physics:** converts caller-supplied thrust force in newtons and total mass in kilograms to acceleration in km/s² using Newton's second law. Invalid or overflowing inputs are rejected.
-- **Flight-command controller:** stores left/right/neutral steering intent, resolves it against current orbital velocity, converts caller-supplied force and total mass into acceleration, and applies the result to the runtime. Keyboard mapping, mass composition, thruster curves, fuel use, and repeat timing remain unimplemented.
+- **Flight-command controller:** stores left/right/neutral steering intent, resolves it against current orbital velocity, converts caller-supplied force and total mass into acceleration, and applies the result to the runtime. Keyboard mapping now reaches this controller through the Qt application adapter. The current UI exposes steering intent, but does not apply thrust because force, mass composition, thruster curves, and fuel use are not yet defined.
 - **Component state model:** records the confirmed component families and keeps rarity, inherent quality, condition, and physical mass separate. Validation does not define rarity tiers, slots, recipes, or balance values.
 - **Component inventory:** stores individual component instances, supports adding/removing them, and tracks aggregate physical mass. There is no arbitrary capacity or slot rule.
 - **Satellite assembly:** owns installed component instances, supports install/uninstall and transfers to/from loose inventory, counts component families, and derives installed component mass. Failed transfers preserve both owners. It does not define slots, compatibility, recipes, or performance bonuses.
 - **Satellite mass accounting:** sums caller-supplied non-component dry mass, installed component mass, and propellant mass. It defines no hull mass or fuel rules.
-- **Qt application adapter:** deploy, pause, resume, and stow controls plus live telemetry.
-- **Qt Quick interface:** dark orbital viewport and telemetry panel.
+- **Qt application adapter:** deploy, pause, resume, and stow controls plus live telemetry and keyboard steering intent.
+- **Qt Quick interface:** dark orbital viewport, telemetry panel, and visible steering-intent status.
 - **Automated validation:** native Qt build, application startup check, CTest, WebAssembly build/package checks, and headless Chrome startup smoke test.
 
 The preview's 7,000 km circular orbit is a deterministic engineering test scenario. It is not a confirmed campaign starting orbit.
 
 ## Latest validation
 
-- [Run 52284383832](https://github.com/grepm/orbit/actions/runs/52284383832): passed both Linux/Qt 6.8 and Browser/Qt 6.8 WebAssembly jobs. The browser job built the application, verified runtime files, ran the DOM verifier, launched headless Chrome, and passed the startup smoke test.
-- [Run 52284361354](https://github.com/grepm/orbit/actions/runs/52284361354): Linux passed; the browser job failed in an earlier DOM-verifier unit-test version. It was superseded by the successful run above.
-- Node.js 20 deprecation and cache-service annotations were warnings, not failures in the successful run. Emscripten downloaded successfully.
+- [Run 52299330830](https://github.com/grepm/orbit/actions/runs/52299330830): passed both Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly jobs. Linux configured, built, launched the application, and passed CTest. Browser configured and built the WebAssembly app, verified the complete runtime, passed the DOM smoke verifier, launched headless Chrome, and uploaded the browser build.
+- [Run 52284383832](https://github.com/grepm/orbit/actions/runs/52284383832): earlier successful Linux and browser baseline.
+- The latest successful run above validates the mass-accounting and thrust-physics integration at commit `be331e3d6bdfca38af46c871d69f0a2ad29491d8`. Keyboard-input work is newer and must pass its own CI run before it is considered validated.
 
 The Chrome check verifies that Qt hides its loading spinner, reveals the application screen, and creates its rendering shadow host inside that screen. It does not inspect a real user's display or prove keyboard interaction works.
 
-The component-state and component-inventory deterministic test suites passed in the latest cumulative CI run, alongside the existing native and browser checks.
-
 ## What is happening next
 
-1. **Connect application keyboard input to FlightCommandController.** Keep the confirmed A/D or H/L steering mapping in the application layer and authoritative physics in the core. Do not invent key-repeat timing or thruster curves.
-2. **Define the fuel/propulsion relationship.** The physics core now accepts force and total mass; component performance and fuel consumption remain design decisions.
+1. **Validate keyboard intent integration.** A/D and H/L key-down/up events now feed the core FlightCommandController through the application adapter. The UI deliberately reports intent without applying thrust until propulsion force, total mass, and fuel rules are defined.
+2. **Define the fuel/propulsion relationship.** The physics core accepts force and total mass; component performance and fuel consumption remain design decisions.
 3. **Build transfer planning.** Routes must represent continuous trajectories, not teleports or direct altitude assignments. Validate planning separately from execution.
 4. **Execute transfers through the fixed-step runtime.** Connect transfer pacing only after trajectory execution is physically and numerically stable.
 5. **Add the first salvage loop.** Introduce debris targets, interception/capture, and recovery rules from DESIGN.md before adding resource complexity.
@@ -70,13 +68,14 @@ PR #11 is now the single cumulative core/browser-validation review against `main
 - The project is not yet the first playable salvage loop.
 - There is no debris field, collision/docking/capture logic, fuel system, resource cargo, base upkeep, campaign save system, or narrative progression in the current preview.
 - Satellite assembly now owns installed components and tracks installed mass, but does not yet derive thrust, power, CPU, scoop, or other system performance.
-- The flight-command controller reaches the orbital runtime, but keyboard input is not yet wired into it.
+- Steering input currently records player intent only; no thrust is applied until propulsion rules are defined.
 - The browser startup smoke test is not a substitute for interactive Chromebook testing.
 - Unresolved gameplay decisions remain governed by DESIGN.md; do not invent them just to accelerate implementation.
 
 ## References
 
 - Repository: https://github.com/grepm/orbit
-- Qt 6.8 WebAssembly: https://doc.qt.io/qt-6.8/wasm.html
-- Qt Quick: https://doc.qt.io/qt-6/qtquick-index.html
+- Qt 6.8 keyboard input: https://doc.qt.io/qt-6.8/qtquick-usecase-userinput.html
+- Qt 6.8 keyboard focus: https://doc.qt.io/qt-6.8/qtquick-input-focus.html
+- Qt 6.8 Quick: https://doc.qt.io/qt-6.8/qtquick-index.html
 - Qt QML/CMake integration: https://doc.qt.io/qt-6/qtqml-cmake-integration.html

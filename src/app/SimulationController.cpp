@@ -68,6 +68,46 @@ bool SimulationController::isDeployed() const noexcept
     return state_ != State::Stowed;
 }
 
+QString SimulationController::steeringIntent() const
+{
+    switch (flightCommands_.lateralSteering()) {
+    case core::LateralSteeringDirection::Left:
+        return QStringLiteral("LEFT");
+    case core::LateralSteeringDirection::Right:
+        return QStringLiteral("RIGHT");
+    case core::LateralSteeringDirection::None:
+    default:
+        return QStringLiteral("NEUTRAL");
+    }
+}
+
+void SimulationController::setSteering(core::LateralSteeringDirection direction)
+{
+    const QString before = steeringIntent();
+    if (!flightCommands_.setLateralSteering(direction)) {
+        return;
+    }
+
+    if (steeringIntent() != before) {
+        emit steeringIntentChanged();
+    }
+}
+
+void SimulationController::setSteeringLeft()
+{
+    setSteering(core::LateralSteeringDirection::Left);
+}
+
+void SimulationController::setSteeringRight()
+{
+    setSteering(core::LateralSteeringDirection::Right);
+}
+
+void SimulationController::clearSteering()
+{
+    setSteering(core::LateralSteeringDirection::None);
+}
+
 double SimulationController::satelliteXKm() const noexcept
 {
     return runtime_.state().positionKm.x;
@@ -124,6 +164,7 @@ bool SimulationController::hasOrbitalPeriod() const noexcept
     const auto elements = core::calculateOrbitalElements(runtime_.state());
     return elements && elements->orbitalPeriodSeconds.has_value();
 }
+
 void SimulationController::deploySatellite()
 {
     if (state_ == State::Running) {
@@ -135,6 +176,7 @@ void SimulationController::deploySatellite()
         return;
     }
 
+    clearSteering();
     elapsedTimer_.start();
     state_ = State::Running;
     timer_.start();
@@ -174,6 +216,7 @@ void SimulationController::resumeSimulation()
 void SimulationController::stopSimulation()
 {
     if (state_ == State::Stowed && runtime_.totalSteps() == 0) {
+        clearSteering();
         return;
     }
 
@@ -182,6 +225,7 @@ void SimulationController::stopSimulation()
     if (!runtime_.reset(initialOrbit())) {
         return;
     }
+    clearSteering();
     state_ = State::Stowed;
     emit stateChanged();
     emit telemetryChanged();
@@ -209,6 +253,7 @@ void SimulationController::onTimerTick()
         timer_.stop();
         elapsedTimer_.invalidate();
         state_ = State::Stowed;
+        clearSteering();
         emit stateChanged();
         emit telemetryChanged();
     }

@@ -22,33 +22,35 @@
 - Qt-independent orbital runtime connecting the clock and integrator, with fault containment.
 - Transfer-time pacing primitive capped at 120 seconds; no transfer solver or execution yet.
 - ThrustPhysics converts caller-supplied force (newtons) and total mass (kilograms) into acceleration (km/s²) using Newton's second law; it does not define thruster curves or fuel rules.
-- FlightCommandController stores lateral steering intent, resolves it against the current orbital state, converts caller-supplied force and total mass into acceleration, and applies it to OrbitalRuntime. It does not handle key bindings, total-mass composition, fuel use, or repeat timing.
+- FlightCommandController stores lateral steering intent, resolves it against the current orbital state, converts caller-supplied force and total mass into acceleration, and applies it to OrbitalRuntime. Keyboard input now sets and clears that core intent through the Qt application adapter. The current QML layer displays intent only; it does not apply acceleration until propulsion force and mass sources are defined.
 - Component state model: confirmed component families plus separate opaque rarity/definition identifiers, inherent quality, normalised condition, and physical mass. No rarity tiers, recipes, compatibility, or balance rules are assumed.
 - Component inventory: stores individual component instances, supports add/remove, and maintains aggregate physical mass without arbitrary capacity or slot rules.
 - Satellite assembly: owns installed component instances, supports install/uninstall and transfers to/from loose inventory, counts component families, and derives installed component mass without slot, compatibility, or recipe assumptions. Failed transfers preserve both owners.
 - Satellite mass accounting: sums caller-supplied non-component dry mass, installed component mass, and propellant mass without defining hull or fuel values.
-- Qt controller with stowed/running/paused states, live preview telemetry, and deploy/pause/resume/stow.
-- QML orbital viewport and telemetry panel.
+- Qt controller with stowed/running/paused states, live preview telemetry, deploy/pause/resume/stow, and keyboard steering-intent exposure.
+- QML orbital viewport, telemetry panel, and keyboard steering feedback.
 - Native Linux Qt build and CTest.
 - Qt 6.8 single-threaded WebAssembly build with complete runtime packaging.
 - Headless Chrome startup smoke test.
 
-The component-state and component-inventory suites passed in [run 52288252210](https://github.com/grepm/orbit/actions/runs/52288252210), alongside the existing native and browser checks.
+The component, inventory, assembly, mass, thrust, flight-command, and application-controller tests are part of the cumulative native test suite.
 
-## Latest browser validation
+## Latest successful validation
 
-[Run 52284383832](https://github.com/grepm/orbit/actions/runs/52284383832) passed both jobs:
-- Linux / Qt 6.8: configure, build, application startup smoke test, and tests.
-- Browser / Qt 6.8 WebAssembly: toolchain setup, configure, build, complete runtime verification, Python DOM-verifier tests, Chrome startup smoke test, and artifact upload.
+[Run 52299330830](https://github.com/grepm/orbit/actions/runs/52299330830) passed both jobs on commit `be331e3d6bdfca38af46c871d69f0a2ad29491d8`:
+- Linux / Qt 6.8: configure, build, application startup smoke test, and CTest.
+- Browser / Qt 6.8 WebAssembly: toolchain setup, configure, build, complete runtime verification, DOM verifier tests, Chrome startup smoke test, and artifact upload.
 
-The successful browser smoke test checks that the loading spinner is hidden, the application screen is visible, and Qt creates its rendering shadow host inside that screen. It does not validate full gameplay, input, sustained rendering, browser storage, or background-tab timing.
+This run predates the keyboard-intent integration described above. The next CI run must validate that change before it is treated as passing.
+
+The successful browser smoke test checks that the loading spinner is hidden, the application screen is visible, and Qt creates its rendering shadow host inside that screen. It does not validate sustained rendering, keyboard focus/input, browser storage, or background-tab timing.
 
 ## Core implementation boundaries
 
 The next work should consolidate existing primitives into a coherent game core:
 
-1. Connect application keyboard input to FlightCommandController, keeping key mapping in the app layer and physics in the core. Do not invent key-repeat timing or thruster curves.
-2. Define the fuel/propulsion relationship; the core now converts caller-supplied force and total mass into acceleration, but fuel use and component performance remain unresolved.
+1. Validate the application keyboard mapping and focus behaviour in native and WebAssembly builds. A/D and H/L are currently accepted as left/right aliases; key state is cleared on release and focus loss. No repeat-driven command behaviour is added.
+2. Define the fuel/propulsion relationship; the core converts caller-supplied force and total mass into acceleration, but fuel use and component performance remain unresolved.
 3. Build a transfer planner that produces continuous trajectories rather than changing altitude or position directly.
 4. Execute validated trajectories through the fixed-step runtime and connect transfer pacing.
 5. Add debris/interception/salvage systems in accordance with DESIGN.md.
@@ -67,6 +69,8 @@ GitHub Pages is not enabled on the repository at the time of this update. The Pa
 ## References
 
 - Repository: https://github.com/grepm/orbit
+- Qt 6.8 keyboard input: https://doc.qt.io/qt-6.8/qtquick-usecase-userinput.html
+- Qt 6.8 keyboard focus: https://doc.qt.io/qt-6.8/qtquick-input-focus.html
 - Qt 6.8 WebAssembly: https://doc.qt.io/qt-6.8/wasm.html
-- Qt Quick: https://doc.qt.io/qt-6/qtquick-index.html
+- Qt Quick: https://doc.qt.io/qt-6.8/qtquick-index.html
 - Qt QML/CMake integration: https://doc.qt.io/qt-6/qtqml-cmake-integration.html

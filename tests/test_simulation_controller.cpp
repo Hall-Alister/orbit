@@ -12,10 +12,32 @@ private slots:
     {
         orbit::app::SimulationController controller;
         QCOMPARE(controller.state(), QStringLiteral("STOWED"));
+        QCOMPARE(controller.steeringIntent(), QStringLiteral("NEUTRAL"));
         QVERIFY(!controller.isRunning());
         QVERIFY(!controller.isPaused());
         QVERIFY(!controller.isDeployed());
         QCOMPARE(controller.totalSteps(), qulonglong(0));
+    }
+
+    void translatesSteeringIntent()
+    {
+        orbit::app::SimulationController controller;
+        QSignalSpy changed(&controller, &orbit::app::SimulationController::steeringIntentChanged);
+
+        controller.setSteeringLeft();
+        QCOMPARE(controller.steeringIntent(), QStringLiteral("LEFT"));
+        QCOMPARE(changed.count(), 1);
+
+        controller.setSteeringLeft();
+        QCOMPARE(changed.count(), 1);
+
+        controller.setSteeringRight();
+        QCOMPARE(controller.steeringIntent(), QStringLiteral("RIGHT"));
+        QCOMPARE(changed.count(), 2);
+
+        controller.clearSteering();
+        QCOMPARE(controller.steeringIntent(), QStringLiteral("NEUTRAL"));
+        QCOMPARE(changed.count(), 3);
     }
 
     void deploysAndAdvancesOrbitalState()
@@ -47,6 +69,7 @@ private slots:
         QVERIFY(controller.orbitalPeriodSeconds() > 5000.0);
         QVERIFY(controller.orbitalPeriodSeconds() < 7000.0);
     }
+
     void pauseFreezesAndResumeContinuesOrbit()
     {
         orbit::app::SimulationController controller;
@@ -72,11 +95,13 @@ private slots:
     void stopResetsOrbitAndState()
     {
         orbit::app::SimulationController controller;
+        controller.setSteeringRight();
         controller.deploySatellite();
         QTRY_VERIFY_WITH_TIMEOUT(controller.totalSteps() > 0, 1000);
         controller.stopSimulation();
 
         QCOMPARE(controller.state(), QStringLiteral("STOWED"));
+        QCOMPARE(controller.steeringIntent(), QStringLiteral("NEUTRAL"));
         QVERIFY(!controller.isRunning());
         QVERIFY(!controller.isPaused());
         QVERIFY(!controller.isDeployed());

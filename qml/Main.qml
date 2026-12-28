@@ -17,6 +17,97 @@ ApplicationWindow {
         id: simulationController
     }
 
+    // The confirmed A/D and H/L layouts are accepted as aliases for now.
+    // Input is tracked as intent; propulsion force and fuel rules are not yet
+    // defined, so this deliberately does not apply thrust to the simulation.
+    Item {
+        id: keyboardHandler
+        width: 0
+        height: 0
+        focus: true
+
+        property bool aHeld: false
+        property bool dHeld: false
+        property bool hHeld: false
+        property bool lHeld: false
+
+        function updateSteering() {
+            const left = aHeld || hHeld
+            const right = dHeld || lHeld
+            if (left === right) {
+                simulationController.clearSteering()
+            } else if (left) {
+                simulationController.setSteeringLeft()
+            } else {
+                simulationController.setSteeringRight()
+            }
+        }
+
+        function clearHeldKeys() {
+            aHeld = false
+            dHeld = false
+            hHeld = false
+            lHeld = false
+            updateSteering()
+        }
+
+        Component.onCompleted: forceActiveFocus()
+        onActiveFocusChanged: {
+            if (!activeFocus)
+                clearHeldKeys()
+        }
+
+        Keys.onPressed: (event) => {
+            if (event.isAutoRepeat)
+                return
+
+            switch (event.key) {
+            case Qt.Key_A:
+                aHeld = true
+                break
+            case Qt.Key_D:
+                dHeld = true
+                break
+            case Qt.Key_H:
+                hHeld = true
+                break
+            case Qt.Key_L:
+                lHeld = true
+                break
+            default:
+                return
+            }
+
+            updateSteering()
+            event.accepted = true
+        }
+
+        Keys.onReleased: (event) => {
+            if (event.isAutoRepeat)
+                return
+
+            switch (event.key) {
+            case Qt.Key_A:
+                aHeld = false
+                break
+            case Qt.Key_D:
+                dHeld = false
+                break
+            case Qt.Key_H:
+                hHeld = false
+                break
+            case Qt.Key_L:
+                lHeld = false
+                break
+            default:
+                return
+            }
+
+            updateSteering()
+            event.accepted = true
+        }
+    }
+
     header: ToolBar {
         background: Rectangle {
             color: Theme.surface
@@ -91,7 +182,9 @@ ApplicationWindow {
             anchors.fill: parent
             anchors.leftMargin: 14
             verticalAlignment: Text.AlignVCenter
-            text: "ORBITAL RUNTIME LINKED     /     FIXED STEP 120 HZ     /     BUILD 0.2.0"
+            text: "ORBITAL RUNTIME LINKED     /     FIXED STEP 120 HZ     /     STEERING INTENT: "
+                  + simulationController.steeringIntent
+                  + "     /     PROPULSION NOT CONFIGURED"
             color: Theme.textMuted
             font.family: Theme.fontFamily
             font.pixelSize: 10
