@@ -67,9 +67,8 @@ void testFuelMassIsRecalculatedAfterEveryStep()
     OrbitalRuntime runtime(movingState());
     PropellantTank tank(10.0, 5.0);
     TransferBurnSequence sequence;
-    require(sequence.start({burn(2)}), "single burn starts");
+    require(sequence.start({burn(3)}), "single burn starts");
 
-    const double step = runtime.fixedStepSeconds();
     require(sequence.advanceOneStep(runtime, tank), "first step executes");
     const double firstAcceleration = runtime.thrustAcceleration().length();
 
@@ -77,7 +76,7 @@ void testFuelMassIsRecalculatedAfterEveryStep()
     const double secondAcceleration = runtime.thrustAcceleration().length();
     require(secondAcceleration > firstAcceleration,
             "lower propellant mass increases acceleration for the same force");
-    require(std::abs(tank.propellantMassKg() - (5.0 - 0.02 * step * 2.0)) < 1e-12,
+    require(std::abs(tank.propellantMassKg() - (5.0 - 0.02 * runtime.fixedStepSeconds() * 2.0)) < 1e-12,
             "fuel consumption is based on fixed simulation-step duration");
 }
 
