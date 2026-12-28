@@ -25,7 +25,7 @@ The same application builds for Qt WebAssembly. Headless Chrome has successfully
 - **Flight-command controller:** stores left/right/neutral steering intent, resolves it against current orbital velocity, and applies the result to the runtime. The caller still supplies acceleration magnitude; keyboard mapping, fuel use, mass conversion, and repeat timing remain unimplemented.
 - **Component state model:** records the confirmed component families and keeps rarity, inherent quality, condition, and physical mass separate. Validation does not define rarity tiers, slots, recipes, or balance values.
 - **Component inventory:** stores individual component instances, supports adding/removing them, and tracks aggregate physical mass. There is no arbitrary capacity or slot rule.
-- **Satellite assembly:** owns installed component instances, supports installation/removal, counts component families, and derives installed component mass. It does not define slots, compatibility, recipes, or performance bonuses.
+- **Satellite assembly:** owns installed component instances, supports install/uninstall and transfers to/from loose inventory, counts component families, and derives installed component mass. Failed transfers preserve both owners. It does not define slots, compatibility, recipes, or performance bonuses.
 - **Qt application adapter:** deploy, pause, resume, and stow controls plus live telemetry.
 - **Qt Quick interface:** dark orbital viewport and telemetry panel.
 - **Automated validation:** native Qt build, application startup check, CTest, WebAssembly build/package checks, and headless Chrome startup smoke test.

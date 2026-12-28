@@ -16,8 +16,16 @@ public:
     // Identical component definitions may be installed more than once.
     [[nodiscard]] bool install(const ComponentState &component);
 
+    // Transfers an instance from a loose-component inventory into this
+    // assembly. A failed transfer leaves both collections unchanged.
+    [[nodiscard]] bool installFrom(ComponentInventory &source, std::size_t index);
+
     // Removes an installed component and returns it to the caller.
     [[nodiscard]] std::optional<ComponentState> uninstallAt(std::size_t index);
+
+    // Transfers an installed instance to a loose-component inventory.
+    // A failed transfer leaves both collections unchanged.
+    [[nodiscard]] bool uninstallTo(ComponentInventory &destination, std::size_t index);
 
     [[nodiscard]] const ComponentInventory &installedComponents() const noexcept;
     [[nodiscard]] std::size_t installedCount() const noexcept;

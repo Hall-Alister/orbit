@@ -24,7 +24,7 @@
 - FlightCommandController stores lateral steering intent, resolves it against the current orbital state, and applies acceleration to OrbitalRuntime. It does not handle key bindings or choose thrust strength, fuel use, mass conversion, or repeat timing.
 - Component state model: confirmed component families plus separate opaque rarity/definition identifiers, inherent quality, normalised condition, and physical mass. No rarity tiers, recipes, compatibility, or balance rules are assumed.
 - Component inventory: stores individual component instances, supports add/remove, and maintains aggregate physical mass without arbitrary capacity or slot rules.
-- Satellite assembly: owns installed component instances, supports install/uninstall, counts component families, and derives installed component mass without slot, compatibility, or recipe assumptions.
+- Satellite assembly: owns installed component instances, supports install/uninstall and transfers to/from loose inventory, counts component families, and derives installed component mass without slot, compatibility, or recipe assumptions. Failed transfers preserve both owners.
 - Qt controller with stowed/running/paused states, live preview telemetry, and deploy/pause/resume/stow.
 - QML orbital viewport and telemetry panel.
 - Native Linux Qt build and CTest.
