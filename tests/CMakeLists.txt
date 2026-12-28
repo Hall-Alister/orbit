@@ -1,0 +1,3 @@
+add_executable(orbit_core_tests test_core.cpp)
+target_link_libraries(orbit_core_tests PRIVATE orbit_core)
+add_test(NAME orbit_core_tests COMMAND orbit_core_tests)

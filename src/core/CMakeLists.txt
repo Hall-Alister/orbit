@@ -1,0 +1,11 @@
+add_library(orbit_core STATIC
+    SimulationClock.cpp
+)
+
+target_include_directories(orbit_core PUBLIC ${PROJECT_SOURCE_DIR}/src)
+target_compile_features(orbit_core PUBLIC cxx_std_20)
+
+set_target_properties(orbit_core PROPERTIES
+    CXX_EXTENSIONS OFF
+    POSITION_INDEPENDENT_CODE ON
+)

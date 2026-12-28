@@ -1,0 +1,15 @@
+/build/
+/cmake-build-*/
+/CMakeFiles/
+/CMakeCache.txt
+/cmake_install.cmake
+/CTestTestfile.cmake
+/Testing/
+/.qtcreator/
+/.qt/
+*.qmlc
+*.jsc
+/.idea/
+/.vscode/
+.DS_Store
+Thumbs.db

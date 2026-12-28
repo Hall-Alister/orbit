@@ -1,49 +1,44 @@
 # Orbit Janitor
 
-A keyboard-first orbital salvage game built as an Omarchy Quickshell plugin.
-Pilot a modular maintenance satellite, recover rare components, and build up
-enough propellant to transfer to Mars.
+A standalone, keyboard-first orbital salvage and maintenance game for Linux.
 
-See [DESIGN.md](DESIGN.md) for the broader game direction and staged roadmap.
+The canonical game design and decision record is in DESIGN.md.
+Implementation boundaries and build instructions are in docs/ARCHITECTURE.md.
 
-## Current stage
+## Technology
 
-The first playable slice has a simplified two-dimensional gravity model,
-inertial flight, counter-thrust, fuel and battery use, salvage collection,
-part condition and mass, and an initial Mars transfer. The game runs in QML
-and JavaScript so it can load directly inside Omarchy's existing Quickshell
-process without a separately installed executable.
+- Qt 6.8+ / Qt Quick
+- QML presentation
+- C++20 simulation core
+- CMake build system
 
-## Controls
+The standalone application does not depend on Quickshell or Omarchy. Optional
+desktop integration can be added later without coupling it to the game core.
 
-| Key | Action |
-| --- | --- |
-| `Space` | Start or pause the simulation |
-| `W` / `A` / `S` / `D` or arrow keys | Burn in that screen direction |
-| `B` | Assemble a satellite if the required parts are in inventory |
-| `L` | Attempt a Mars transfer (requires 82 fuel) |
-| `R` | Start a new run |
-| `Escape` | Close the panel |
+## Current foundation
 
-Burns use propellant and battery charge. The satellite keeps drifting after a
-burn, and a counter-burn is needed to slow down. Added parts increase mass,
-which reduces acceleration for the same thruster force.
+This branch establishes the application shell and code boundaries:
 
-## Install for local development
+- A C++ application entry point loading an embedded QML module.
+- A dark semantic-token theme baseline, ready for future palette integration.
+- A reusable orbital viewport shell and telemetry panel with placeholder data.
+- A Qt-independent C++ core library.
+- Foundational 2D vector math.
+- A fixed-step simulation clock with bounded catch-up.
+- Headless core tests registered with CTest.
 
-Copy this folder to `~/.config/omarchy/plugins/io.github.orbitjanitor.orbit-janitor/`,
-then run `omarchy plugin validate ~/.config/omarchy/plugins/io.github.orbitjanitor.orbit-janitor`
-and `omarchy-shell shell rescanPlugins`. Add the bar widget from Omarchy's
-plugin settings.
+No orbital physics or gameplay rules have been implemented in this foundation
+commit. The existing Quickshell prototype files remain in the repository as
+historical reference and are not part of the standalone executable.
 
-## Development
+## Build
 
-The simulation rules live in `OrbitModel.js`; `Panel.qml` owns the Quickshell
-panel lifecycle and `GameView.qml` draws the playfield and forwards keyboard
-input. Colors come from Omarchy's live `Commons.Color` palette.
+Install Qt 6.8 or newer, CMake, and a C++20 compiler. Ensure the Qt Quick
+Controls and Layouts QML modules are available at runtime.
 
-Rust was considered for the simulation, but this development environment does
-not include `cargo` or `rustc`. A standalone Rust engine would also require a
-compiled sidecar in each plugin install. The current 2D simulation is small
-enough for QML JavaScript; the mechanics are kept isolated for a future port
-if profiling shows a need.
+    cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+    cmake --build build --parallel
+    ctest --test-dir build --output-on-failure
+    ./build/orbit-janitor
+
+See docs/ARCHITECTURE.md for the design boundaries and performance rules.
