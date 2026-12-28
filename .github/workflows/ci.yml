@@ -104,6 +104,40 @@ jobs:
             }
           done
 
+      - name: Set up Chrome
+        uses: browser-actions/setup-chrome@v2
+        id: setup-chrome
+
+      - name: Smoke test WebAssembly startup in Chrome
+        env:
+          CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8000 --directory build-wasm > /tmp/orbit-http.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:8000/orbit-janitor.html > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+
+          timeout 90s "$CHROME_PATH" \
+            --headless=new \
+            --no-sandbox \
+            --disable-dev-shm-usage \
+            --enable-webgl \
+            --use-gl=angle \
+            --use-angle=swiftshader \
+            --enable-unsafe-swiftshader \
+            --virtual-time-budget=45000 \
+            --dump-dom http://127.0.0.1:8000/orbit-janitor.html \
+            > /tmp/orbit-browser-smoke.html
+
+          python3 scripts/check_wasm_browser_smoke.py /tmp/orbit-browser-smoke.html
+
       - name: Upload browser build
         uses: actions/upload-artifact@v4
         with:
