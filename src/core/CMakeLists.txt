@@ -8,6 +8,7 @@ add_library(orbit_core STATIC
     Component.cpp
     ComponentInventory.cpp
     SatelliteAssembly.cpp
+    SatelliteMass.cpp
     ThrustPhysics.cpp
     FlightCommandController.cpp
 )

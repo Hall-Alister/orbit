@@ -8,7 +8,7 @@ The current plain-language project dashboard is [STATUS.md](STATUS.md). The cano
 
 **Early technical foundation. Not yet a playable salvage game.**
 
-The repository currently contains a live orbital simulation preview, a Qt-independent orbital dynamics core, orbital diagnostics, transfer-time pacing primitives, a core flight-command controller, and a satellite component assembly with inventory transfers. The native Qt application builds and has automated startup and test coverage. A separate Qt WebAssembly build is working in CI, including a headless Chrome startup check, so the same application can be tested in a browser on devices such as Chromebooks.
+The repository currently contains a live orbital simulation preview, a Qt-independent orbital dynamics core, orbital diagnostics, transfer-time pacing primitives, a core flight-command controller, and a satellite component assembly with inventory transfers, and explicit satellite mass accounting. The native Qt application builds and has automated startup and test coverage. A separate Qt WebAssembly build is working in CI, including a headless Chrome startup check, so the same application can be tested in a browser on devices such as Chromebooks.
 
 The browser build is experimental. CI checks the complete Qt runtime package and has now passed a headless Chrome startup smoke test. Interactive testing on a real Chrome/Chromebook device is still required before browser support can be claimed.
 
@@ -34,7 +34,8 @@ The standalone desktop application does not depend on Quickshell or Omarchy. Opt
 - A headless orbital runtime connecting fixed-step scheduling to orbital integration.
 - A core flight-command controller that converts caller-supplied thrust force and total mass into lateral acceleration using Newton's second law. It does not define thruster curves, fuel consumption, mass composition, key bindings, or repeat timing.
 - A component inventory that tracks individual component instances and aggregate mass, plus a validated component-state value model that keeps rarity, inherent quality, condition, and physical mass separate.
-- A satellite assembly that transfers component instances between loose inventory and installed ownership, preserving component identity and aggregate mass. It does not define slots, compatibility, recipes, baseline satellite mass, or performance formulas.
+- A satellite assembly that transfers component instances between loose inventory and installed ownership, preserving component identity and aggregate mass.
+- A satellite mass calculation that combines caller-supplied non-component dry mass, installed component mass, and propellant mass. It defines no hull or fuel values.
 - Read-only live orbital telemetry for eccentricity, periapsis, apoapsis, and orbital period, derived from the existing C++ orbital-elements core.
 - Deterministic core tests and Qt application-layer tests, run through CTest.
 - A separate CI experiment that attempts to build the Qt Quick application for single-threaded WebAssembly.

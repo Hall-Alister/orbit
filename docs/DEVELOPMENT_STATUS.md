@@ -26,6 +26,7 @@
 - Component state model: confirmed component families plus separate opaque rarity/definition identifiers, inherent quality, normalised condition, and physical mass. No rarity tiers, recipes, compatibility, or balance rules are assumed.
 - Component inventory: stores individual component instances, supports add/remove, and maintains aggregate physical mass without arbitrary capacity or slot rules.
 - Satellite assembly: owns installed component instances, supports install/uninstall and transfers to/from loose inventory, counts component families, and derives installed component mass without slot, compatibility, or recipe assumptions. Failed transfers preserve both owners.
+- Satellite mass accounting: sums caller-supplied non-component dry mass, installed component mass, and propellant mass without defining hull or fuel values.
 - Qt controller with stowed/running/paused states, live preview telemetry, and deploy/pause/resume/stow.
 - QML orbital viewport and telemetry panel.
 - Native Linux Qt build and CTest.
@@ -46,8 +47,8 @@ The successful browser smoke test checks that the loading spinner is hidden, the
 
 The next work should consolidate existing primitives into a coherent game core:
 
-1. Define total satellite mass accounting from caller-supplied baseline mass, installed component mass, and fuel mass. Do not invent baseline or fuel values.
-2. Connect application keyboard input to FlightCommandController, keeping key mapping in the app layer and physics in the core. Do not invent thrust strength or repeat timing.
+1. Connect application keyboard input to FlightCommandController, keeping key mapping in the app layer and physics in the core. Do not invent key-repeat timing or thruster curves.
+2. Define the fuel/propulsion relationship; the core now converts caller-supplied force and total mass into acceleration, but fuel use and component performance remain unresolved.
 3. Build a transfer planner that produces continuous trajectories rather than changing altitude or position directly.
 4. Execute validated trajectories through the fixed-step runtime and connect transfer pacing.
 5. Add debris/interception/salvage systems in accordance with DESIGN.md.

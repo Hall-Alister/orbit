@@ -27,6 +27,7 @@ The same application builds for Qt WebAssembly. Headless Chrome has successfully
 - **Component state model:** records the confirmed component families and keeps rarity, inherent quality, condition, and physical mass separate. Validation does not define rarity tiers, slots, recipes, or balance values.
 - **Component inventory:** stores individual component instances, supports adding/removing them, and tracks aggregate physical mass. There is no arbitrary capacity or slot rule.
 - **Satellite assembly:** owns installed component instances, supports install/uninstall and transfers to/from loose inventory, counts component families, and derives installed component mass. Failed transfers preserve both owners. It does not define slots, compatibility, recipes, or performance bonuses.
+- **Satellite mass accounting:** sums caller-supplied non-component dry mass, installed component mass, and propellant mass. It defines no hull mass or fuel rules.
 - **Qt application adapter:** deploy, pause, resume, and stow controls plus live telemetry.
 - **Qt Quick interface:** dark orbital viewport and telemetry panel.
 - **Automated validation:** native Qt build, application startup check, CTest, WebAssembly build/package checks, and headless Chrome startup smoke test.
@@ -45,8 +46,8 @@ The component-state and component-inventory deterministic test suites passed in 
 
 ## What is happening next
 
-1. **Define total satellite mass accounting.** Installed component mass is available and force-to-acceleration conversion is implemented. Baseline structure and fuel mass must remain caller-supplied until their design rules are settled.
-2. **Connect application keyboard input to FlightCommandController.** Keep the confirmed A/D or H/L steering mapping in the application layer and authoritative physics in the core. Do not invent acceleration strength or repeat timing.
+1. **Connect application keyboard input to FlightCommandController.** Keep the confirmed A/D or H/L steering mapping in the application layer and authoritative physics in the core. Do not invent key-repeat timing or thruster curves.
+2. **Define the fuel/propulsion relationship.** The physics core now accepts force and total mass; component performance and fuel consumption remain design decisions.
 3. **Build transfer planning.** Routes must represent continuous trajectories, not teleports or direct altitude assignments. Validate planning separately from execution.
 4. **Execute transfers through the fixed-step runtime.** Connect transfer pacing only after trajectory execution is physically and numerically stable.
 5. **Add the first salvage loop.** Introduce debris targets, interception/capture, and recovery rules from DESIGN.md before adding resource complexity.
