@@ -11,7 +11,9 @@ namespace orbit::core {
 // this class does not invent component performance or fuel-balance values.
 //
 // A successful non-neutral command consumes propellant and updates runtime
-// acceleration. Invalid or unaffordable commands leave both unchanged.
+// acceleration. Invalid inputs are rejected without mutation. If the tank
+// cannot fund the requested burn, thrust is cleared to prevent fuel-free
+// acceleration from persisting in the runtime.
 class PropulsionController final {
 public:
     [[nodiscard]] static bool applyLateralThrust(
