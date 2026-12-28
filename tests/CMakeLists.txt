@@ -31,3 +31,7 @@ add_executable(orbit_app_tests
 target_include_directories(orbit_app_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(orbit_app_tests PRIVATE orbit_core Qt6::Qml Qt6::Test)
 add_test(NAME orbit_app_tests COMMAND orbit_app_tests)
+
+add_executable(orbit_component_tests test_component.cpp)
+target_link_libraries(orbit_component_tests PRIVATE orbit_core)
+add_test(NAME orbit_component_tests COMMAND orbit_component_tests)
