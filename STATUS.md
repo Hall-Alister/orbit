@@ -47,7 +47,7 @@ The component-state and component-inventory deterministic test suites passed in 
 The next major task is to turn the existing physics and component primitives into a coherent game core rather than adding disconnected preview features.
 
 1. **Review the consolidated core PR.** PR #11 now targets `main`; PRs #1–#10 are closed as superseded. Their branches and commits are retained, and no code has been merged.
-2. **Build satellite assembly and component installation.** The component value model and basic inventory now exist. Next, define how a satellite owns installed components and derives total mass and system capabilities, without inventing slot compatibility or crafting recipes.
+2. **Connect installed mass to the satellite's physical mass model.** Satellite assembly now owns installed components and exposes their aggregate mass. Hull mass and propulsion rules remain unresolved.
 3. **Define the flight-command boundary.** Connect keyboard intent to a core command model without putting physics in QML. Keep final thrust strength, fuel use, mass conversion, and repeat timing unresolved until the design supports a decision.
 4. **Build transfer planning.** A route must represent a continuous trajectory, not a teleport or a direct altitude assignment. Validate planning separately from execution.
 5. **Execute transfers through the fixed-step runtime.** Connect the existing pacing primitive only after trajectory execution is physically and numerically stable.
