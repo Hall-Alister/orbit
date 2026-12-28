@@ -10,6 +10,7 @@ add_library(orbit_core STATIC
     ComponentInventory.cpp
     SatelliteAssembly.cpp
     SatelliteMass.cpp
+    PropellantTank.cpp
     ThrustPhysics.cpp
     FlightCommandController.cpp
 )
