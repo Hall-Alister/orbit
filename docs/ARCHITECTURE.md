@@ -126,9 +126,12 @@ The initial CI spike targets the single-threaded `wasm_singlethread` kit.
 Qt 6.8's WebAssembly binaries are paired with Emscripten 3.1.56. The separate
 `browser-wasm` workflow job configures the existing application with the
 WebAssembly kit, builds it, checks for the generated HTML/JavaScript/Wasm
-files, and uploads them as an artifact. This is build validation only; it
-does not yet prove the application runs correctly in Chrome or that it is
-ready for public hosting.
+files, including the generated HTML container, Emscripten JavaScript and Wasm
+binary, Qt's `qtloader.js`, and the generated `qtlogo.svg` referenced by the
+HTML shell. CI verifies that each required runtime file exists before
+uploading the complete set as one artifact. This is build/package validation
+only; it does not yet prove the application runs correctly in Chrome or that
+it is ready for public hosting.
 
 Keep the browser build as a separate target and preserve the dependency
 direction:
