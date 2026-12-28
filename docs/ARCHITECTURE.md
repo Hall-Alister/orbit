@@ -157,3 +157,22 @@ separate systems requiring their own design and validation.
 The headless orbital-runtime test suite checks fixed-step scheduling,
 frame-grouping consistency, thrust application, invalid-input handling,
 fault containment, and reset recovery.
+
+
+## Live orbital preview application adapter
+
+The Qt-facing `SimulationController` owns an `OrbitalRuntime` configured with
+a deterministic 7,000 km circular Earth orbit. Deploy starts the runtime;
+pause/resume control wall-clock scheduling without advancing paused time;
+abort/stow stops scheduling and restores the staged initial state.
+
+The controller passes measured monotonic elapsed time to the runtime and
+publishes read-only position, orbital-radius, speed, simulation-time, and
+step-count properties to QML. QML renders the Earth-centred orbit and current
+satellite position but does not calculate gravity or modify authoritative
+simulation state.
+
+This is an application-integration preview, not yet the first playable
+salvage loop. It has no steering, transfer planning/execution, debris,
+collection, fuel, or maintenance systems. The initial orbit is a test scenario,
+not a campaign start-state decision.
