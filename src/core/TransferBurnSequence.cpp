@@ -47,7 +47,12 @@ bool TransferBurnSequence::advanceOneStep(
     const double totalMassKg =
         burn.nonPropellantSatelliteMassKg + tank.propellantMassKg();
 
+    const double stepDurationSeconds = runtime.fixedStepSeconds();
+    const double propellantCostKg =
+        burn.propellantMassFlowKgPerSecond * stepDurationSeconds;
+
     if (!std::isfinite(totalMassKg) || totalMassKg <= 0.0
+        || !std::isfinite(propellantCostKg) || propellantCostKg <= 0.0
         || !PropulsionController::applyLateralThrust(
             runtime,
             tank,
@@ -55,13 +60,16 @@ bool TransferBurnSequence::advanceOneStep(
             burn.thrustForceNewtons,
             burn.propellantMassFlowKgPerSecond,
             totalMassKg,
-            runtime.fixedStepSeconds())) {
+            stepDurationSeconds)) {
         status_ = Status::Aborted;
         return false;
     }
 
     if (runtime.advanceFixedSteps(1) != 1) {
-        runtime.setThrustAcceleration({});
+        // The integrator rejected this step. Restore the fuel charge because
+        // no physical simulation step was committed.
+        (void)tank.refill(propellantCostKg);
+        (void)runtime.setThrustAcceleration({});
         status_ = Status::Aborted;
         return false;
     }
