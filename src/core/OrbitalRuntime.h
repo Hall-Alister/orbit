@@ -27,6 +27,10 @@ public:
     // Returns only the number of steps successfully integrated.
     [[nodiscard]] std::uint32_t advance(double frameDeltaSeconds) noexcept;
 
+    // Executes an exact number of fixed steps without using the render-frame
+    // accumulator. Intended for deterministic gameplay sequences and tests.
+    [[nodiscard]] std::uint32_t advanceFixedSteps(std::uint32_t steps) noexcept;
+
     // Rejects non-finite thrust without changing the current input.
     [[nodiscard]] bool setThrustAcceleration(
         Vector2 accelerationKmPerSecondSquared
