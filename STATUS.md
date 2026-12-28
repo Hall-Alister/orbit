@@ -42,7 +42,7 @@ The Chrome check confirms Qt startup and rendering-host creation. It does not pr
 ## Next implementation
 
 1. Begin PR #13: model orbital debris and deterministic encounter/proximity queries.
-2. Define the minimum propulsion/fuel relationship before applying physical thrust; authoritative force, fuel consumption, and component-performance rules remain unresolved.
+2. Finish PR #15's fuel-backed propulsion validation; then connect the core path to the application without inventing force, fuel-flow, or component-performance values.
 3. Build a prototype transfer path with continuous execution. Exact manual waypoint-to-orbit mapping and final route geometry are intentionally deferred until after the first playable prototype.
 4. Add collection, cargo, docking, and the minimum repeatable salvage/recovery loop.
 5. Follow the staged milestones in [ROADMAP.md](ROADMAP.md); the current estimate is six gameplay PRs after #11.
