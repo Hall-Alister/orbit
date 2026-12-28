@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/OrbitalElements.h"
 #include "core/OrbitalRuntime.h"
 
 #include <QElapsedTimer>
@@ -26,6 +27,12 @@ class SimulationController : public QObject {
     Q_PROPERTY(double satelliteYKm READ satelliteYKm NOTIFY telemetryChanged)
     Q_PROPERTY(double orbitalRadiusKm READ orbitalRadiusKm NOTIFY telemetryChanged)
     Q_PROPERTY(double speedKmPerSecond READ speedKmPerSecond NOTIFY telemetryChanged)
+    Q_PROPERTY(double eccentricity READ eccentricity NOTIFY telemetryChanged)
+    Q_PROPERTY(double periapsisDistanceKm READ periapsisDistanceKm NOTIFY telemetryChanged)
+    Q_PROPERTY(double apoapsisDistanceKm READ apoapsisDistanceKm NOTIFY telemetryChanged)
+    Q_PROPERTY(bool hasApoapsis READ hasApoapsis NOTIFY telemetryChanged)
+    Q_PROPERTY(double orbitalPeriodSeconds READ orbitalPeriodSeconds NOTIFY telemetryChanged)
+    Q_PROPERTY(bool hasOrbitalPeriod READ hasOrbitalPeriod NOTIFY telemetryChanged)
 
 public:
     explicit SimulationController(QObject *parent = nullptr);
@@ -41,6 +48,12 @@ public:
     [[nodiscard]] double satelliteYKm() const noexcept;
     [[nodiscard]] double orbitalRadiusKm() const noexcept;
     [[nodiscard]] double speedKmPerSecond() const noexcept;
+    [[nodiscard]] double eccentricity() const noexcept;
+    [[nodiscard]] double periapsisDistanceKm() const noexcept;
+    [[nodiscard]] double apoapsisDistanceKm() const noexcept;
+    [[nodiscard]] bool hasApoapsis() const noexcept;
+    [[nodiscard]] double orbitalPeriodSeconds() const noexcept;
+    [[nodiscard]] bool hasOrbitalPeriod() const noexcept;
 
     Q_INVOKABLE void deploySatellite();
     Q_INVOKABLE void startSimulation();
