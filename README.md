@@ -8,7 +8,7 @@ The current plain-language project dashboard is [STATUS.md](STATUS.md). The cano
 
 **Early technical foundation. Not yet a playable salvage game.**
 
-The repository currently contains a live orbital simulation preview, a Qt-independent orbital dynamics core, orbital diagnostics, transfer-time pacing primitives, a core flight-command controller, and a satellite component assembly with inventory transfers, and explicit satellite mass accounting. The native Qt application builds and has automated startup and test coverage. A separate Qt WebAssembly build is working in CI, including a headless Chrome startup check, so the same application can be tested in a browser on devices such as Chromebooks.
+The repository currently contains a live orbital simulation preview, a Qt-independent orbital dynamics core, orbital diagnostics, transfer-time pacing primitives, a core flight-command controller, a satellite component assembly with inventory transfers, and explicit satellite mass accounting. The native Qt application builds and has automated startup and test coverage. A separate Qt WebAssembly build is working in CI, including a headless Chrome startup check, so the same application can be tested in a browser on devices such as Chromebooks.
 
 The browser build is experimental. CI checks the complete Qt runtime package and has now passed a headless Chrome startup smoke test. Interactive testing on a real Chrome/Chromebook device is still required before browser support can be claimed.
 
@@ -46,7 +46,7 @@ The preview deploys a deterministic 7,000 km circular Earth-orbit test scenario 
 
 The project is not yet a playable salvage loop. Core lateral steering commands can now reach the orbital runtime, but keyboard input is not yet wired through the application layer. Component state, loose inventory, installed-component ownership, and inventory-to-assembly transfer now exist, but the following major gameplay systems remain outstanding:
 
-- Satellite total-mass composition and approved propulsion/performance relationships. The force-to-acceleration conversion exists, but total mass must still be supplied by the caller.
+- Fuel capacity/consumption, thruster curves, and approved component-derived propulsion/performance relationships. Total mass is calculated from caller-supplied mass sources; the application has not yet connected a fuel state or component-performance model.
 - Orbital transfer planning and continuous transfer execution.
 - Computer-generated route recommendations and manual waypoint plotting.
 - Debris targets, interception, docking, and salvage collection.

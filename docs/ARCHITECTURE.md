@@ -75,6 +75,9 @@ The SimulationClock implements only fixed-step scheduling and bounded catch-up. 
 
 ## Testing
 
+The CI workflow uses GitHub's Node.js 24-compatible checkout action (v7.0.1) and upload-artifact action (v7.0.2). A per-PR concurrency group cancels superseded runs so obsolete Qt/Emscripten builds do not consume runner time.
+
+
 The core tests are plain C++ and do not need a GUI, display server, or Qt Test.
 They cover vector arithmetic, fixed-step clock behaviour, orbital integration/runtime behaviour, steering direction, transfer pacing, component-state validation, and component-inventory mass accounting, satellite assembly ownership/mass accounting and inventory transfers, and flight-command-to-runtime integration.
 
