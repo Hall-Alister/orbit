@@ -26,7 +26,7 @@ simulation rules. A browser release is exploratory, not currently a target.
 - A Qt-independent C++ core with vector math, a bounded fixed-step clock, the first Earth-centred orbital dynamics implementation, derived orbital elements, and configurable transfer-time pacing.
 - Headless core, orbital-dynamics, orbital-elements, and transfer-pacing tests plus Qt application-layer tests registered with CTest.
 - GitHub Actions CI that configures, builds, smoke-tests application startup,
-  and runs both test suites.
+  and runs the core, orbital, pacing, and application-layer test suites.
 
 The runtime starts only when explicitly requested; the idle application does
 not advance simulation time. The initial orbital core models Earth-centred
