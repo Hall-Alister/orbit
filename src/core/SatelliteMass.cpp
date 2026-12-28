@@ -28,4 +28,19 @@ std::optional<double> calculateTotalSatelliteMassKg(
     return totalMassKg;
 }
 
+std::optional<double> calculateTotalSatelliteMassKg(
+    double nonComponentDryMassKg,
+    const SatelliteAssembly &assembly,
+    const PropellantTank &tank) noexcept
+{
+    if (!tank.isValid()) {
+        return std::nullopt;
+    }
+
+    return calculateTotalSatelliteMassKg(
+        nonComponentDryMassKg,
+        assembly,
+        tank.propellantMassKg());
+}
+
 } // namespace orbit::core
