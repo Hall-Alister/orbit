@@ -118,7 +118,7 @@ Remaining browser device checks include keyboard focus and key handling, renderi
 
 ## Deliberately deferred
 
-- Transfer trajectory calculation, route/waypoint mapping, navigation UI, and collision rules. TransferBurnSequence executes only caller-authored burn steps; TransferPacing is not yet connected to an application-level transfer scheduler.
+- Transfer trajectory calculation, route/waypoint mapping, navigation UI, and collision rules. TransferBurnSequence executes only caller-authored burn steps. PacedTransferExecution connects those steps to TransferPacing using measured wall-clock deltas, retaining fractional fixed-step credit. Neither class calculates routes, destinations, waypoints, or trajectory geometry.
 - Final thruster force curve, fuel mass-flow values, and component-derived propulsion performance. PropulsionController accepts caller-supplied force, mass flow, total mass, and frame duration; it does not define final game balance.
 - Actual values and sources for non-component dry mass and propellant mass, fuel capacity/consumption, component slots, compatibility, and derived system performance.
 - Manual plotting's waypoint-to-orbital-state mapping, route curve, solver, editing behaviour, and feasibility rules.
