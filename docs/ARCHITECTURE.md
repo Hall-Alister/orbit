@@ -71,7 +71,7 @@ The QML interaction test suite exercises the actual reusable handler component w
 6. Profile before adding threads, object pools, SIMD, or other complexity.
 7. Keep deterministic calculations deterministic. Randomness should later be supplied through an explicit seeded source, not hidden global state.
 
-The core contains the SimulationClock, OrbitalSimulation, OrbitalRuntime, OrbitalElements, TransferPacing, LateralSteering, ThrustPhysics, FlightCommandController, PropellantTank, PropulsionController, ComponentState, ComponentInventory, SatelliteAssembly, and SatelliteMass. These provide fixed-step orbital motion, derived two-body diagnostics, caller-supplied lateral thrust conversion, bounded propellant storage, fuel-backed lateral thrust, component ownership and mass accounting, and configurable presentation-time pacing. They do not yet execute transfer trajectories or implement collision handling and other gameplay rules.
+The core contains the SimulationClock, OrbitalSimulation, OrbitalRuntime, OrbitalElements, TransferPacing, LateralSteering, ThrustPhysics, FlightCommandController, PropellantTank, PropulsionController, TransferBurnSequence, ComponentState, ComponentInventory, SatelliteAssembly, and SatelliteMass. These provide fixed-step orbital motion, derived two-body diagnostics, caller-supplied lateral thrust conversion, bounded propellant storage, fuel-backed lateral thrust, explicit caller-authored transfer burn execution, component ownership and mass accounting, and configurable presentation-time pacing. TransferBurnSequence does not calculate trajectories, waypoints, or routes.
 
 ## Testing
 
@@ -118,7 +118,7 @@ Remaining browser device checks include keyboard focus and key handling, renderi
 
 ## Deliberately deferred
 
-- Orbital transfer solver/execution and collision rules. TransferPacing supplies a configurable presentation-time mapping but is not connected to a live transfer.
+- Transfer trajectory calculation, route/waypoint mapping, navigation UI, and collision rules. TransferBurnSequence executes only caller-authored burn steps; TransferPacing is not yet connected to an application-level transfer scheduler.
 - Final thruster force curve, fuel mass-flow values, and component-derived propulsion performance. PropulsionController accepts caller-supplied force, mass flow, total mass, and frame duration; it does not define final game balance.
 - Actual values and sources for non-component dry mass and propellant mass, fuel capacity/consumption, component slots, compatibility, and derived system performance.
 - Manual plotting's waypoint-to-orbital-state mapping, route curve, solver, editing behaviour, and feasibility rules.
@@ -132,7 +132,7 @@ Remaining browser device checks include keyboard focus and key handling, renderi
 
 OrbitalRuntime is the Qt-independent coordinator between the bounded SimulationClock and OrbitalSimulation. It consumes fixed steps and applies the current constant thrust acceleration once per step. Its public simulation time and step count include only successfully integrated steps.
 
-The runtime preserves the last valid orbital state if an integration step fails, enters a faulted state, and refuses further advancement until reset with a valid state. Non-finite thrust inputs are rejected without replacing the previous input. The runtime does not own player input, fuel, mass, collision handling, route planning, or transfer execution.
+The runtime preserves the last valid orbital state if an integration step fails, enters a faulted state, and refuses further advancement until reset with a valid state. It supports both render-frame accumulation and exact fixed-step advancement for deterministic gameplay sequences. Non-finite thrust inputs are rejected without replacing the previous input. The runtime does not own player input, fuel, mass, collision handling, route planning, or transfer execution.
 
 ## Live orbital preview application adapter
 
