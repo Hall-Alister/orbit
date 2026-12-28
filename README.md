@@ -67,7 +67,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for dependency boundaries, perf
 
 ## Browser direction
 
-The browser experiment uses Qt for WebAssembly to reuse the existing Qt Quick interface and C++ application layer. It is not a separate web implementation and is not yet a supported release target. The next milestones are a clean WebAssembly CI build, a browser-loadable artifact, and real Chrome testing of rendering, keyboard focus/input, and simulation behaviour when the tab is backgrounded.
+The browser experiment uses Qt for WebAssembly to reuse the existing Qt Quick interface and C++ application layer. It is not a separate web implementation and is not yet a supported release target. CI packages the generated HTML, JavaScript, WebAssembly binary, Qt loader, and Qt splash asset as one artifact. A complete artifact is a prerequisite, not proof of runtime compatibility. The remaining milestone is real Chrome testing of startup, rendering, keyboard focus/input, and simulation behaviour when the tab is backgrounded.
 
 ## Contributing and design changes
 
