@@ -344,7 +344,7 @@ The user's description of the desired feel was: "more arcade with physics writin
 - Do not turn ordinary flight into free four-direction movement unrelated to the orbital path.
 
 **UNRESOLVED**
-The coordinate system and units are now confirmed: Earth-centred 2D coordinates, kilometres, and seconds. The initial core uses simplified Newtonian point-mass gravity and thrust acceleration. The numerical integrator, transfer solver, steering model, player-facing time scale, and permissible gameplay simplifications remain subject to testing and further design.
+The coordinate system and units are now confirmed: Earth-centred 2D coordinates, kilometres, and seconds. The initial core uses simplified Newtonian point-mass gravity and thrust acceleration. The initial velocity-Verlet integrator is implemented and requires further validation against gameplay scenarios. The transfer solver, steering model, and permissible gameplay simplifications remain subject to testing and further design.
 
 ## 5.4 Orbital transfers and route execution
 
@@ -1020,7 +1020,7 @@ These questions are intentionally left open. They should be answered collaborati
 - How is local lateral steering represented in an orbital frame?
 - What are the exact rules for thrust, inertia, and fuel use?
 - How are transfer trajectories calculated and executed?
-- How does the player see current orbital parameters?
+- How does the player see current orbital parameters?\n- What player-facing control should expose transfer pacing preferences?
 - How does the game handle a physically invalid route?
 - Can the player abort a transfer?
 - What happens if the player has too little fuel to complete a transfer?
