@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Validate that Qt's WebAssembly page completed startup in headless Chrome."""
+"""Validate Qt WebAssembly startup in headless Chrome.
+
+Qt renders its application surface inside a shadow root, which Chrome's
+serialized outer DOM does not expose. Check the generated shadow host instead
+of incorrectly requiring a light-DOM canvas element.
+"""
 
 from html.parser import HTMLParser
 from pathlib import Path
@@ -14,8 +19,8 @@ class StartupParser(HTMLParser):
         self.screen_tag = None
         self.screen_visible = False
         self.spinner_hidden = False
-        self.canvas_inside_screen = False
-        self.canvas_count = 0
+        self.shadow_host_inside_screen = False
+        self.shadow_host_count = 0
 
     @staticmethod
     def style_display(style):
@@ -38,10 +43,10 @@ class StartupParser(HTMLParser):
             self.screen_tag = tag.lower()
             self.screen_visible = display == "block"
 
-        if tag.lower() == "canvas":
-            self.canvas_count += 1
+        if element_id == "qt-shadow-container":
+            self.shadow_host_count += 1
             if self.screen_depth is not None:
-                self.canvas_inside_screen = True
+                self.shadow_host_inside_screen = True
 
         if tag.lower() not in {
             "area", "base", "br", "col", "embed", "hr", "img", "input",
@@ -71,9 +76,9 @@ def main():
     checks = {
         "Qt loading spinner hidden": parser.spinner_hidden,
         "Qt screen container visible": parser.screen_visible,
-        "rendering canvas created inside screen": parser.canvas_inside_screen,
+        "Qt rendering shadow host created inside screen": parser.shadow_host_inside_screen,
     }
-    print(f"Canvas elements found in DOM: {parser.canvas_count}")
+    print(f"Qt shadow hosts found in DOM: {parser.shadow_host_count}")
     for label, passed in checks.items():
         print(f'{"PASS" if passed else "FAIL"}: {label}')
 
