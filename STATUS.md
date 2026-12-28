@@ -48,8 +48,7 @@ The Chrome check confirms Qt startup and rendering-host creation. It does not pr
 1. Complete PR #16's transfer burn-sequence validation.
 2. Build the prototype navigation layer that supplies explicit transfer plans, while keeping final manual waypoint mapping and route geometry open.
 3. Add salvage collection, cargo, docking, and the smallest repeatable expedition loop.
-4. Add collection, cargo, docking, and the minimum repeatable salvage/recovery loop.
-5. Follow the staged milestones in [ROADMAP.md](ROADMAP.md); the current estimate is six gameplay PRs after #11.
+4. Follow the staged milestones in [ROADMAP.md](ROADMAP.md); the current estimate is eight gameplay PRs after #11.
 
 ## Browser preview
 
@@ -68,7 +67,7 @@ PR [#11](https://github.com/grepm/orbit/pull/11) is the single cumulative core/b
 ## Important limits
 
 - The project is not yet the first playable salvage loop.
-- Core debris-world and fuel primitives now exist in draft PRs #13–#15. Collision/docking/capture, cargo, base upkeep, campaign save, and narrative progression are not yet implemented in the playable application.
+- Core debris-world, fuel, and transfer-execution primitives now exist in draft PRs #13–#16. Collision/docking/capture, cargo, base upkeep, campaign save, and narrative progression are not yet implemented in the playable application.
 - Installed components contribute mass, but do not yet derive thrust, power, CPU, scoop, or other performance.
 - The core can now apply caller-configured fuel-backed lateral thrust. The Qt application still exposes steering intent rather than selecting final force, mass-flow, and mass values.
 - Do not invent unresolved gameplay rules to accelerate implementation; DESIGN.md remains authoritative.
