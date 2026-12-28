@@ -1,0 +1,71 @@
+# Development status and handoff
+
+**Last updated:** 28 December 2026  
+**Repository:** https://github.com/grepm/orbit  
+**Canonical design:** `DESIGN.md`  
+**Architecture and build rules:** `docs/ARCHITECTURE.md`
+
+This file is the repository-side continuity record. Update it at the end of each substantial implementation phase so work can resume without relying on a chat transcript.
+
+## Product and implementation boundaries
+
+- Product direction: standalone Linux desktop game; Omarchy integration is optional.
+- Current implementation: Qt 6.8+ / Qt Quick UI, C++20 Qt-independent core, CMake.
+- The core must remain independent of Qt, QML, files, rendering, and input.
+- The game uses a 2D Earth-centred hybrid orbital model. It should feel arcade-accessible while retaining orbital paths, inertia, thrust, and continuous transfers.
+- Confirmed flight controls are lateral A/D, with H/L accepted as an alternative. W/S are not normal flight controls.
+- Manual trajectory plotting is entered with P, uses W/A/D for the plotting cursor, Enter to place waypoints, and Enter twice to finalise/commit.
+- Longer physical transfers must take longer in real time, but be accelerated to a player-customisable duration capped at approximately one to two minutes.
+- Do not turn unresolved design details into requirements. Check `DESIGN.md` before implementing game rules.
+
+## Current branch and pull-request stack
+
+The following implementation branches are intentionally stacked. All listed PRs remain drafts and must not be merged without explicit user approval.
+
+| PR | Branch | Scope | Base |
+|---|---|---|---|
+| [#1](https://github.com/grepm/orbit/pull/1) | `feature/simulation-runtime-loop` | Pauseable Qt runtime and fixed-step scheduling | `main` |
+| [#2](https://github.com/grepm/orbit/pull/2) | `feature/orbital-dynamics-core` | Earth-centred gravity and thrust integration | PR #1 branch |
+| [#3](https://github.com/grepm/orbit/pull/3) | `feature/orbital-elements` | Derived two-body orbital diagnostics | PR #2 branch |
+| [#4](https://github.com/grepm/orbit/pull/4) | `feature/transfer-time-pacing` | Configurable physical-to-real transfer duration mapping | PR #3 branch |
+| [#5](https://github.com/grepm/orbit/pull/5) | `feature/orbital-runtime-loop` | Connect fixed-step scheduling to orbital integration | PR #4 branch |
+
+Do not retarget or merge the stack casually. Review CI and diffs in dependency order. If a parent PR changes, re-check the descendants.
+
+## Implemented foundation
+
+- `SimulationClock`: bounded fixed-step scheduling, default 120 Hz, bounded frame delta and per-frame catch-up.
+- `SimulationController`: Qt event-loop adapter with stopped/running/paused states and measured elapsed wall time.
+- `OrbitalSimulation`: Earth-centred two-dimensional point-mass gravity plus caller-supplied constant thrust acceleration, integrated with velocity-Verlet.
+- `OrbitalElements`: specific energy, angular momentum, eccentricity, periapsis, and bound-orbit diagnostics.
+- `TransferPacing`: monotonic mapping from physical transfer duration to configurable real-time duration, with a hard 120-second ceiling.
+- `OrbitalRuntime` (PR #5): headless coordinator that applies orbital integration at fixed steps, tracks successfully integrated time/steps, and faults safely if an integration step fails.
+
+The current project is still a technical foundation, not a playable game. It does not yet have a transfer solver, route execution, steering/input model, fuel, mass/component systems, collision handling, debris, salvage, campaign persistence, or finished gameplay UI.
+
+## Immediate handoff: PR #5
+
+1. Check the GitHub Actions run for [PR #5](https://github.com/grepm/orbit/pull/5).
+2. If compilation or tests fail, fix PR #5 first. Do not start another feature on top of a failing branch.
+3. Review `OrbitalRuntime` fault handling and its tests. A fault preserves the last valid orbital state and prevents further advancement until reset.
+4. Keep the PR draft and stacked on PR #4. Do not merge without explicit approval.
+5. Update this file with the CI result and any follow-up commits.
+
+## Next implementation phases (proposed order, not new design decisions)
+
+1. **Thrust/steering model:** Translate the confirmed hybrid-flight requirements into a small, testable core API. Preserve lateral steering and inertia; do not invent W/S normal flight controls or final thrust curves. Identify any unresolved physics/gameplay choices before locking them.
+2. **Orbital transfer planning:** Design and validate a solver that produces a continuous transfer trajectory between orbital paths. Route selection must not teleport the satellite. Manual plotting and computer recommendations are separate input/planning paths.
+3. **Transfer execution and pacing integration:** Execute a validated trajectory through the fixed-step runtime. Apply `TransferPacing` to the execution timeline so longer physical transfers remain longer in real time, while respecting the user's configurable maximum of no more than 120 seconds.
+4. **Validation scenarios:** Add deterministic tests for representative lower-to-higher and higher-to-lower transfers, conservation/energy behaviour where appropriate, bounded numerical error, invalid trajectories, and interruption/failure behaviour.
+5. **Application integration:** Only after core behaviour is stable, expose read-only snapshots and deliberate commands through the Qt application layer and keyboard-driven QML interface.
+6. **Gameplay systems:** Add fuel/mass, collisions, debris, collection, components, base upkeep, saving, and campaign systems only after their rules are sufficiently specified in `DESIGN.md`.
+
+## Working rules
+
+- Use GitHub branches and draft PRs; never merge without the user's explicit approval.
+- Keep unrelated or potentially breaking work on a separate branch.
+- Every PR description should include scope, exclusions, validation evidence, branch/base, and numbered next steps.
+- Commit messages/descriptions should explain what changed, why, tests affected, known limitations, and the next safe action.
+- Run build and test validation through GitHub Actions because the user currently has only a Chromebook and cannot run the native Qt build locally.
+- Never claim a build or test passed until the corresponding Actions result confirms it.
+- Consult current Qt documentation when changing Qt APIs. Core-only C++ work should continue to follow the repository architecture and C++20 constraints.
