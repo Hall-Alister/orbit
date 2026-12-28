@@ -16,7 +16,7 @@ add_test(NAME orbit_lateral_steering_tests COMMAND orbit_lateral_steering_tests)
 add_executable(orbit_transfer_pacing_tests test_transfer_pacing.cpp)
 target_link_libraries(orbit_transfer_pacing_tests PRIVATE orbit_core)
 add_test(NAME orbit_transfer_pacing_tests COMMAND orbit_transfer_pacing_tests)
-find_package(Qt6 6.8 REQUIRED COMPONENTS Qml Test)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Qml Test QuickTest)
 add_executable(orbit_app_tests
     test_simulation_controller.cpp
     ../src/app/SimulationController.cpp
@@ -25,6 +25,15 @@ add_executable(orbit_app_tests
 target_include_directories(orbit_app_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(orbit_app_tests PRIVATE orbit_core Qt6::Qml Qt6::Test)
 add_test(NAME orbit_app_tests COMMAND orbit_app_tests)
+add_executable(orbit_qml_tests test_qml.cpp)
+target_link_libraries(orbit_qml_tests PRIVATE Qt6::QuickTest Qt6::Qml Qt6::Quick)
+target_compile_definitions(orbit_qml_tests PRIVATE
+    QUICK_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/qml"
+)
+add_test(NAME orbit_qml_tests COMMAND orbit_qml_tests -platform offscreen)
+set_tests_properties(orbit_qml_tests PROPERTIES
+    ENVIRONMENT "QT_QUICK_BACKEND=software"
+)
 add_executable(orbit_component_tests test_component.cpp)
 target_link_libraries(orbit_component_tests PRIVATE orbit_core)
 add_test(NAME orbit_component_tests COMMAND orbit_component_tests)

@@ -2,75 +2,71 @@
 
 **Last updated:** 28 December 2026  
 **Repository:** https://github.com/grepm/orbit  
-**Current dashboard:** [STATUS.md](../STATUS.md)  
+**Dashboard:** [STATUS.md](../STATUS.md)  
 **Canonical design:** [DESIGN.md](../DESIGN.md)  
 **Architecture:** [ARCHITECTURE.md](ARCHITECTURE.md)
 
-## Product boundaries
+## Product and architecture boundaries
 
-- Standalone Linux desktop game is the primary product; Omarchy integration is optional.
-- Qt 6.8+ / Qt Quick is the application and presentation layer.
-- C++20 is the authoritative, Qt-independent simulation/gameplay core.
-- The browser target is an additional delivery experiment using the same Qt Quick and C++ code.
-- Gameplay decisions must follow DESIGN.md. Do not silently invent unresolved rules.
+- Primary product: standalone Linux desktop game; Arch/AUR is an intended distribution target.
+- Omarchy/Quickshell integration is optional.
+- Current implementation: Qt 6.8+ / Qt Quick presentation, C++20 authoritative core, CMake.
+- Browser target: same Qt Quick/C++ app compiled to WebAssembly, an additional delivery experiment.
+- Core remains Qt-independent. QML handles presentation and input; it does not own authoritative physics.
+- Gameplay decisions remain governed by DESIGN.md. Do not silently invent unresolved rules.
 
 ## Implemented foundation
 
 - Bounded fixed-step simulation clock (120 Hz default).
 - Earth-centred 2D gravity and caller-supplied thrust integration using velocity-Verlet.
 - Derived orbital diagnostics: energy, angular momentum, eccentricity, periapsis, apoapsis, and period when bound.
-- Qt-independent orbital runtime connecting the clock and integrator, with fault containment.
+- Qt-independent orbital runtime with fault containment.
 - Transfer-time pacing primitive capped at 120 seconds; no transfer solver or execution yet.
-- ThrustPhysics converts caller-supplied force (newtons) and total mass (kilograms) into acceleration (km/s²) using Newton's second law; it does not define thruster curves or fuel rules.
-- FlightCommandController stores lateral steering intent, resolves it against the current orbital state, converts caller-supplied force and total mass into acceleration, and applies it to OrbitalRuntime. Keyboard input now sets and clears that core intent through the Qt application adapter. The current QML layer displays intent only; it does not apply acceleration until propulsion force and mass sources are defined.
-- Component state model: confirmed component families plus separate opaque rarity/definition identifiers, inherent quality, normalised condition, and physical mass. No rarity tiers, recipes, compatibility, or balance rules are assumed.
-- Component inventory: stores individual component instances, supports add/remove, and maintains aggregate physical mass without arbitrary capacity or slot rules.
-- Satellite assembly: owns installed component instances, supports install/uninstall and transfers to/from loose inventory, counts component families, and derives installed component mass without slot, compatibility, or recipe assumptions. Failed transfers preserve both owners.
-- Satellite mass accounting: sums caller-supplied non-component dry mass, installed component mass, and propellant mass without defining hull or fuel values.
-- Qt controller with stowed/running/paused states, live preview telemetry, deploy/pause/resume/stow, and keyboard steering-intent exposure.
-- QML orbital viewport, telemetry panel, and keyboard steering feedback.
-- Native Linux Qt build and CTest.
-- Qt 6.8 single-threaded WebAssembly build with complete runtime packaging.
-- Headless Chrome startup smoke test.
-
-The component, inventory, assembly, mass, thrust, flight-command, and application-controller tests are part of the cumulative native test suite.
+- ThrustPhysics converts caller-supplied force and total mass into acceleration using Newton's second law; no thruster curves or fuel rules are defined.
+- FlightCommandController stores lateral steering intent and can apply caller-supplied force/mass to OrbitalRuntime.
+- Reusable QML FlightKeyboardHandler maps A/D and H/L to left/right. It tracks key-down/up state, ignores auto-repeat, resolves opposing inputs to neutral, and clears held state on focus loss. The app displays intent only; no physical thrust is applied yet.
+- Component state model with confirmed families and separate opaque rarity/definition identifiers, inherent quality, normalised condition, and physical mass.
+- Component inventory with individual instances and aggregate mass, without arbitrary capacity or slot rules.
+- Satellite assembly with ownership, install/uninstall and inventory transfers, family counts, and installed mass. Rejected transfers preserve both owners.
+- Satellite mass aggregation from caller-supplied non-component dry mass, installed component mass, and propellant mass.
+- Qt application adapter with stowed/running/paused states, live telemetry, deploy/pause/resume/stow, and steering-intent exposure.
+- QML orbital viewport, telemetry panel, and steering feedback.
+- Native Linux Qt build, CTest, and app startup smoke test.
+- Qt 6.8 single-threaded WebAssembly build, complete runtime packaging, DOM verification, and headless Chrome startup smoke test.
 
 ## Latest successful validation
 
-[Run 52299330830](https://github.com/grepm/orbit/actions/runs/52299330830) passed both jobs on commit `be331e3d6bdfca38af46c871d69f0a2ad29491d8`:
+[Run 52300128025](https://github.com/grepm/orbit/actions/runs/52300128025) passed both jobs on commit `21b6a8a728444f0fcfc1b0b48c9e13403840956b`:
 - Linux / Qt 6.8: configure, build, application startup smoke test, and CTest.
-- Browser / Qt 6.8 WebAssembly: toolchain setup, configure, build, complete runtime verification, DOM verifier tests, Chrome startup smoke test, and artifact upload.
+- Browser / Qt 6.8 WebAssembly: Emscripten/Qt setup, configure, build, complete runtime verification, DOM verifier tests, Chrome startup smoke test, and artifact upload.
 
-This run predates the keyboard-intent integration described above. The next CI run must validate that change before it is treated as passing.
+This run validates the keyboard-intent application adapter and the browser build. It does not test actual key events in QML. A dedicated Qt Quick Test target has now been added for A/D, H/L, opposing keys, key release, and focus-loss clearing; the next CI run must validate it.
 
-The successful browser smoke test checks that the loading spinner is hidden, the application screen is visible, and Qt creates its rendering shadow host inside that screen. It does not validate sustained rendering, keyboard focus/input, browser storage, or background-tab timing.
+The Chrome smoke test checks that Qt hides its loading spinner, reveals the application screen, and creates its rendering shadow host. It does not validate interactive browser input, sustained rendering, storage, or background-tab timing.
 
-## Core implementation boundaries
+## Next implementation boundaries
 
-The next work should consolidate existing primitives into a coherent game core:
-
-1. Validate the application keyboard mapping and focus behaviour in native and WebAssembly builds. A/D and H/L are currently accepted as left/right aliases; key state is cleared on release and focus loss. No repeat-driven command behaviour is added.
-2. Define the fuel/propulsion relationship; the core converts caller-supplied force and total mass into acceleration, but fuel use and component performance remain unresolved.
-3. Build a transfer planner that produces continuous trajectories rather than changing altitude or position directly.
-4. Execute validated trajectories through the fixed-step runtime and connect transfer pacing.
-5. Add debris/interception/salvage systems in accordance with DESIGN.md.
-6. Add fuel/mass, base upkeep, docking, persistence, and campaign rules as separate systems.
-
-Do not choose final thrust curves, fuel rates, component slots, salvage capacity, or base failure thresholds without the relevant design decisions.
-
-## Pull request consolidation
-
-PR #11 is the single cumulative core and browser-validation PR against `main`, containing the history and changes previously represented by PRs #1–#10. PRs #1–#10 have been closed as superseded; their branches and commits have not been deleted. PR #12 remains a separate manual-only GitHub Pages deployment PR based on `test/wasm-chrome-smoke`. It is currently marked as having merge conflicts and needs its branch refreshed against the updated core branch before it can be considered reviewable. No PR has been merged.
+1. Validate the QML keyboard component using the new Qt Quick Test suite. Then investigate real Chrome/Chromebook keyboard focus as a separate browser test.
+2. Define propulsion force, fuel consumption, and component-performance relationships before applying physical thrust. Do not invent thrust curves or fuel rates.
+3. Build a continuous orbital transfer planner. Manual plotting is confirmed, but the mapping from cursor/waypoints to orbital states, route curve, solver, and feasibility handling remain unresolved.
+4. Execute validated transfer trajectories through the fixed-step runtime and connect transfer pacing.
+5. Add debris/interception/capture/salvage systems according to DESIGN.md.
+6. Add component wear/repair, fuel/mass, base upkeep, docking, persistence, and campaign rules as separate testable layers.
 
 ## Browser publishing
 
-GitHub Pages is not enabled on the repository at the time of this update. The Pages workflow is manual-only and must not be dispatched until Pages is enabled with GitHub Actions as the source. The public preview is a technical shell, not the playable salvage game.
+GitHub Pages is not enabled in the repository settings at the time of this update. PR #12 remains manual-only and must not be dispatched until Pages is enabled with GitHub Actions as the source. The browser build is a technical preview, not the playable salvage game.
+
+## Pull request consolidation
+
+PR #11 is the single cumulative core and browser-validation PR against `main`, containing the work previously represented by PRs #1–#10. Those PRs are closed as superseded; branches and commits remain. PR #12 is separate for manual-only GitHub Pages deployment and needs its branch refreshed against the updated core before it is reviewable. No PR has been merged.
 
 ## References
 
 - Repository: https://github.com/grepm/orbit
 - Qt 6.8 keyboard input: https://doc.qt.io/qt-6.8/qtquick-usecase-userinput.html
 - Qt 6.8 keyboard focus: https://doc.qt.io/qt-6.8/qtquick-input-focus.html
+- Qt 6.8 Qt Quick Test: https://doc.qt.io/qt-6.8/qtquicktest-index.html
+- Qt 6.8 TestCase keyboard events: https://doc.qt.io/qt-6.8/qml-qttest-testcase.html
 - Qt 6.8 WebAssembly: https://doc.qt.io/qt-6.8/wasm.html
-- Qt Quick: https://doc.qt.io/qt-6.8/qtquick-index.html
-- Qt QML/CMake integration: https://doc.qt.io/qt-6/qtqml-cmake-integration.html
+- Qt 6.8 QML/CMake integration: https://doc.qt.io/qt-6.8/qtqml-cmake-integration.html
