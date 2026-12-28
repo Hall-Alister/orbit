@@ -71,7 +71,7 @@ and the core clock's catch-up bounds, not on a precise timer cadence.
 6. Profile before adding threads, object pools, SIMD, or other complexity.
 7. Keep deterministic calculations deterministic. Randomness should later be supplied through an explicit seeded source, not hidden global state.
 
-The SimulationClock implements only fixed-step scheduling and bounded catch-up. The SimulationController supplies Qt event-loop scheduling and exposes read-only telemetry to QML. OrbitalSimulation implements the first Qt-independent orbital dynamics layer, OrbitalElements derives two-body diagnostics from its state, TransferPacing maps physical transfer durations to bounded player-facing durations, and LateralSteering maps a left/right command into a caller-configured acceleration perpendicular to current velocity. The Qt application adapter also exposes read-only orbital-element diagnostics to QML; the calculations remain in the Qt-independent core. These utilities do not yet execute transfer trajectories or implement collision handling and other gameplay rules.
+The SimulationClock implements only fixed-step scheduling and bounded catch-up. The SimulationController supplies Qt event-loop scheduling and exposes read-only telemetry to QML. OrbitalSimulation implements the first Qt-independent orbital dynamics layer, OrbitalElements derives two-body diagnostics from its state, TransferPacing maps physical transfer durations to bounded player-facing durations, LateralSteering maps a left/right command into a caller-configured acceleration perpendicular to current velocity, and ComponentState validates the confirmed component identity/family/rarity/quality/condition/mass fields without defining recipes or compatibility. The Qt application adapter also exposes read-only orbital-element diagnostics to QML; the calculations remain in the Qt-independent core. These utilities do not yet execute transfer trajectories or implement collision handling and other gameplay rules.
 
 ## Testing
 
@@ -165,7 +165,7 @@ References:
 
 - Orbital transfer solver/execution and collision rules. TransferPacing supplies the initial configurable presentation-time mapping but is not yet connected to a live transfer.
 - Final steering acceleration/thruster curve, fuel use, mass conversion, and keyboard repeat behaviour. LateralSteering currently supplies only the direction-frame mapping and leaves acceleration magnitude to its caller.
-- Satellite/component domain model.
+- Satellite assembly, inventory ownership, component slots, and compatibility rules.
 - Save-file schema and migration strategy.
 - Resource and asset pipeline.
 - Theme file discovery and Omarchy palette adapter.
