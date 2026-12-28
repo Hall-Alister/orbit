@@ -9,7 +9,7 @@ namespace orbit::app {
 
 // Qt-facing adapter for the Qt-independent simulation clock.
 // The application loop advances it; QML receives read-only telemetry.
-class SimulationController final : public QObject {
+class SimulationController : public QObject {
     Q_OBJECT
     QML_ELEMENT
 

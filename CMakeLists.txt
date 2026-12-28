@@ -17,6 +17,10 @@ qt_add_executable(orbit-janitor
     src/app/main.cpp
 )
 
+target_include_directories(orbit-janitor PRIVATE
+    ${PROJECT_SOURCE_DIR}/src/app
+)
+
 set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 qt_add_qml_module(orbit-janitor
