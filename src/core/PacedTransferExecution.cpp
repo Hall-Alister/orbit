@@ -68,9 +68,12 @@ std::uint32_t PacedTransferExecution::advance(
     }
 
     fractionalStepCredit_ += addedCredit;
-    const std::uint64_t wholeSteps = static_cast<std::uint64_t>(
-        std::min(std::floor(fractionalStepCredit_),
-                 static_cast<double>(sequence_.remainingSteps())));
+    const double boundedWholeSteps = std::min(
+        std::floor(fractionalStepCredit_),
+        std::min(static_cast<double>(sequence_.remainingSteps()),
+                 static_cast<double>(std::numeric_limits<std::uint32_t>::max())));
+    const std::uint64_t wholeSteps =
+        static_cast<std::uint64_t>(boundedWholeSteps);
 
     std::uint32_t completed = 0;
     for (std::uint64_t step = 0; step < wholeSteps; ++step) {
