@@ -23,7 +23,7 @@ simulation rules. A browser release is exploratory, not currently a target.
 - A dark semantic-token theme baseline and reusable viewport/telemetry shell.
 - A Qt-facing simulation controller with event-loop scheduling, explicit
   stopped/running/paused states, and read-only telemetry for QML.
-- A Qt-independent C++ core with vector math and a bounded fixed-step clock.
+- A Qt-independent C++ core with vector math, a bounded fixed-step clock, and the first Earth-centred orbital dynamics implementation.
 - Headless core tests and Qt application-layer tests registered with CTest.
 - GitHub Actions CI that configures, builds, smoke-tests application startup,
   and runs both test suites.
