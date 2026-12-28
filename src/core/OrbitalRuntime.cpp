@@ -100,8 +100,12 @@ std::uint64_t OrbitalRuntime::totalSteps() const noexcept { return totalSteps_; 
 
 bool OrbitalRuntime::isUsableState(const OrbitalState &state) noexcept
 {
-    return state.isFinite()
-        && std::hypot(state.positionKm.x, state.positionKm.y) > 0.0;
+    if (!state.isFinite()) {
+        return false;
+    }
+
+    const double radiusKm = std::hypot(state.positionKm.x, state.positionKm.y);
+    return std::isfinite(radiusKm) && radiusKm > 0.0;
 }
 
 } // namespace orbit::core
