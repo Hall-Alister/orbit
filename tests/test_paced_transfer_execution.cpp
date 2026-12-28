@@ -121,6 +121,40 @@ void testCancellationStopsPacedTransfer()
             "cancelled transfer cannot resume implicitly");
 }
 
+
+void testInvalidReplacementPreservesRunningTransfer()
+{
+    OrbitalRuntime runtime(movingState());
+    PropellantTank tank(10.0, 5.0);
+    PacedTransferExecution transfer;
+    require(transfer.start({burn(240)}, runtime, tank, tenSecondPacing()),
+            "initial transfer starts");
+
+    require(!transfer.start({burn(0)}, runtime, tank, tenSecondPacing()),
+            "invalid replacement is rejected");
+    require(transfer.status() == PacedTransferExecution::Status::Running
+                && transfer.totalSteps() == 240,
+            "invalid replacement leaves the active transfer unchanged");
+}
+
+void testFuelFailurePropagatesAsTransferAbort()
+{
+    OrbitalRuntime runtime(movingState());
+    PropellantTank tank(1.0, 0.00001);
+    PacedTransferExecution transfer;
+    require(transfer.start({burn(1)}, runtime, tank, tenSecondPacing()),
+            "one-step transfer starts before fuel check");
+
+    require(transfer.advance(10.01, runtime, tank) == 0,
+            "unfunded transfer step is not integrated");
+    require(transfer.status() == PacedTransferExecution::Status::Aborted,
+            "underlying fuel failure aborts paced transfer");
+    require(transfer.elapsedSteps() == 0 && runtime.totalSteps() == 0,
+            "failed transfer does not report or integrate a step");
+    require(tank.propellantMassKg() == 0.00001,
+            "failed transfer does not consume unavailable propellant");
+}
+
 } // namespace
 
 int main()
@@ -128,7 +162,9 @@ int main()
     testPacingAdvancesExactFixedSteps();
     testFractionalStepCreditIsRetained();
     testInvalidDeltaDoesNotAdvanceTransfer();
-    testCancellationStopsPacedTransfer();\n    testInvalidReplacementPreservesRunningTransfer();\n    testFuelFailurePropagatesAsTransferAbort();
+    testCancellationStopsPacedTransfer();
+    testInvalidReplacementPreservesRunningTransfer();
+    testFuelFailurePropagatesAsTransferAbort();
 
     std::cout << "All Orbit Janitor paced-transfer tests passed.\n";
     return EXIT_SUCCESS;
