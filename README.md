@@ -42,14 +42,14 @@ The preview deploys a deterministic 7,000 km circular Earth-orbit test scenario 
 
 ## Not implemented yet
 
-The project is not yet a playable salvage loop. Player steering is not wired into the application, and the following major gameplay systems remain outstanding:
+The project is not yet a playable salvage loop. Player steering is not wired into the application. Component state and basic component inventory primitives exist, but the following major gameplay systems remain outstanding:
 
 - Orbital transfer planning and continuous transfer execution.
 - Computer-generated route recommendations and manual waypoint plotting.
 - Debris targets, interception, docking, and salvage collection.
-- Fuel, mass, satellite components, damage, and repairs.
+- Fuel, thrust consumption, satellite assembly/installation, damage, and repairs.
 - Orbital-base maintenance, campaign progression, and saving.
-- Finished gameplay interface and browser runtime validation.
+- Finished gameplay interface and interactive Chromebook/browser validation.
 
 These systems must follow the confirmed decisions in [DESIGN.md](DESIGN.md). Unresolved gameplay details must not be invented merely to make a prototype appear complete.
 

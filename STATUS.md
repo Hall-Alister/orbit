@@ -13,7 +13,7 @@ Orbit Janitor has a working technical foundation, not yet a playable salvage gam
 
 The current application is a Qt Quick window with a live Earth-centred orbital preview. A small satellite moves along a simulated orbit. The simulation is written in C++ and runs independently of the user interface. QML displays the state and provides the preview controls.
 
-The same application also builds for Qt WebAssembly. The browser build has now passed a real headless Chrome startup check in GitHub Actions, so we have evidence that the generated page starts and Qt creates its rendering host. This is still a startup test, not proof that all controls, graphics, timing, or storage work on a Chromebook.
+The same application builds for Qt WebAssembly. Headless Chrome has successfully started it in GitHub Actions, confirming that Qt completes its browser-side startup and creates its rendering host. This is not yet proof that all controls, graphics, timing, or storage work on a Chromebook.
 
 ## What exists
 
@@ -22,8 +22,9 @@ The same application also builds for Qt WebAssembly. The browser build has now p
 - **Orbital diagnostics:** specific energy, angular momentum, eccentricity, periapsis, apoapsis, and orbital period where the orbit is bound.
 - **Runtime coordinator:** connects the fixed-step clock to the orbital simulation and safely faults if integration fails.
 - **Transfer pacing primitive:** maps a physical duration to a configurable real-time duration capped at 120 seconds. It does not yet calculate or execute transfers.
-- **Component inventory:** stores individual component instances, allows add/remove operations, and tracks aggregate physical mass without introducing capacity or slot rules.\n- **Component state model:** records the confirmed component families and keeps rarity, inherent quality, condition, and physical mass as separate properties. Validation is implemented without defining rarity tiers, slots, recipes, or balance values. A dedicated deterministic test suite covers valid and invalid states.
 - **Lateral steering primitive:** calculates acceleration perpendicular to the current velocity. It does not yet decide thrust strength, fuel consumption, mass conversion, or key-repeat behaviour.
+- **Component state model:** records the confirmed component families and keeps rarity, inherent quality, condition, and physical mass separate. Validation does not define rarity tiers, slots, recipes, or balance values.
+- **Component inventory:** stores individual component instances, supports adding/removing them, and tracks aggregate physical mass. There is no arbitrary capacity or slot rule.
 - **Qt application adapter:** deploy, pause, resume, and stow controls plus live telemetry.
 - **Qt Quick interface:** dark orbital viewport and telemetry panel.
 - **Automated validation:** native Qt build, application startup check, CTest, WebAssembly build/package checks, and headless Chrome startup smoke test.
@@ -32,44 +33,46 @@ The preview's 7,000 km circular orbit is a deterministic engineering test scenar
 
 ## Latest validation
 
-- [Run 52284383832](https://github.com/grepm/orbit/actions/runs/52284383832): **passed**. Both Linux/Qt 6.8 and Browser/Qt 6.8 WebAssembly jobs succeeded. The browser job built the application, verified all runtime files, ran the DOM verifier, launched headless Chrome, and passed the startup smoke test.
-- [Run 52284361354](https://github.com/grepm/orbit/actions/runs/52284361354): Linux passed; the browser job failed in the DOM-verifier unit-test step on an earlier commit. The later run above passed with the corrected verifier.
-- Node.js 20 deprecation and cache-service annotations are warnings, not failures in the successful run. The Emscripten SDK download completed and the browser job passed.
+- [Run 52284383832](https://github.com/grepm/orbit/actions/runs/52284383832): passed both Linux/Qt 6.8 and Browser/Qt 6.8 WebAssembly jobs. The browser job built the application, verified runtime files, ran the DOM verifier, launched headless Chrome, and passed the startup smoke test.
+- [Run 52284361354](https://github.com/grepm/orbit/actions/runs/52284361354): Linux passed; the browser job failed in an earlier DOM-verifier unit-test version. It was superseded by the successful run above.
+- Node.js 20 deprecation and cache-service annotations were warnings, not failures in the successful run. Emscripten downloaded successfully.
 
-The Chrome check verifies Qt's loading spinner is hidden, the application screen is visible, and Qt's rendering shadow host exists inside that screen. It does not inspect a real user's display or prove interaction works.
+The Chrome check verifies that Qt hides its loading spinner, reveals the application screen, and creates its rendering shadow host inside that screen. It does not inspect a real user's display or prove keyboard interaction works.
+
+The component-state and component-inventory additions have new deterministic test suites. Their latest CI run is pending; they are not marked validated until that run passes.
 
 ## What is happening next
 
-The next major task is to turn the existing physics utilities into a coherent, playable flight core rather than adding more disconnected preview features.
+The next major task is to turn the existing physics and component primitives into a coherent game core rather than adding disconnected preview features.
 
-Planned order:
-
-1. **Consolidate the repository workflow.** Reduce the stacked PR chain to a small review surface while preserving the validated work. Do not discard commits or merge without the required review/approval.
-2. **Build satellite assembly and component installation.** The basic component inventory now exists. Next, define how a satellite owns installed components and derives mass/performance, without inventing slot compatibility or crafting recipes.\n3. **Define the flight-command boundary.** Connect keyboard intent to a core command model without putting physics in QML. Keep final thrust strength, fuel use, mass conversion, and repeat timing configurable or unresolved until the design supports a decision.
-4. **Build transfer planning as a core system.** A route must represent a continuous trajectory, not a teleport or a direct altitude assignment. Validate planning separately from execution.
+1. **Consolidate the repository workflow.** Reduce the stacked PR chain to a small review surface while preserving every required commit. No existing PR is being merged as part of this work.
+2. **Build satellite assembly and component installation.** The component value model and basic inventory now exist. Next, define how a satellite owns installed components and derives total mass and system capabilities, without inventing slot compatibility or crafting recipes.
+3. **Define the flight-command boundary.** Connect keyboard intent to a core command model without putting physics in QML. Keep final thrust strength, fuel use, mass conversion, and repeat timing unresolved until the design supports a decision.
+4. **Build transfer planning.** A route must represent a continuous trajectory, not a teleport or a direct altitude assignment. Validate planning separately from execution.
 5. **Execute transfers through the fixed-step runtime.** Connect the existing pacing primitive only after trajectory execution is physically and numerically stable.
-6. **Add the first salvage loop.** Introduce debris targets, interception/capture, and recovery rules from DESIGN.md before adding inventory or progression complexity.
-7. **Build campaign systems.** Satellite components, fuel/mass, base power and upkeep, docking, save/load, and campaign failure follow in separate testable layers.
+6. **Add the first salvage loop.** Introduce debris targets, interception/capture, and recovery rules from DESIGN.md before adding resource complexity.
+7. **Build campaign systems.** Add fuel, damage, base power and upkeep, docking, saving, and campaign progression as separate testable layers.
 
-This order is deliberate: the orbital simulation is the foundation on which navigation and salvage depend. A larger interface or more decorative telemetry would not make the game more playable.
+The order is deliberate: orbital simulation is the foundation on which navigation and salvage depend. A larger interface or more decorative telemetry would not make the game more playable.
 
 ## Browser preview
 
-The WebAssembly target reuses the Qt Quick application rather than maintaining a separate JavaScript game UI. This keeps the browser and desktop clients on the same application and simulation code.
+The WebAssembly target reuses the Qt Quick application rather than maintaining a separate JavaScript game UI. This keeps browser and desktop clients on the same application and simulation code.
 
-The current GitHub Pages workflow is manual-only and is not deployed. Repository Pages is currently disabled. A public preview therefore remains a separate publishing step, not an automatic side effect of CI.
+The GitHub Pages workflow is manual-only and has not been deployed. Repository Pages is currently disabled. A public preview remains a separate publishing step, not an automatic side effect of CI.
 
 ## Pull requests and branches
 
-The implementation history is currently represented by a long stacked chain of draft PRs #1–#12. PRs #1–#11 contain the cumulative runtime, orbital simulation, UI, steering, telemetry, WebAssembly packaging, and Chrome test work. PR #12 adds the separate manual Pages deployment workflow.
+The implementation history is currently represented by a stacked chain of draft PRs #1–#12. PRs #1–#11 contain the cumulative runtime, orbital simulation, UI, steering, telemetry, WebAssembly packaging, Chrome test, and component foundation work. PR #12 adds the separate manual Pages deployment workflow.
 
-Recommended consolidation: keep one cumulative core/validation PR against `main`, with the Pages deployment as a separate follow-on PR. The existing branches are stacked, so their commits must be preserved when retargeting or closing superseded PRs. No PR has been merged as part of this status update.
+Recommended consolidation: keep one cumulative core/validation PR against `main`, with Pages deployment as a separate follow-on PR. The existing branches are stacked, so commits must be preserved when retargeting or closing superseded PRs. No PR has been merged as part of this update.
 
 ## Important limits
 
 - The project is not yet the first playable salvage loop.
-- There is no debris field, collision/docking/capture logic, fuel system, component inventory, base upkeep, campaign save system, or narrative progression in the current preview.
-- The current steering model is a mathematical primitive, not an integrated player control.
+- There is no debris field, collision/docking/capture logic, fuel system, resource cargo, base upkeep, campaign save system, or narrative progression in the current preview.
+- The component inventory is a data foundation, not a complete satellite assembly or installation system.
+- The steering model is a mathematical primitive, not integrated player control.
 - The browser startup smoke test is not a substitute for interactive Chromebook testing.
 - Unresolved gameplay decisions remain governed by DESIGN.md; do not invent them just to accelerate implementation.
 

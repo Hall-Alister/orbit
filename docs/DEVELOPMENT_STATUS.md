@@ -14,7 +14,7 @@
 - The browser target is an additional delivery experiment using the same Qt Quick and C++ code.
 - Gameplay decisions must follow DESIGN.md. Do not silently invent unresolved rules.
 
-## Current validated foundation
+## Implemented foundation
 
 - Bounded fixed-step simulation clock (120 Hz default).
 - Earth-centred 2D gravity and caller-supplied thrust integration using velocity-Verlet.
@@ -22,14 +22,17 @@
 - Qt-independent orbital runtime connecting the clock and integrator, with fault containment.
 - Transfer-time pacing primitive capped at 120 seconds; no transfer solver or execution yet.
 - Lateral steering direction primitive; not yet connected to player input and does not choose thrust strength, fuel use, mass conversion, or repeat timing.
-- Component inventory: stores individual component instances, supports add/remove, and maintains aggregate physical mass with no arbitrary capacity or slot rules.\n- Component state model: confirmed component families plus separate opaque rarity/definition identifiers, inherent quality, normalised condition, and physical mass. Validation and deterministic tests exist; no rarity tiers, recipes, compatibility, or balance rules are assumed.
+- Component state model: confirmed component families plus separate opaque rarity/definition identifiers, inherent quality, normalised condition, and physical mass. No rarity tiers, recipes, compatibility, or balance rules are assumed.
+- Component inventory: stores individual component instances, supports add/remove, and maintains aggregate physical mass without arbitrary capacity or slot rules.
 - Qt controller with stowed/running/paused states, live preview telemetry, and deploy/pause/resume/stow.
 - QML orbital viewport and telemetry panel.
 - Native Linux Qt build and CTest.
 - Qt 6.8 single-threaded WebAssembly build with complete runtime packaging.
 - Headless Chrome startup smoke test.
 
-### Latest CI evidence
+The component-state and component-inventory suites have been added, but their latest CI result is pending. Do not mark them validated until the corresponding run passes.
+
+## Latest browser validation
 
 [Run 52284383832](https://github.com/grepm/orbit/actions/runs/52284383832) passed both jobs:
 - Linux / Qt 6.8: configure, build, application startup smoke test, and tests.
@@ -37,14 +40,12 @@
 
 The successful browser smoke test checks that the loading spinner is hidden, the application screen is visible, and Qt creates its rendering shadow host inside that screen. It does not validate full gameplay, input, sustained rendering, browser storage, or background-tab timing.
 
-Run [52284361354](https://github.com/grepm/orbit/actions/runs/52284361354) had a passing Linux job but an earlier browser DOM-verifier unit-test failure. It was superseded by the passing run above.
-
 ## Core implementation boundaries
 
-The next work should consolidate existing primitives into a coherent flight core:
+The next work should consolidate existing primitives into a coherent game core:
 
 1. Extend the component inventory into satellite assembly and installed-component ownership, keeping slot compatibility and recipes unresolved.
-3. Establish a clear core command interface between player intent and simulation operations.
+2. Establish a clear core command interface between player intent and simulation operations.
 3. Define and test steering/thrust integration without placing physics in QML.
 4. Build a transfer planner that produces continuous trajectories rather than changing altitude or position directly.
 5. Execute validated trajectories through the fixed-step runtime and connect transfer pacing.
