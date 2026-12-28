@@ -87,11 +87,22 @@ jobs:
       - name: Build browser application
         run: cmake --build build-wasm --parallel 2
 
-      - name: Verify browser output
+      - name: Verify complete browser runtime
         run: |
-          test -f build-wasm/orbit-janitor.html
-          test -f build-wasm/orbit-janitor.js
-          test -f build-wasm/orbit-janitor.wasm
+          # Qt's generated HTML loads both qtloader.js and qtlogo.svg at runtime.
+          # Keep every generated runtime dependency in the downloadable artifact.
+          for file in \
+            orbit-janitor.html \
+            orbit-janitor.js \
+            orbit-janitor.wasm \
+            qtloader.js \
+            qtlogo.svg
+          do
+            test -s "build-wasm/$file" || {
+              echo "Missing required WebAssembly runtime file: $file"
+              exit 1
+            }
+          done
 
       - name: Upload browser build
         uses: actions/upload-artifact@v4
@@ -101,4 +112,6 @@ jobs:
             build-wasm/orbit-janitor.html
             build-wasm/orbit-janitor.js
             build-wasm/orbit-janitor.wasm
+            build-wasm/qtloader.js
+            build-wasm/qtlogo.svg
           if-no-files-found: error
