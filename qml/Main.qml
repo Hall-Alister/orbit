@@ -54,7 +54,7 @@ ApplicationWindow {
             Item { Layout.fillWidth: true }
 
             Label {
-                text: "FOUNDATION BUILD  /  NO ACTIVE EXPEDITION"
+                text: simulationController.state === "RUNNING" ? "EXPEDITION ACTIVE" : "EXPEDITION " + simulationController.state
                 color: Theme.accent
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSmall
@@ -68,6 +68,7 @@ ApplicationWindow {
         spacing: 14
 
         OrbitalViewport {
+            controller: simulationController
             Layout.fillWidth: true
             Layout.fillHeight: true
         }
@@ -90,7 +91,7 @@ ApplicationWindow {
             anchors.fill: parent
             anchors.leftMargin: 14
             verticalAlignment: Text.AlignVCenter
-            text: "APPLICATION READY     /     CORE MODULE LINKED     /     BUILD 0.2.0"
+            text: "ORBITAL RUNTIME LINKED     /     FIXED STEP 120 HZ     /     BUILD 0.3.0"
             color: Theme.textMuted
             font.family: Theme.fontFamily
             font.pixelSize: 10
