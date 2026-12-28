@@ -24,6 +24,7 @@
 - Lateral steering direction primitive; not yet connected to player input and does not choose thrust strength, fuel use, mass conversion, or repeat timing.
 - Component state model: confirmed component families plus separate opaque rarity/definition identifiers, inherent quality, normalised condition, and physical mass. No rarity tiers, recipes, compatibility, or balance rules are assumed.
 - Component inventory: stores individual component instances, supports add/remove, and maintains aggregate physical mass without arbitrary capacity or slot rules.
+- Satellite assembly: owns installed component instances, supports install/uninstall, counts component families, and derives installed component mass without slot, compatibility, or recipe assumptions.
 - Qt controller with stowed/running/paused states, live preview telemetry, and deploy/pause/resume/stow.
 - QML orbital viewport and telemetry panel.
 - Native Linux Qt build and CTest.
@@ -44,7 +45,7 @@ The successful browser smoke test checks that the loading spinner is hidden, the
 
 The next work should consolidate existing primitives into a coherent game core:
 
-1. Extend the component inventory into satellite assembly and installed-component ownership, keeping slot compatibility and recipes unresolved.
+1. Connect installed component mass to the satellite's physical mass model, keeping hull mass and mass/propulsion rules unresolved until designed.
 2. Establish a clear core command interface between player intent and simulation operations.
 3. Define and test steering/thrust integration without placing physics in QML.
 4. Build a transfer planner that produces continuous trajectories rather than changing altitude or position directly.
