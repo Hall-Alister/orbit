@@ -77,7 +77,10 @@ void testInvalidIdentifiersAndMeasurementsAreRejected()
 
     component = validComponent();
     component.quality = 0.0;
-    require(!component.isValid(), "non-positive quality is rejected");
+    require(component.isValid(), "zero quality is valid and remains distinct from condition");
+
+    component.quality = -0.01;
+    require(!component.isValid(), "negative quality is rejected");
 
     component = validComponent();
     component.condition = -0.01;
