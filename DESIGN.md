@@ -1,886 +1,1128 @@
 # ORBIT JANITOR
+## Master Game Design Specification and Decision Record
 
-## Master Game Design & Project Continuity Document
+**Document status:** Consolidated design baseline. Confirmed decisions are separated from proposals and unresolved details.  
+**Last consolidated:** 28 December 2026  
+**Project/repository:** `Hall-Alister/orbit`  
+**Working title:** Orbit Janitor  
+**Primary product direction:** Standalone Linux desktop game, intended for Arch Linux/AUR distribution  
+**Optional platform integration:** Omarchy compatibility; a Quickshell plugin may be considered later  
+**Design phase:** Ideation and specification. This document does not authorise implementation by itself.
 
-**Document purpose:** This is the canonical continuity reference for the
-Orbit Janitor game project. Upload it to the Orbit Game ChatGPT Project
-and keep it updated as decisions change. It is intended to preserve the
-concept, design decisions, architecture direction, and unresolved
-questions across context windows.
+---
 
-**Status:** Concept and design phase. The game is not yet ready for
-implementation. Do not begin coding or modify the repository until the
-design has been sufficiently settled and the user explicitly moves into
-the build phase.
+# 0. How to read this document
 
-**Project/repository:** `Hall-Alister/orbit`\
-**Current working title:** Orbit Janitor\
-**Primary target:** Standalone Linux desktop game, Arch Linux/AUR first\
-**Compatibility goal:** Omarchy-friendly, with optional Quickshell
-integration later
+This document is intended to be understandable to a developer who has never seen the game or the conversations that produced it. It records what the user actually confirmed, while keeping suggestions and missing decisions visible.
 
-------------------------------------------------------------------------
+Every significant design statement belongs to one of these categories:
 
-# 1. Project vision
+- **CONFIRMED** — The user explicitly stated, selected, or agreed to this direction.
+- **CONFIRMED DIRECTION / DETAILS OPEN** — The broad feature is agreed, but exact rules, numbers, interface behaviour, or implementation remain undecided.
+- **PROPOSED ONLY** — An assistant suggested it, but the user did not explicitly approve it. It must not be treated as a requirement.
+- **UNRESOLVED** — The conversation does not establish one definitive answer.
+- **REJECTED / NOT THE INTENDED DESIGN** — The user explicitly ruled out the approach or clarified that it is not what they mean.
 
-Orbit Janitor is a retro-styled, 2D top-down orbital salvage and
-maintenance game. The player controls an autonomous orbital maintenance
-satellite whose job is to collect space debris, recover useful
-components, repair and improve itself, and keep an abandoned orbital
-infrastructure system functioning.
+A confirmed direction is not permission to invent all of its details. For example, the orbital base definitely needs maintained power and solar panels; its exact electrical architecture, failure thresholds, and repair rules are not yet defined.
 
-The setting is a future in which humanity appears to have disappeared
-from Earth and the surrounding orbital environment. The player initially
-has no clear explanation for the silence. The maintenance satellite
-continues its assigned work because that is what it was built to do.
+## 0.1 Source and precedence
 
-The player is not a conventional spaceship pilot or combat hero. They
-are an autonomous maintenance machine doing a thankless job in an
-enormous field of abandoned infrastructure and rubbish.
+This specification is based on:
+1. The user's pasted ideation conversation, including their direct answers and corrections.
+2. The user's later explicit decision in the Orbit Game project to use a **hybrid orbital simulation**.
 
-The game should combine: - Accessible, arcade-first flight with
-recognisable orbital physics and inertia. - Exploration and salvage. -
-Component management, repair, construction, and meaningful resource
-trade-offs. - A persistent orbital base that must be maintained. - A
-dry, irritated flight-computer personality. - Gradual environmental
-storytelling and a longer narrative mystery. - Achievements,
-discoveries, logs, and nerdy environmental jokes.
+When an assistant suggestion conflicts with a direct user statement, the user's statement takes precedence. Earlier assistant summaries are not independent evidence that a feature was approved.
 
-The emotional atmosphere should evoke the loneliness and quiet
-persistence of a small maintenance machine in a vast abandoned world,
-without copying WALL-E's characters, story, dialogue, or specific
-creative expression.
+The repository is `Hall-Alister/orbit`. The code review described later in this document is a snapshot from the earlier discussion, not a guarantee that the repository still has exactly the same contents.
 
-## Core player fantasy
+## 0.2 What this document is and is not
 
-"I am a tiny autonomous maintenance satellite trying to keep an
-abandoned orbital system alive. I can improve my machine, discover what
-happened, and eventually find out whether anyone is still out there."
+This is a game-design and decision-continuity document. It is not:
+- A final technical architecture specification.
+- A complete physics specification.
+- A balancing document.
+- A final narrative script.
+- A commitment to implement every proposed future feature.
+- Evidence that any gameplay code has already been changed.
 
-The game should be funny, lonely, occasionally bleak, and quietly
-hopeful without becoming sentimental or corny.
+Do not silently turn open questions into implementation requirements.
 
-------------------------------------------------------------------------
+---
 
-# 2. Setting and narrative
+# 1. Game identity and core concept
 
-## 2.1 The world
+## 1.1 High-level concept
 
--   Earth is the central reference point for the main orbital playfield.
--   The orbital environment contains debris, derelict satellites,
-    abandoned equipment, old transmissions, and commercial
-    infrastructure.
--   Humanity appears to have vanished or gone silent.
--   The player begins with a maintenance assignment and gradually
-    uncovers evidence about the wider situation.
--   A human colony survives on Titan.
--   The eventual long-term objective is to reach Titan and make contact
-    with the colony.
--   Mars may be an optional intermediate destination or a separate
-    expedition. It is not the location of the surviving human colony.
+**CONFIRMED**
 
-The story should be revealed through exploration, recovered data, old
-transmissions, mission records, and the flight computer's changing
-interpretation of events. Avoid dumping the entire backstory into an
-opening cutscene.
+Orbit Janitor is a 2D orbital salvage and maintenance game. The player operates an autonomous maintenance satellite that travels around Earth, navigates between orbital paths, collects orbital debris, recovers useful components and materials, and maintains the equipment needed to continue operating.
 
-## 2.2 Narrative progression
+The game takes place in a future in which humanity appears to have disappeared from Earth or become unreachable. The satellite continues performing its assigned work. Its onboard flight computer is intelligent, irritated, and increasingly curious about the world around it.
 
-A broad intended arc:
+The player is not a conventional combat pilot. The central activity is orbital navigation, debris recovery, maintenance, resource management, and gradual discovery.
 
-1.  **Routine maintenance:** The player is doing ordinary orbital
-    cleanup. Mission control does not respond. The silence is initially
-    treated as an inconvenience.
-2.  **Evidence of abandonment:** The player discovers increasingly old,
-    strange, or incomplete records. The orbital environment suggests
-    that the maintenance network has been left unattended.
-3.  **A wider mystery:** Recovered transmissions and data fragments
-    suggest that Earth is no longer functioning as expected. The flight
-    computer's assumptions begin to change.
-4.  **A signal:** The player detects a transmission associated with a
-    human settlement. It is fragmented and initially difficult to
-    interpret.
-5.  **Titan:** The signal is traced to a human colony on Titan. The
-    player begins preparing for a difficult long-distance journey.
-6.  **Contact:** The endgame objective is to reach Titan and establish
-    contact with the colony. A teenager on the colony is involved in the
-    transmission/contact thread.
+The long-term narrative goal is to reach a surviving human colony on **Titan** and establish contact. A transmission involving a teenager on that colony is part of this endgame thread.
 
-The Titan contact is a destination and narrative payoff, not necessarily
-the end of every possible activity. The exact ending and post-game
-structure are undecided.
+## 1.2 Core gameplay pillars
 
-## 2.3 Mars and other destinations
+**CONFIRMED DIRECTION**
 
--   Mars is an optional destination or intermediate expedition.
--   A Mars journey should require planning and fuel stockpiling.
--   The player may discover old equipment, abandoned infrastructure, and
-    additional story material there.
--   Do not accidentally move the human colony from Titan to Mars.
+The design combines:
 
-## 2.4 Humour and Easter eggs
+1. **Orbital navigation:** Fly around Earth and choose or plot transfers between orbital paths.
+2. **Salvage:** Recover debris, components, and useful materials.
+3. **Satellite maintenance:** Monitor component condition and repair or replace damaged equipment.
+4. **Construction and progression:** Use recovered parts and materials to build or improve satellites.
+5. **Expedition risk:** Manage fuel, component condition, route risk, and the need to return to the orbital base.
+6. **Persistent campaign infrastructure:** Maintain the orbital base that makes continued expeditions possible.
+7. **Discovery and narrative:** Find unusual objects, Easter eggs, transmissions, and eventually the Titan colony.
+8. **Flight-computer character:** Receive useful warnings and route analysis from a distinctly irritated onboard computer.
 
-The world should contain nerdy, environmental jokes rather than constant
-jokes in every line.
+The game should be accessible and arcade-oriented while retaining recognisable orbital physics and inertia. It should not become a full orbital mechanics simulator.
 
-Examples of intended subjects: - Starlink satellites appearing in absurd
-quantities. - Commercial satellite infrastructure behaving like an
-overgrown megastore or "buy now" ecosystem. - Old satellite
-transmissions and obsolete advertisements. - The absurdity of humans
-launching enormous quantities of objects into orbit and then leaving the
-cleanup to a machine. - Fuel hoarding and the computer's irritation at
-the player's plans for a Mars expedition. - Achievements and discoveries
-for unusual salvage finds.
+## 1.3 Intended tone
 
-Starlink is a trademark. References can be satirical and recognisable,
-but the game should not imply official affiliation or use protected
-branding in a way that suggests endorsement. A fictional orbital
-megastore/telecommunications network can carry the joke.
+**CONFIRMED DIRECTION**
 
-------------------------------------------------------------------------
+The game should feel:
+- Retro and technical.
+- Lonely, with a sense of a small machine continuing a job in a largely abandoned environment.
+- Humorous in an understated, nerdy, environmental way.
+- Occasionally bleak, but not relentlessly grim.
+- Capable of quiet hope without becoming sentimental or corny.
+
+The user compared the emotional premise to the feeling of a lone maintenance robot continuing its job. This is an atmosphere reference only. Do not copy WALL-E characters, story, dialogue, or specific creative expression.
+
+---
+
+# 2. Setting, world, and narrative
+
+## 2.1 Earth and orbital environment
+
+**CONFIRMED**
+
+- Earth is the central reference point of the main playfield.
+- The game is shown as a 2D orbital map.
+- The satellite travels around Earth along an orbital trajectory.
+- The environment contains orbital debris and salvage opportunities.
+- The player can move between lower and higher Earth orbits.
+- The setting includes abandoned or unattended human infrastructure.
+- Starlink satellites are an intended source of recognisable, nerdy environmental humour.
+
+The world should make the player feel that orbital space has accumulated an enormous amount of human-made infrastructure and rubbish.
+
+## 2.2 Humanity's status
+
+**CONFIRMED DIRECTION / DETAILS OPEN**
+
+Humanity is absent, silent, or unreachable from the player's starting perspective. The player initially performs maintenance without normal human supervision or contact.
+
+The game eventually reveals that at least one human colony survives on Titan.
+
+The exact explanation for humanity's absence from Earth, the history of the colony, and the relationship between Earth and Titan have **not** been decided.
+
+Do not write a definitive extinction event, evacuation history, war, catastrophe, or other explanation into the canon until the user chooses one.
+
+## 2.3 Titan and the teenager's transmission
+
+**CONFIRMED**
+
+- A human colony exists on Titan.
+- The player may receive a transmission associated with a teenager on that colony.
+- Titan is the endgame destination: the long-term objective is to reach the colony and make contact.
+- The colony is not on Mars.
+
+**CONFIRMED DIRECTION / DETAILS OPEN**
+
+The conversation accepted a gradual discovery thread in which the transmission is initially unclear and becomes more meaningful as the player progresses. The exact wording, timing, identity of the teenager, colony details, and final contact sequence remain open.
+
+The main campaign is intended to culminate in reaching Titan and establishing contact. The exact ending and post-ending structure have not been fully specified.
+
+## 2.4 Mars
+
+**CONFIRMED DIRECTION / DETAILS OPEN**
+
+Mars is a possible expedition destination and an intended source of exploration or Easter-egg content. The user specifically mentioned stockpiling fuel to travel to Mars.
+
+Mars is not the location of the surviving human colony. It is not established as a mandatory step on the way to Titan.
+
+Whether Mars is an optional side expedition, a required progression gate, or available only after certain upgrades is unresolved.
+
+## 2.5 Starlink and commercial orbital humour
+
+**CONFIRMED**
+
+The user explicitly retained Starlink as a named subject for the game's Easter eggs and environmental humour.
+
+**CONFIRMED DIRECTION / DETAILS OPEN**
+
+The user also imagined commercial orbital infrastructure behaving like an absurd space-age megastore, comparing the idea to the Buy N Large commercial environment in WALL-E. This is a tonal and world-building reference, not a locked corporate name or exact implementation.
+
+The exact form of the Starlink-related joke, whether it appears as individual satellites, dense constellations, abandoned infrastructure, advertisements, or base-related equipment, remains open.
+
+Do not imply official Starlink affiliation or endorsement.
+
+## 2.6 Other discoveries
+
+**CONFIRMED DIRECTION**
+
+The game should include humorous Easter eggs and other nerdy discoveries. Achievements and discoveries are part of the intended game experience.
+
+**PROPOSED ONLY / DETAILS OPEN**
+
+Abandoned mission logs, old human transmissions, obsolete advertisements, and unusual derelict satellites were discussed as possible discovery content. They are appropriate candidates, but the exact content list has not been approved item by item.
+
+---
 
 # 3. The flight computer
 
-The flight computer is a central character and the player's main source
-of commentary and technical information.
+## 3.1 Role
 
-## 3.1 Personality
+**CONFIRMED**
 
--   Irritated, dry, sarcastic, and occasionally hostile.
--   Resents being trapped inside a "stupid piece of metal".
--   Does not behave like a friendly virtual assistant.
--   Has a sharp, intelligent, sometimes petty voice.
--   Humour should feel natural and character-based, not like a stream of
-    generic one-liners.
--   Avoid corny sarcasm, forced catchphrases, motivational speeches, and
-    sudden sentimental declarations.
+The flight computer is a major character and a core part of the game's identity. It is not merely a generic HUD that reports numbers.
 
-The computer gradually becomes more curious and invested in the player's
-continued operation and the wider mystery. This development should be
-subtle. It should not abruptly turn into a cheerful companion.
+It has two important functions:
+1. It provides technical information: warnings, component status, route estimates, salvage analysis, and recovery estimates.
+2. It communicates the game's personality through contextual notifications and other messages.
 
-## 3.2 Delivery
+The user described it as a futuristic, satirical AI that is unhappy about being trapped on a "stupid piece of metal".
 
--   Contextual in-game toast notifications, inspired by the compact
-    notification style of tools such as Herdr.
--   Mission logs and recovered transmissions.
--   Navigation and salvage recommendations.
--   Damage and maintenance warnings.
--   Occasional comments about the player's decisions.
+## 3.2 Personality
 
-Notifications should be useful first and entertaining second. The
-interface must not become unreadable because the computer wants to make
-another joke.
+**CONFIRMED**
 
-## 3.3 Example tone (illustrative only)
+The flight computer should be:
+- Irritated and distinctly pissed off.
+- Dry, sharp, sarcastic, and sometimes hostile.
+- Intelligent and technically capable.
+- Unhappy with its working conditions and the repetitive maintenance job.
+- Not a friendly assistant or cheerful companion.
+- Not corny.
 
-These are tone references, not final dialogue: - "Another day. Another
-14,000 pieces of rubbish. I wonder whether the humans ever considered
-simply not putting everything in space." - "Solar panel degradation
-detected. I would suggest replacing it, but apparently we spent the
-entire budget on one (1) collection scoop." - "Starlink satellites
-detected. Again. I am beginning to suspect they reproduce." - "I have
-attempted to contact mission control 4,832 times. I have received 0
-responses. I am beginning to detect a pattern."
+Its humour should come from its character and circumstances, not from forcing a joke into every notification.
 
-------------------------------------------------------------------------
+The user selected a subtle character-development direction: the computer remains unpleasant and irritated, while gradually becoming more curious and revealing occasional signs of investment in the mission. It should not abruptly become sentimental or motivational.
 
-# 4. Game structure and campaign persistence
+## 3.3 Delivery and interface
 
-## 4.1 One active expedition
+**CONFIRMED DIRECTION**
 
--   There is one active expedition at a time.
--   The player may own multiple satellites in a hangar, but only one is
-    used for the active expedition.
--   Additional fleet operations, where other satellites salvage
-    independently, are a possible later expansion. They are not a
-    first-release requirement.
--   A new satellite can be built and added to the hangar using recovered
-    parts and materials.
+The computer communicates through compact, contextual, Herdr-inspired toast notifications and through flight/mission information.
 
-## 4.2 The orbital base
+Notifications may report:
+- Route opportunities.
+- Predicted salvage quality.
+- Risk and danger.
+- CPU confidence or uncertainty.
+- Component damage and maintenance warnings.
+- Resource requirements.
+- Recovery information.
+- Discoveries and transmissions.
 
-The orbital base is a persistent, abandoned maintenance station and the
-player's safe hub. It is more than a simple menu location: it is an
-essential piece of infrastructure that must remain operational.
+Herdr is a visual/interaction reference. The standalone game must not require Herdr to be installed.
 
-The base is effectively a small orbital datacentre / maintenance hub. It
-requires power and other upkeep. Solar panels are needed to generate
-power for it. Its systems and continued operation are central to
-campaign survival.
+## 3.4 Prediction quality and CPU dependence
 
-Potential base systems include: - Solar generation and power
-distribution. - Battery/storage capacity. - Computing and data
-storage. - Communications. - Docking and hangar systems. -
-Fabrication/repair systems. - Life-support is not assumed to be required
-unless the station's design later calls for it.
+**CONFIRMED**
 
-The base could contain a commercial communications/data infrastructure
-presence, including Starlink-like equipment or fictional megacorporate
-infrastructure. This can support the satirical "buy-now megastore in
-space" idea. The station should feel like abandoned infrastructure, not
-a cosy human home.
+The CPU affects the quality of information the player receives. A better CPU gives the flight computer better estimates; a poor or damaged CPU can provide less useful information.
 
-## 4.3 Campaign failure
+Predictions are not guaranteed to be correct. The computer can recommend a lucrative route that is more dangerous than expected, and the player must decide whether to accept the risk.
 
-Campaign failure is distinct from losing a satellite on an expedition.
+The computer recommends routes; it does not automatically commit the satellite to them.
 
-**Campaign failure occurs if the orbital base can no longer be
-maintained**, particularly if its power and essential systems fail. The
-base needs functioning power generation, including solar panels, and
-enough operational capacity to keep the campaign infrastructure alive.
+**CONFIRMED DIRECTION / DETAILS OPEN**
 
-This is the overarching survival condition. The player is not simply
-trying to keep one satellite alive; they are maintaining the orbital
-base that makes continued expeditions possible.
+CPU capability also affects the ability to locate a disabled satellite. A basic computer may only show its last known position, while a more capable computer can use physics to estimate a likely recovery area.
 
-Exact base subsystems, thresholds, degradation rates, and failure grace
-periods remain to be designed.
+The exact CPU tiers, statistical accuracy, confidence model, and effects of damage have not been specified.
 
-## 4.4 Docking, saving, and quitting
+---
 
--   Docking at the orbital base ends the active flight session and
-    transitions directly to the station menu.
--   There is no walkable station interior and no station gameplay. The
-    station is represented through menus and management screens.
--   The station menu includes a Save option.
--   The player must return to the base to save expedition progress.
--   The intended structure is similar to a "return to base to bank
-    progress" survival loop.
+# 4. Application, platform, and input philosophy
 
-**Confirmed decision: If the player quits the application during an
-expedition without docking, the active satellite and its expedition are
-lost.** The player does not get to resume that satellite exactly where
-it was. The last valid station save remains the campaign's recovery
-point.
+## 4.1 Product format
 
-The rationale is that the player chose not to dock and secure the
-satellite. Quitting is not a free pause/save mechanism.
+**CONFIRMED**
 
-The exact treatment of any unsaved discoveries, recovered cargo, and
-campaign time should be specified during detailed design. The baseline
-rule is: no docking means no expedition save, and the satellite is lost.
+- The primary product is a **standalone Linux desktop application**.
+- Arch Linux/AUR is an intended distribution target.
+- The game should not require the Omarchy top bar to run.
+- An Omarchy Quickshell plugin may be developed later if it proves useful; it is optional, not the primary product.
 
-## 4.5 Station menu
+The original repository's Omarchy integration explains the project's starting point, but it does not define the final product's required runtime environment.
 
-The station is a menu-driven management hub. Expected sections: -
-Hangar: select an owned satellite. - Repairs and maintenance. -
-Fabrication/construction. - Inventory and recovered resources. - Fuel
-and expedition preparation. - Achievements. - Discoveries and Easter
-eggs. - Mission records/logs. - Save. - New run / New expedition. -
-Quit.
+## 4.2 Omarchy and Aether compatibility
 
-The exact menu hierarchy and whether docking auto-saves in addition to
-the explicit Save option remain unresolved.
+**CONFIRMED DIRECTION / DETAILS OPEN**
 
-------------------------------------------------------------------------
+Omarchy compatibility matters. The game should be able to fit into an Omarchy environment and adapt to its theme colours where practical.
 
-# 5. Satellite failure and recovery
+However:
+- Omarchy is not a required runtime dependency.
+- Quickshell is not required to launch or play the standalone game.
+- Aether/theme integration must not force the game into a light theme.
+- The game remains dark-mode-only.
 
-Losing an expedition satellite is serious, but it is not automatically
-campaign failure.
+The exact theme-reading mechanism, palette format, file location, fallback behaviour, and whether theme changes are detected live are unresolved.
 
-## 5.1 Satellite loss
+## 4.3 Technology choice
 
-A satellite can become disabled or be lost during an expedition. It then
-becomes debris somewhere in orbit rather than being magically returned
-to the base.
+**UNRESOLVED**
 
-The player may need to: - Launch another satellite. - Estimate the lost
-satellite's location. - Search the relevant orbital area. - Make
-multiple passes. - Recover surviving components and materials. - Accept
-that some items may be unrecoverable or degraded.
+Qt Quick/QML was discussed because the existing project uses QML and Omarchy-related interfaces. A standalone Qt Quick application was proposed by the assistant, but the user did not explicitly approve Qt Quick as the final implementation technology in the pasted design conversation.
 
-A failed satellite is therefore both a loss and a future salvage target.
+Therefore:
+- Do not treat Qt Quick as a locked requirement solely because it appeared in an assistant proposal.
+- Do not treat a C++ simulation core, JavaScript engine, or any particular architecture as approved.
+- Choose and document the final implementation architecture separately, after reviewing the current repository and technical constraints.
 
-## 5.2 Recovery search and CPU quality
+The confirmed requirement is the standalone Linux application, not a specific language or UI framework.
 
-The flight computer can estimate where a disabled satellite may have
-drifted using orbital/physics calculations and its last known state.
+## 4.4 Keyboard-only interaction
 
--   A better CPU produces more useful and accurate recovery estimates.
--   A damaged or low-quality CPU may provide a broad search area or poor
-    confidence.
--   A very basic computer may only report the last known location.
--   Recovery should involve uncertainty rather than a guaranteed marker
-    directly on the lost satellite.
+**CONFIRMED**
 
-The exact physics model and how uncertainty is represented are
-undecided.
+The game is keyboard-only. The player should not need a mouse to fly, navigate, select routes, plot trajectories, use menus, manage equipment, or interact with the interface.
 
-## 5.3 Multiple-pass salvage
+The exact key map may be configurable, but all core interactions must be achievable by keyboard.
 
-Large debris and disabled satellites should require multiple passes to
-recover. The player progressively removes usable components/materials
-while the object remains a hazard.
+---
 
-Some materials or components may be lost, damaged, or become harder to
-recover depending on time, orbital drift, and the distance travelled.
-Exact degradation rules are not yet set.
+# 5. Orbital playfield and flight model
 
-------------------------------------------------------------------------
+## 5.1 Camera and playfield
 
-# 6. Flight and orbital navigation
+**CONFIRMED**
 
-## 6.1 View and movement
+- The game uses a 2D top-down orbital map.
+- Earth is central to the main playfield.
+- The satellite visibly travels around Earth.
+- Orbital paths are represented visually.
+- The player can select or plot routes to change orbital paths, including lower and higher Earth orbits.
 
--   The main game view is a 2D top-down orbital map.
--   Earth is central to the main playfield.
--   The player's satellite moves around Earth on an orbital trajectory.
--   This is not a scrolling side-view space shooter.
--   Flight should feel continuous and inertial, not like moving a
-    character freely in four directions.
+**NOT THE INTENDED DESIGN**
 
-## 6.2 Flight controls
+The game is not the proposed top-down scrolling environment in which the satellite stays near the bottom of the screen while debris scrolls toward it. The user's clarification was that the satellite is flying around Earth, following orbital paths.
 
-Current intended control scheme: - **A/D** or **H/L**: lateral steering
-relative to the current trajectory. - Arrow-key support may be
-selectable in settings/configuration. - **W/S are not active flight
-controls.** - Flight proceeds continuously along the current orbital
-trajectory. - Lateral steering is for positioning and avoiding debris,
-not for freely changing orbital altitude. - Altitude/orbit changes are
-made through trajectory selection or plotting.
+A behind-the-satellite perspective was also not selected.
 
-The exact key bindings should be configurable later.
+## 5.2 Flight controls
 
-## 6.3 Computer-generated routes
+**CONFIRMED**
 
--   **Shift + left/right arrows** browse computer-recommended orbital
-    paths.
--   The selected path is drawn thick and bright/colourful.
--   Other paths are thin and dotted.
--   The path preview should communicate expected salvage, risk, fuel
-    expenditure, and confidence.
--   **Enter** commits to the selected path.
--   **Escape** cancels path selection.
--   The flight computer recommends routes but never commits
-    automatically.
+- **A/D** steer left and right.
+- **H/L** were accepted as an alternative left/right layout.
+- The satellite continues along its current orbital motion; the player is not manually accelerating forward with W.
+- **W/S are not normal flight controls.**
+- Lateral steering is distinct from changing orbital altitude.
+- Changing orbital paths is handled through route selection or manual trajectory plotting.
 
-Route recommendations can estimate: - Salvage density. - Expected useful
-components/materials. - Fuel cost. - Collision or damage risk. -
-Confidence/uncertainty.
+**CONFIRMED DIRECTION / DETAILS OPEN**
 
-CPU quality and condition affect the accuracy of the recommendations. A
-poor or damaged CPU can be confidently wrong or have wide uncertainty.
-Do not make the UI imply perfect prediction.
+Arrow-key support was requested as an alternative layout selectable when the game is configured/downloaded. The exact settings interface and whether key bindings can be changed later are open.
 
-## 6.4 Custom trajectory plotting
+## 5.3 Hybrid orbital simulation
 
--   **P** enters custom plotting mode.
--   In plotting mode, **W/A/D** move the plotting cursor.
--   **Enter** places a waypoint.
--   The player repeats this to place a sequence of points.
--   The path is rendered as a curve/spline rather than a sequence of
-    harsh straight corners.
--   **Enter twice** finalises and commits the plotted trajectory.
--   Fuel cost is calculated as each waypoint is placed.
--   The player has finite fuel and must retain enough reserve for
-    evasive manoeuvres.
--   A poor route can leave the player without enough fuel to avoid a
-    hazard or recover.
+**CONFIRMED — LATER PROJECT DECISION**
 
-CPU quality may limit the complexity or number of waypoints that can be
-planned, but this is not yet a final rule. The user likes the idea of
-meaningful limitations.
+Orbit Janitor uses a **hybrid orbital simulation** approach.
 
-## 6.5 Physics model
+The intended model combines:
+1. **Orbital motion:** The satellite follows recognisable orbital paths around Earth.
+2. **Local flight control:** The player has responsive lateral steering and the satellite retains inertia/velocity.
+3. **Orbital transfers:** Changing orbit is a deliberate manoeuvre. The transfer is simulated continuously rather than instantly moving the satellite to a different orbit.
 
-The intended approach is **arcade-first orbital physics with real
-physical ideas underneath**: - Newtonian physics and inertia should be
-recognisable. - Thrust and fuel use should matter. - Mass should
-influence acceleration. - Orbital trajectories should be understandable
-and strategically meaningful. - It should not become a full orbital
-mechanics simulator. - The player should be able to learn it through
-play.
+The simulation should have enough physical logic to make orbital paths, transfers, inertia, mass, thrust, and fuel meaningful, but it should remain understandable and arcade-oriented.
 
-The guiding description is "more arcade with physics writing on it and
-some inertia physics."
+The user's description of the desired feel was: "more arcade with physics writing on it and some inertia physics."
 
-------------------------------------------------------------------------
+**NOT THE INTENDED DESIGN**
+- Do not make it a full professional orbital mechanics simulator.
+- Do not make orbital transfers a teleport or a simple instantaneous switch between circular tracks.
+- Do not turn ordinary flight into free four-direction movement unrelated to the orbital path.
+
+**UNRESOLVED**
+The exact equations, coordinate system, units, time scaling, transfer solver, steering model, and permissible simplifications remain to be designed and tested.
+
+## 5.4 Orbital transfers and route execution
+
+**CONFIRMED**
+
+A route selection must represent a real change of orbital path. Selecting a route is not itself teleportation. Once committed, the satellite carries out the transfer.
+
+The player should be able to see the current orbital path and potential alternative paths. A selected route is visually emphasised.
+
+The later project decision confirms that transfers should be continuous and physically simulated.
+
+---
+
+# 6. Navigation systems
+
+There are two distinct navigation methods. Both are part of the intended game.
+
+## 6.1 Computer-generated recommendations
+
+**CONFIRMED**
+
+The flight computer can generate and recommend orbital paths. These routes may offer different salvage opportunities and risks.
+
+The player can browse the available recommendations, inspect the selected route, and decide whether to commit.
+
+The recommendations are intended to make route choice a gamble:
+- A route with more salvage may be more dangerous.
+- A safer route may offer less valuable salvage.
+- The flight computer's estimates depend on CPU capability and condition.
+- The estimates can be wrong.
+- The player makes the final decision.
+
+**CONFIRMED DIRECTION / DETAILS OPEN**
+
+The selected path is visually emphasised by becoming thicker and brighter/colourful. Other paths are shown as thin dotted lines.
+
+**UNRESOLVED**
+The exact key combination for cycling through generated routes was discussed but not conclusively locked. Shift + left/right was proposed; the user initially floated Shift or Alt + arrows. Do not hard-code a modifier as final until confirmed.
+
+## 6.2 Manual trajectory plotting
+
+**CONFIRMED**
+
+The manual plotting interaction is:
+
+1. Press **P** to enter plotting mode.
+2. Use **W/A/D** to move the plotting cursor.
+3. Press **Enter** to place a waypoint.
+4. Repeat to create a route from multiple points.
+5. Press **Enter twice** to finalise and commit the plotted trajectory.
+
+The plotted route may be curved. The user explicitly suggested that the line connecting points could be curved.
+
+While placing waypoints, the flight computer calculates the fuel required by the proposed route. Fuel is limited by the satellite's available fuel tanks.
+
+The player must leave enough fuel margin for manoeuvring and avoiding debris. A route that uses too much fuel can leave the satellite unable to respond to later hazards or return safely.
+
+**CONFIRMED DIRECTION / DETAILS OPEN**
+The computer's planning capability may limit how many points or how complex a route can be. The user liked the idea of limitations and accepted fuel being calculated as points are placed. No final waypoint limit or CPU-to-waypoint rule was selected.
+
+**UNRESOLVED**
+- Whether Enter twice means two consecutive presses after the final waypoint, or a distinct confirmation stage with a preview.
+- How the cursor maps to orbital altitude and transfer parameters.
+- Whether points snap to valid orbital states.
+- Whether the player can remove or edit previously placed points.
+- How the game handles an impossible route or one that intersects a hazard.
+- Whether the route is a spline, another curve, or a physically computed trajectory.
+
+## 6.3 Fuel and manoeuvre reserve
+
+**CONFIRMED**
+
+- Fuel is physically limited by the fuel available in the satellite's tanks.
+- The computer estimates fuel expenditure during manual route plotting.
+- The player must consider fuel reserve, not just the nominal cost of reaching a destination.
+- Insufficient reserve can make debris avoidance difficult or leave the satellite stranded.
+
+Exact fuel units, consumption rates, reserve warnings, and emergency manoeuvre rules are unresolved.
+
+---
 
 # 7. Salvage and collection
 
 ## 7.1 Standard collection
 
--   The default collection system is mostly passive.
--   Debris that enters the scoop's capture envelope is collected
-    automatically.
--   Scoop components determine collection performance.
--   Collection should feel like intercepting and recovering material,
-    not shooting debris.
+**CONFIRMED**
 
-## 7.2 Hard mode
+The standard collection mode is mostly passive:
+- Collection scoops are installed on the satellite.
+- Debris entering the scoop's capture envelope is generally collected automatically.
+- Scoop equipment affects collection capability.
 
-A selectable hard mode is available from the beginning; it is not an
-unlockable difficulty.
+The central activity is intercepting and recovering debris, not shooting it.
 
-In hard mode: - The player uses active crab-claw-style scoops. - The
-player must time scoop activation as debris passes. - Timing and
-trajectory alignment become more important.
+Exact scoop geometry, capture probability, storage capacity, and collection animation are unresolved.
 
-## 7.3 Large objects
+## 7.2 Hard mode: active crab-claw scoops
 
--   Large debris, derelict satellites, and similar objects require
-    multiple passes.
--   Each pass can recover a portion of the usable material or
-    components.
--   The object remains a hazard until sufficiently cleared.
--   A large object should not disappear after one trivial contact.
+**CONFIRMED**
 
-------------------------------------------------------------------------
+A hard mode uses active, crab-claw-style collection scoops. The player must time the scoop action as debris passes.
 
-# 8. Components, resources, and progression
+The hard collection mode is selectable from the beginning. It is not an unlockable mode that only becomes available after completing normal play.
 
-Rarity, quality, and condition are separate properties and must not be
-conflated.
+**UNRESOLVED**
+The exact activation key, timing window, number of scoop types, and whether this mode changes anything beyond collection are not specified.
 
--   **Rarity:** How difficult the component is to find.
--   **Quality:** Its inherent performance/design level.
--   **Condition:** Its current physical state.
+## 7.3 Large debris and multi-pass recovery
 
-A rare component can be badly damaged. Repair restores condition, but
-does not change the component's inherent quality.
+**CONFIRMED**
 
-## 8.1 Component families
+Large debris requires multiple passes to recover. A single pass does not instantly dismantle a large object.
 
-Expected component types:
+The player returns to the object over multiple orbital passes and gradually recovers its usable materials or components. The object remains a hazard during the operation.
 
-  -----------------------------------------------------------------------
-  Component                           Main function
-  ----------------------------------- -----------------------------------
-  CPU / flight computer               Scanning, route prediction,
-                                      recovery estimates, planning
-                                      capability
+The exact number of passes, salvage progress per pass, and object behaviour are unresolved.
 
-  Battery                             Stores electrical energy
+## 7.4 Risk and reward
 
-  Solar panels                        Generate electrical power
+**CONFIRMED DIRECTION**
 
-  Insulation                          Reduces damage to components
+The player is encouraged to weigh salvage value against danger. The flight computer may identify routes with better salvage concentrations, but those routes can be more dangerous.
 
-  Thruster                            Provides thrust/force
+No exact risk formula, spawn rate, reward table, or balancing values have been decided.
 
-  Fuel bank                           Stores physical fuel capacity
+---
 
-  Collection scoop                    Determines salvage capture
-                                      performance
-  -----------------------------------------------------------------------
+# 8. Satellite components, condition, and resources
 
-Additional component types may be introduced if they support a clear
-gameplay role.
+## 8.1 Confirmed component families
 
-## 8.2 Component properties
+**CONFIRMED**
 
-Components can have: - Rarity. - Quality. - Condition/health. - Mass. -
-Potentially compatibility or size constraints, to be designed.
+The satellite component set discussed by the user includes:
 
-Mass matters because it influences acceleration and flight performance.
+| Component | Confirmed role / design intent |
+|---|---|
+| CPU / flight computer | Determines the quality of scanning, route analysis, and recovery-location estimates. |
+| Battery | Stores electrical energy. |
+| Solar panels | Generate electrical power and support battery charging. |
+| Insulation | Protects components against damage. |
+| Thruster | Provides manoeuvring force for flight and transfers. |
+| Fuel banks | Store fuel and determine available fuel capacity. |
+| Collection scoops | Recover debris and determine collection capability. |
 
-## 8.3 Resources
+The exact number of component slots, mounting rules, and whether every satellite must contain at least one of each type are not decided.
 
-Known resource categories include: - Metal and other repair/fabrication
-materials. - Fuel. - Electrical energy. - Recovered components. -
-CPU/computing hardware. - Batteries and solar panels as physical
-components.
+## 8.2 Rarity, quality, and condition
 
-The exact resource taxonomy and crafting recipes remain open.
+**CONFIRMED**
 
-## 8.4 Repair, replacement, and construction
+These are three separate component properties:
 
--   Recovered materials can repair damaged components.
--   Recovered components can replace or upgrade existing parts.
--   Components can be used to build new satellites.
--   New satellites join the hangar.
--   The player can choose among owned satellites for a new expedition.
--   A fixed recipe of one of each component exists in the old prototype,
-    but a more flexible construction system is preferred for the future
-    design. The final assembly rules are not yet decided.
+- **Rarity:** How difficult the component is to find.
+- **Quality:** The component's inherent performance or capability.
+- **Condition:** The component's current physical state.
 
-## 8.5 Mass, power, and performance
+A rare component can be badly damaged. Repairing it restores condition; it does not change its inherent quality.
 
-The component system should create real trade-offs: - More fuel capacity
-means more fuel can be carried, but adds mass. - A stronger thruster can
-improve manoeuvrability but may consume fuel faster. - Better solar
-panels increase power generation. - Larger batteries store more energy
-but add mass. - Better insulation reduces component damage. - Better
-CPUs improve scans and predictions. - Better scoops improve collection.
+Do not merge rarity, quality, and condition into one tier or one percentage.
 
-Avoid a system where every upgrade is a simple, unconditional
-improvement. Equipment should involve trade-offs.
+Exact rarity categories, quality scales, condition degradation, and repair curves remain unresolved.
 
-## 8.6 Repairs in flight versus at base
+## 8.3 Mass and performance
 
-The right-side panel is intended to show component condition during
-flight and may offer repair buttons when the player has the required
-materials aboard. The exact scope of field repairs is not final.
+**CONFIRMED DIRECTION**
 
-At the base, the player should be able to repair, replace, fabricate,
-and prepare satellites through station menus.
+Component mass matters. The existing prototype discussion identified that adding components increases satellite mass and reduces acceleration for a given thrust. The later hybrid simulation decision retains meaningful inertia and thrust.
 
-------------------------------------------------------------------------
+The final game should preserve meaningful trade-offs between equipment, mass, thrust, fuel, power, and collection.
 
-# 9. Interface and visual direction
+**UNRESOLVED**
+Exact mass values, acceleration calculations, component performance curves, and whether every component family has a mass penalty have not been specified.
 
-## 9.1 Application layout
+## 8.4 Repair and replacement
 
-The game is a standalone rectangular desktop application.
+**CONFIRMED**
 
-Intended layout: - Main orbital playfield on the left, approximately
-square. - Fixed, tall information panel on the right. - Thin grey
-separator lines. - Minimal terminal-like visual language. - Compact HUD
-and readable text.
+- The right-side information panel should show the condition/health of all installed components when no route is selected.
+- It should show warnings such as `SOLAR PANEL 1 - DAMAGED`.
+- Repair actions should be available when the player has the required metal/materials.
+- Recovered components can be used to replace or improve existing components.
+- Repair restores condition; it does not upgrade inherent quality.
 
-## 9.2 Style
+The user also described the flight computer identifying a route to find the materials needed for a repair, if the CPU is capable enough.
 
--   Dark mode only. No light-mode option.
--   Black/charcoal background.
--   JetBrains Mono font.
--   8-bit / pixel-art retro visual style.
--   Restrained accent/status colours.
--   Thin grey dividers.
--   Minimal, functional, terminal-inspired UI.
--   CRT scanlines/flicker may be available as subtle optional effects,
-    inspired by the Retro 82 Omarchy theme. They must not reduce
-    readability.
+**UNRESOLVED**
+- Exact repair materials and quantities.
+- Whether repairs can be performed during flight, only at the station, or both.
+- Whether repairs consume time or power.
+- Whether all component types can be repaired.
+- Whether a component can be repaired while installed.
+- Exact upgrade/replacement interface.
 
-## 9.3 Theme adaptation
+## 8.5 Satellite construction and hangar
 
--   The game should have a sensible default palette on any supported
-    Arch system.
--   If running under Omarchy, it should be able to adapt accent colours
-    to the active theme.
--   Aether/Omarchy palette integration is a compatibility feature, not a
-    hard dependency.
--   The background should remain dark even if the accent palette
-    changes.
--   Do not require Aether, Herdr, or Omarchy to run the standalone game.
+**CONFIRMED**
 
-The earlier discussion referenced the active Omarchy palette at
-`~/.local/state/omarchy/current/theme/colors.toml`; verify the current
-Omarchy implementation before relying on this path in code.
+- Recovered components and materials can be used to construct new satellites.
+- The player can own multiple satellites in a hangar.
+- The player chooses which satellite to use for an expedition.
+- Only one expedition/run is active at a time.
 
-## 9.4 Right-side information panel
+The user selected the hangar approach for additional satellites, with fleet-style independent operations left as a possible future expansion or something that might make sense at larger scale or on another planet.
 
-The panel changes based on context.
+**CONFIRMED DIRECTION / DETAILS OPEN**
+The user was interested in fleet expansion later, but did not confirm independent satellites performing autonomous salvage operations as a launch requirement.
 
-**When no route is selected:** - Show all satellite component
-health/condition. - Display warnings, e.g. `SOLAR PANEL 1 - DAMAGED`. -
-Show repair buttons if the player has the necessary materials. - The
-flight computer may recommend materials to collect, if its CPU is
-capable enough.
+**UNRESOLVED**
+- Exact construction recipes.
+- Whether construction uses fixed slots or flexible component combinations.
+- Whether all component families are required.
+- How satellite size and compatibility work.
+- Whether satellites can be dismantled.
+- Whether multiple satellites can be deployed in later campaign stages.
 
-**When a route is selected:** - Show route information. - Estimated
-salvage. - Danger/risk. - Fuel cost. - Prediction confidence.
+---
 
-## 9.5 Notifications
+# 9. Failure, recovery, and persistence
 
--   Compact, contextual, in-app toast notifications.
--   Herdr-style notification inspiration, but no requirement to install
-    or run Herdr.
--   Notifications can appear near the upper-right of the game UI.
--   Keep them brief and avoid covering important playfield information.
+These systems must be kept distinct. The game has satellite/expedition failure and campaign/base failure; they are not the same event.
 
-------------------------------------------------------------------------
+## 9.1 Satellite/expedition failure
 
-# 10. Difficulty, achievements, and discovery
+**CONFIRMED**
 
-## 10.1 Difficulty
+The user's initial failure conditions for the active satellite were:
+- Running out of fuel.
+- All installed components falling below 10% condition.
 
--   Standard mode: mostly passive scoop collection.
--   Hard mode: active, timing-based crab-claw scoops.
--   Hard mode is selectable from the start.
--   More difficulty settings may be considered later, but are not
-    currently specified.
+The later clarification established that this does **not** automatically mean the whole campaign is over. A disabled/lost satellite becomes debris.
 
-## 10.2 Achievements and discoveries
+The exact interpretation of "all components below 10%" should be preserved: the conversation did not say that one component falling below 10% ends the expedition. It referred to all components.
 
-The game should track: - Achievements. - Exploration discoveries. -
-Easter eggs. - Recovered transmissions/data. - Mission logs. - Unusual
-salvage finds. - Potentially milestones for repairs, construction, and
-long-distance travel.
+**UNRESOLVED**
+Whether fuel exhaustion and the all-components-below-10% condition are the only ways to disable a satellite, or whether collision/other catastrophic events can also disable it.
 
-These should be accessible from the station menu. Exact achievement list
-and progression are not yet defined.
-
-------------------------------------------------------------------------
-
-# 11. Technical direction and repository
-
-## 11.1 Product direction
-
-The primary product is a **standalone Qt Quick application** for Linux,
-with Arch Linux/AUR as the first distribution target.
-
-Omarchy compatibility is important, but the game must not be tied to the
-top bar or require Quickshell to run.
-
-An optional Quickshell plugin/integration may be developed later, after
-the standalone game works.
-
-## 11.2 Architectural principle
-
-Keep the game simulation/engine separate from the UI and platform
-integration.
-
-Desired direction: - Shared game logic/model. - Standalone Qt Quick UI
-and application entry point. - Optional Quickshell integration as a
-separate shell/plugin layer later. - Avoid making the game dependent on
-a top-bar widget lifecycle. - Keep the orbital simulation and game rules
-testable independently of the UI.
-
-## 11.3 Existing repository
-
-Repository: `Hall-Alister/orbit`
-
-Files inspected in the earlier project discussion: - `README.md` -
-`DESIGN.md` - `GameView.qml` - `OrbitModel.js` - `BarWidget.qml` -
-`Panel.qml` - `manifest.json`
-
-Existing prototype structure: - `BarWidget.qml`: Omarchy/Quickshell
-top-bar integration. - `Panel.qml`: Quickshell panel/window and
-lifecycle. - `GameView.qml`: Canvas rendering, HUD, keyboard controls,
-timer. - `OrbitModel.js`: physics, orbital debris, salvage, components,
-damage, and assembly. - `manifest.json`: Omarchy plugin registration.
-
-The existing `OrbitModel.js` is relatively independent and may be useful
-as a starting point. The current UI/lifecycle is Quickshell-oriented and
-should not dictate the final standalone architecture.
-
-The prototype already contains ideas/mechanics such as: - 2D orbital
-movement and gravity/inertia. - Keyboard thrust. - Fuel/battery. -
-Collectible debris, salvage, and fuel. - Component types. - Component
-condition/mass/rarity. - Collision damage and hull health. - Satellite
-assembly. - Earth/Mars transfer.
-
-These are prototype features, not all final design decisions. Review the
-current repository before implementation; do not assume the code has not
-changed since the last inspection.
-
-## 11.4 Packaging
-
--   Arch/AUR is the first intended distribution target.
--   Standalone Qt Quick app.
--   Omarchy integration is optional and should not be a runtime
-    dependency.
--   A future AUR package should install the standalone application
-    cleanly.
--   The exact Qt version, build system, package dependencies, asset
-    pipeline, and release process remain to be decided.
-
-------------------------------------------------------------------------
-
-# 12. Confirmed decisions at a glance
-
-The following are the current agreed design decisions:
-
-1.  Working title: **Orbit Janitor**.
-2.  Standalone Linux desktop application; Arch/AUR first.
-3.  Omarchy-compatible, but not tied to the top bar.
-4.  Optional Quickshell integration later.
-5.  2D top-down orbital map with Earth central.
-6.  Retro, dark, terminal-inspired, 8-bit/pixel-art style.
-7.  Dark mode only; JetBrains Mono; restrained accents and thin
-    separators.
-8.  Main playfield left; fixed tall information panel right.
-9.  Flight is continuous along an orbital trajectory, with inertia.
-10. A/D or H/L lateral steering; W/S are not normal flight controls.
-11. Orbital altitude changes through route selection/plotting.
-12. Shift + left/right browses computer-generated route suggestions.
-13. Enter commits a selected route; Escape cancels.
-14. P enters custom plotting mode.
-15. W/A/D moves plotting cursor; Enter places waypoints; Enter twice
-    finalises.
-16. Fuel is budgeted as waypoints are placed; retain evasive reserve.
-17. Arcade-first physics with recognisable Newtonian/inertial ideas, not
-    a full simulator.
-18. Both computer-generated recommendations and manual route plotting.
-19. Computer prediction quality depends on CPU quality/condition.
-20. Default salvage is mostly passive scoop capture.
-21. Hard mode uses timed active crab-claw scoops and is available from
-    the beginning.
-22. Large objects require multiple passes to salvage.
-23. Component rarity, quality, and condition are distinct.
-24. Components have mass and affect performance.
-25. Satellite can be repaired, upgraded, and built from recovered
-    components/materials.
-26. Multiple satellites can be owned in a hangar, but one active
-    expedition at a time.
-27. Station is an abandoned orbital maintenance base and menu hub, not a
-    walkable level.
-28. Docking ends flight and opens the station menu.
-29. Save progress by returning to the base and saving.
-30. Quitting without docking loses the active satellite and expedition;
-    last station save remains.
-31. Satellite failure creates recoverable debris, not automatic return.
-32. Recovery requires another expedition, search, and potentially
-    multiple salvage passes.
-33. CPU quality affects lost-satellite location estimates.
-34. Campaign failure occurs if the orbital base loses the
-    power/essential systems needed to remain operational.
-35. The base itself needs solar power and maintenance.
-36. Base is effectively a datacentre/maintenance hub; commercial orbital
-    infrastructure can be satirised.
-37. Humanity appears to have disappeared from Earth; a human colony
-    survives on Titan.
-38. The long-term objective is to reach Titan and make contact.
-39. Mars may be an optional/intermediate destination, not the colony
-    location.
-40. Flight computer is irritated, dry, sarcastic, occasionally hostile;
-    its development is subtle.
-41. Contextual toast notifications, mission logs, discoveries, and
-    Easter eggs.
-42. No coding/build work until the design phase is complete and the user
-    explicitly says to proceed.
-
-------------------------------------------------------------------------
-
-# 13. Open design questions
-
-These are unresolved. Do not silently invent answers; discuss them with
-the user when relevant.
-
-## Campaign/base systems
-
--   What exact systems does the orbital base require to remain
-    operational?
--   Is base power a single shared pool or are solar generation,
-    batteries, and consumers modelled separately?
--   Does the base have its own component condition/repair system?
--   What happens when base power falls below a threshold: warnings,
-    degraded services, emergency mode, or immediate campaign failure?
--   Is there a grace period to recover from a power failure?
--   Does docking auto-save, or does the player explicitly select Save
-    after docking?
--   Is campaign time advancing while the player is away on an
-    expedition, and if so, how does base degradation work?
-
-## Expedition failure and unsaved progress
-
--   When quitting without docking, is the active satellite always
-    permanently lost, even if it was close to the base?
--   Is the expedition's cargo entirely lost, or can some of it remain in
-    the orbital debris field?
--   Does the base continue to age/degrade while the application is
-    closed?
--   Is the last station save a full snapshot, or does the campaign
-    continue to evolve from that point?
-
-## Flight and navigation
-
--   Exact movement model and units.
--   How is lateral steering represented visually?
--   How are route options generated?
--   How does the player see and manage fuel reserve?
--   What limits custom waypoint count: CPU capability, fuel, or both?
--   What happens if a custom trajectory is physically impossible or
-    intersects a hazard?
--   How does the player escape a bad orbit or recover from insufficient
-    fuel?
-
-## Salvage and components
-
--   Exact list of salvage resources and component slots.
--   Whether components have size/compatibility constraints.
--   How flexible satellite construction should be.
--   Whether field repairs are allowed and what materials they require.
--   Whether salvage is automatically stored in cargo or limited by
-    scoop/cargo capacity.
--   How component damage is calculated.
-
-## Narrative
-
--   What caused humanity's disappearance or silence?
--   Why does the Titan colony survive?
--   What is the exact role of the teenager's transmission?
--   What does the flight computer know, suspect, or misunderstand at
-    each stage?
--   What is the ending and what remains playable afterward?
-
-## Interface and technical implementation
-
--   Exact window size/responsiveness and playfield dimensions.
--   Final palette and animation details.
--   Exact Qt version and build tooling.
--   Asset format and pixel-art workflow.
--   AUR packaging approach.
--   Whether controller support is needed.
--   Whether the optional Quickshell plugin should share a process or
-    communicate with the standalone game.
-
-------------------------------------------------------------------------
-
-# 14. Design principles and guardrails
-
-Use these principles when making future decisions:
-
-1.  **Do not turn it into a generic space shooter.** The core loop is
-    orbital maintenance, salvage, navigation, and survival.
-2.  **Keep the orbital physics legible.** Real physical ideas should
-    create interesting choices, not a punishing simulator.
-3.  **Make resources matter.** Mass, fuel, power, component condition,
-    and CPU capability should affect decisions.
-4.  **Make failure consequential but playable.** Losing a satellite
-    should create a recovery challenge. Losing the base should threaten
-    the campaign.
-5.  **Keep the base important.** The orbital base is the persistent
-    anchor of the campaign and must be maintained.
-6.  **Let the environment tell the story.** Discoveries and
-    transmissions should gradually reveal the world.
-7.  **Keep the computer's voice distinctive.** Irritated, intelligent,
-    dry, and occasionally hostile; never a generic cheerful assistant.
-8.  **Do not make the character arc sentimental too quickly.** Change
-    should be gradual and understated.
-9.  **Preserve a clean platform architecture.** Standalone Qt Quick is
-    primary; Quickshell is optional integration.
-10. **Do not add features just because they sound impressive.** Each
-    feature should support the core loop or narrative.
-11. **Do not begin implementation prematurely.** The user wants to
-    finish collaborative design first, then move to code.
-12. **Treat this document as a living specification.** When a decision
-    changes, update the relevant section and the confirmed-decision
-    list.
-
-------------------------------------------------------------------------
-
-# 15. Collaboration instructions for future ChatGPT sessions
-
-When continuing this project:
-
--   Read this document first.
--   Treat the "Confirmed decisions" section as the current baseline.
--   Treat the "Open design questions" section as unresolved.
--   Do not ask the user to repeat decisions already captured here.
--   Ask one high-value question at a time when further design input is
-    needed.
--   Explain trade-offs clearly, but do not overwhelm the user with a
-    huge questionnaire.
--   The user wants to collaborate on the design and retain ownership of
-    the creative decisions. Do not write the whole game design on their
-    behalf without discussion.
--   Do not jump to code, repository edits, or build tooling until the
-    user explicitly says the design is ready.
--   When coding is authorised, inspect the current repository state
-    first. Reuse good existing logic where appropriate, but do not let
-    the old Quickshell-first structure constrain the standalone design.
--   Keep the project name Orbit Janitor unless the user changes it.
--   Avoid generic, corny humour and overly friendly AI dialogue in the
-    game itself.
-
-------------------------------------------------------------------------
-
-# 16. Change log
-
-## Initial continuity document
-
--   Consolidated the decisions made during the Orbit Janitor design
-    conversation.
--   Confirmed that quitting an undocked expedition loses the active
-    satellite and expedition.
--   Clarified that satellite loss is not campaign failure: the satellite
-    becomes debris and can potentially be recovered.
--   Clarified that campaign failure is tied to maintaining the orbital
-    base, including its power generation and solar panels.
--   Added the orbital base as an abandoned datacentre/maintenance hub
-    with potential satirical commercial orbital infrastructure.
--   Preserved Titan as the location of the surviving human colony and
-    the long-term destination.
+## 9.2 Lost satellites become debris
+
+**CONFIRMED**
+
+A disabled or lost satellite is not automatically returned to the base. It becomes another piece of orbital debris. Its location is uncertain.
+
+The player must launch another satellite and return to the area to search for it. Recovery requires repeated passes. Some materials or components may be lost depending on how far the player must travel and the circumstances of recovery.
+
+The satellite is a salvage target, not a guaranteed rescue marker.
+
+## 9.3 CPU-dependent recovery estimates
+
+**CONFIRMED**
+
+The user explicitly distinguished:
+- A poor/dumb CPU: shows the satellite's last known location.
+- A capable/smart CPU: uses Newtonian physics to estimate the likely area in which the debris has moved.
+
+This is an important gameplay consequence of CPU quality. Better hardware helps the player find expensive lost equipment.
+
+The exact accuracy model, search-area size, drift calculation, and recovery interface remain unresolved.
+
+## 9.4 Quitting during an expedition
+
+**CONFIRMED**
+
+The player must return to the orbital base and dock before leaving if they want to preserve the active expedition.
+
+If the player quits the application while away from the base:
+- The active satellite is lost.
+- The active expedition is lost.
+- The player does not resume at the exact point where they quit.
+- The last valid station save remains the campaign recovery point.
+
+This is intentional. Quitting during an expedition is not a free save or pause feature.
+
+Quitting from the station menu is a normal application-exit action and is not itself campaign failure.
+
+## 9.5 Docking and station menu
+
+**CONFIRMED**
+
+When the player reaches and docks with the orbital station:
+- The active flight session ends.
+- The game transitions to a station menu.
+- There is no playable station interior.
+- There is no walking around the station or operating machinery in a station level.
+
+The station is represented through menus.
+
+The user explicitly named these station-menu options:
+- Hangar.
+- Achievements.
+- Easter eggs.
+- Quit.
+- Save.
+- New run.
+
+Other management functions such as repair, construction, satellite selection, and preparation were discussed earlier and fit the menu-based structure, but their exact placement and menu hierarchy are not final.
+
+**UNRESOLVED**
+The conversation does not conclusively establish whether docking automatically saves, or whether the player must select **Save** after docking. The menu explicitly includes a Save option. Do not silently assume auto-save.
+
+## 9.6 Persistent campaign
+
+**CONFIRMED**
+
+The user selected persistent progression with elements of a larger campaign narrative. There is one active run/expedition at a time.
+
+Returning to the station and saving preserves campaign progress. The player builds on previous expeditions rather than treating every expedition as an entirely independent score-only run.
+
+The exact save format, number of save slots, campaign reset rules, and distinction between "New run" and "New expedition" remain unresolved.
+
+---
+
+# 10. Orbital base and campaign failure
+
+## 10.1 Nature of the base
+
+**CONFIRMED**
+
+The orbital base is an abandoned orbital maintenance station. It is the player's home point, docking location, and persistent campaign anchor.
+
+The user explicitly clarified that the base is effectively a **datacentre**. It is not merely a menu theme or a safe room: it is infrastructure that must be maintained.
+
+The base needs power, and solar panels are specifically part of that power requirement.
+
+## 10.2 Base maintenance
+
+**CONFIRMED DIRECTION / DETAILS OPEN**
+
+The player must maintain the orbital base's power and essential infrastructure. Failure to maintain the base can cause **campaign failure**.
+
+The base's solar panels are important to its continued power supply.
+
+**UNRESOLVED**
+The conversation does not define:
+- The full list of base systems.
+- Whether base power is stored in batteries.
+- Whether the base has separate power consumers.
+- Whether it has independent component condition values.
+- Whether the base needs fuel, cooling, communications, computing hardware, or other resources.
+- How quickly its systems degrade.
+- What thresholds trigger warnings or failure.
+- Whether the player can repair or expand the base.
+- Whether the base consumes resources while the player is away.
+- Whether base time advances while the application is closed.
+
+Do not add a full station-management simulator without a later decision. The user explicitly said the station itself has no gameplay; base maintenance is a campaign system accessed through menus unless later clarified.
+
+## 10.3 Campaign failure
+
+**CONFIRMED**
+
+Campaign failure occurs when the player fails to maintain the orbital base's power and essential operation. This is distinct from losing an expedition satellite.
+
+A satellite can be lost and potentially salvaged without ending the campaign. The base becoming unsustainable is the campaign-level failure condition.
+
+The exact failure thresholds and recovery opportunities are unresolved.
+
+## 10.4 Commercial infrastructure and Starlink at the base
+
+**PROPOSED / OPEN**
+
+The user suggested that the base could have Starlink or commercial orbital infrastructure and compared it to the Buy N Large megastore concept in WALL-E. This is a promising visual/world-building idea, but the exact base implementation is not confirmed.
+
+Starlink itself as a humorous Easter-egg subject is confirmed; a specific Starlink installation on the base is not.
+
+---
+
+# 11. Interface and visual design
+
+## 11.1 Window and playfield layout
+
+**CONFIRMED**
+
+The application window is rectangular. The actual orbital game playfield is approximately square.
+
+A tall, fixed information panel occupies the right-hand side of the application. Very thin grey lines separate the playfield and information panel.
+
+The intended layout is therefore:
+- Left: approximately square 2D orbital playfield.
+- Right: persistent tall vertical information panel.
+
+Exact pixel dimensions, minimum window size, scaling rules, and responsive behaviour are unresolved.
+
+## 11.2 Right-hand information panel
+
+**CONFIRMED**
+
+The right-hand panel changes according to the current context.
+
+### No route selected
+
+It displays:
+- Health/condition of all components on the active satellite.
+- Warnings for damaged components, such as `SOLAR PANEL 1 - DAMAGED`.
+- Repair actions when the player has the required metal/materials.
+- Flight-computer recommendations.
+- Potentially, a route recommendation to locate missing repair materials when the CPU is capable enough.
+
+### Route selected
+
+It displays information about the selected trajectory, including the computer's estimates of:
+- Salvage opportunity/value.
+- Danger or collision risk.
+- Fuel expenditure.
+- Prediction confidence/accuracy.
+
+The exact arrangement, labels, and data visualisation are unresolved.
+
+## 11.3 Visual style
+
+**CONFIRMED**
+
+- Dark mode is mandatory.
+- There is no light-mode option.
+- JetBrains Mono is the intended typeface.
+- The visual language is terminal-inspired.
+- The game should have an 8-bit/retro aesthetic.
+- Thin grey separator lines are a defining part of the layout.
+
+**CONFIRMED DIRECTION / DETAILS OPEN**
+
+The user suggested CRT flicker or scanline effects, particularly if the Retro 82 Omarchy theme is active. This is a possible visual treatment, not a mandatory effect. If implemented, it must not make the interface difficult to read.
+
+**PROPOSED ONLY**
+Specific accent colours, exact black/charcoal values, pixel-art asset requirements, animation timings, and mandatory CRT effects were suggested or inferred in earlier assistant text. They are not locked.
+
+## 11.4 Notifications
+
+**CONFIRMED DIRECTION**
+
+Compact Herdr-style toasts should appear as part of the game interface. They should convey flight-computer messages without requiring a modal dialog.
+
+The exact placement, duration, stacking behaviour, and whether the player can review dismissed messages are unresolved.
+
+---
+
+# 12. Difficulty, achievements, and progression
+
+## 12.1 Collection difficulty
+
+**CONFIRMED**
+
+- Standard mode: mostly passive collection scoops.
+- Hard mode: active crab-claw scoops requiring timing.
+- Hard mode is available from the beginning.
+
+Do not reinterpret hard mode as an unlockable reward.
+
+Whether the game has other independent difficulty settings is unresolved.
+
+## 12.2 Achievements and discoveries
+
+**CONFIRMED**
+
+Achievements and Easter eggs are intended features. The station menu includes access to achievements and Easter eggs.
+
+The game should reward exploration and unusual discoveries, not only raw salvage quantity.
+
+The exact achievement list, unlock conditions, and rewards are unresolved.
+
+## 12.3 Broad progression
+
+**CONFIRMED DIRECTION**
+
+The intended progression includes:
+1. Starting in Earth orbit with a maintenance satellite.
+2. Recovering debris and components.
+3. Repairing and improving satellites.
+4. Returning to the orbital base to preserve progress.
+5. Building or selecting better satellites from the hangar.
+6. Exploring more challenging or valuable orbital regions.
+7. Maintaining the orbital base.
+8. Discovering the Titan transmission thread.
+9. Preparing for long-distance travel and reaching Titan.
+
+Mars is a possible optional destination or expedition. The exact order, gates, and progression economy are unresolved.
+
+---
+
+# 13. Existing repository: historical baseline only
+
+Repository: `Hall-Alister/orbit`  
+GitHub: https://github.com/Hall-Alister/orbit
+
+The earlier review described these files:
+
+| File | Role described in the earlier review |
+|---|---|
+| `README.md` | Project overview, controls, and installation |
+| `DESIGN.md` | Earlier gameplay vision and roadmap |
+| `GameView.qml` | Game display, Canvas rendering, HUD, keyboard controls, and timer |
+| `OrbitModel.js` | Simulation/game rules, physics, debris, salvage, components, damage, assembly |
+| `Panel.qml` | Quickshell panel/window and lifecycle |
+| `BarWidget.qml` | Omarchy bar integration |
+| `manifest.json` | Omarchy plugin registration |
+
+The earlier code review reported prototype mechanics including:
+- 2D gravity and inertial movement.
+- Keyboard thrust/counter-thrust.
+- Fuel and battery management.
+- Debris and salvage.
+- Component condition, mass, and rarity.
+- Collision damage and hull health.
+- Satellite assembly.
+- An Earth-to-Mars transfer.
+
+These are **historical prototype observations**, not automatic design requirements. Some of the original movement model differs from the confirmed orbital-navigation design. Existing code should be evaluated against this document rather than treated as the authority on intended gameplay.
+
+The old repository was Quickshell/Omarchy-oriented. The final product direction is standalone-first, with optional Omarchy integration later.
+
+Before any implementation work:
+- Inspect the current repository and branch.
+- Re-read the current source files.
+- Identify which existing systems are reusable.
+- Identify which prototype mechanics conflict with the confirmed design.
+- Do not assume the previous code review is still current.
+
+No gameplay implementation change is authorised by this document alone.
+
+---
+
+# 14. Confirmed decisions register
+
+This section is the short-form authority for the current design baseline.
+
+| ID | Confirmed decision |
+|---|---|
+| D-001 | Working title is Orbit Janitor. |
+| D-002 | The primary product is a standalone Linux desktop game. |
+| D-003 | Arch Linux/AUR is an intended distribution target. |
+| D-004 | Omarchy compatibility is desired, but the game must not require Omarchy or Quickshell. |
+| D-005 | An optional Quickshell integration may be considered later. |
+| D-006 | The game is keyboard-only. |
+| D-007 | The main playfield is a 2D top-down orbital map with Earth central. |
+| D-008 | The satellite flies around Earth along an orbital trajectory. |
+| D-009 | The player can change orbital paths, including lower and higher Earth orbits. |
+| D-010 | A hybrid orbital simulation is the confirmed physics direction. |
+| D-011 | Orbital transfers are continuous simulated manoeuvres, not teleports. |
+| D-012 | The desired physics feel is arcade-oriented, with recognisable orbital mechanics and inertia. |
+| D-013 | A/D and H/L are left/right steering layouts. |
+| D-014 | W/S are not normal flight controls. |
+| D-015 | Arrow-key flight controls may be selectable as an alternative layout. |
+| D-016 | Both computer-generated route recommendations and manual plotting are wanted. |
+| D-017 | The player, not the flight computer, decides whether to commit to a recommended route. |
+| D-018 | The flight computer's estimates are imperfect and depend on CPU capability/condition. |
+| D-019 | P enters manual plotting mode. |
+| D-020 | W/A/D move the plotting cursor. |
+| D-021 | Enter places a waypoint. |
+| D-022 | Enter twice finalises and commits the plotted route. |
+| D-023 | Fuel expenditure is calculated as waypoints are placed. |
+| D-024 | The player must retain fuel margin for manoeuvring and debris avoidance. |
+| D-025 | Standard collection is mostly passive. |
+| D-026 | Hard mode uses active crab-claw scoops and timing. |
+| D-027 | Hard mode is available from the beginning. |
+| D-028 | Large debris requires multiple passes to salvage. |
+| D-029 | Component rarity, quality, and condition are independent properties. |
+| D-030 | The component families include CPU, battery, solar panels, insulation, thruster, fuel banks, and collection scoops. |
+| D-031 | Components have meaningful mass/performance implications. |
+| D-032 | The right panel shows component condition and damage warnings when no route is selected. |
+| D-033 | Repair actions are available when the player has required metal/materials. |
+| D-034 | CPU capability can help identify routes to obtain needed repair materials. |
+| D-035 | Recovered parts/materials can be used to build new satellites. |
+| D-036 | The player can own multiple satellites in a hangar. |
+| D-037 | Only one expedition/run is active at a time. |
+| D-038 | A disabled/lost satellite becomes debris and is not automatically returned to base. |
+| D-039 | Recovering a lost satellite requires another expedition and repeated search/passes. |
+| D-040 | Some lost satellite materials/components may be unrecoverable. |
+| D-041 | A poor CPU may only show the last known location of a lost satellite. |
+| D-042 | A capable CPU can use Newtonian physics to estimate the likely recovery area. |
+| D-043 | The orbital station is a menu hub, not a playable/walkable level. |
+| D-044 | Docking ends flight and opens the station menu. |
+| D-045 | The station menu includes Hangar, Achievements, Easter Eggs, Quit, Save, and New Run. |
+| D-046 | The player must return to the base and save to preserve expedition progress. |
+| D-047 | Quitting during an undocked expedition loses the active satellite and expedition. |
+| D-048 | The last station save is the campaign recovery point. |
+| D-049 | Satellite/expedition failure is distinct from campaign failure. |
+| D-050 | The orbital base is an abandoned maintenance station and datacentre. |
+| D-051 | The orbital base requires maintained power, including solar panels. |
+| D-052 | Campaign failure occurs if the orbital base is not maintained and becomes unsustainable. |
+| D-053 | The UI is a rectangular desktop window with an approximately square playfield and a tall fixed RHS panel. |
+| D-054 | Thin grey dividing lines are part of the visual design. |
+| D-055 | Dark mode is mandatory; no light-mode option. |
+| D-056 | JetBrains Mono is the intended font. |
+| D-057 | The visual style is terminal-like and 8-bit/retro. |
+| D-058 | CRT flicker/scanlines are a possible theme-dependent effect, not a mandatory requirement. |
+| D-059 | The flight computer is irritated, sharp, sarcastic, occasionally hostile, and not corny. |
+| D-060 | The computer's character development is gradual and understated. |
+| D-061 | The game includes humorous/nerdy Easter eggs, including Starlink-related humour. |
+| D-062 | Mars is a possible destination/expedition, not the location of the Titan colony. |
+| D-063 | A teenager on a human colony on Titan is part of the transmission/endgame thread. |
+| D-064 | The long-term objective is to reach Titan and make contact. |
+| D-065 | The game has persistent progression and a larger campaign thread. |
+
+---
+
+# 15. Proposals that must not be mistaken for confirmed requirements
+
+The following ideas appeared in assistant messages or were discussed tentatively. They may be revisited, but they are not locked.
+
+1. **Qt Quick as the final framework.** It was recommended, not explicitly approved by the user.
+2. **C++ simulation core.** Proposed architecture only.
+3. **A particular project directory structure or domain-model class list.** Proposed architecture only.
+4. **A specific Omarchy theme file path or palette-reading implementation.** Technical suggestion; verify current Omarchy documentation before using.
+5. **A specific Shift + arrow or Alt + arrow combination for generated route selection.** The modifier was not conclusively selected.
+6. **A precise CPU tier system or numerical accuracy scale.** No tiers or values were approved.
+7. **A fixed maximum number of manual waypoints based on CPU.** The user liked limitations, but the rule is not set.
+8. **A specific spline/curve algorithm for manually plotted paths.** The user said the path could be curved; implementation is open.
+9. **A fixed list of base subsystems beyond the confirmed power/solar requirement.** Batteries, cooling, communications, life support, and similar systems are not confirmed.
+10. **Automatic saving immediately upon docking.** The station menu includes a Save option; auto-save behaviour remains unresolved.
+11. **Independent autonomous fleet operations.** A possible later expansion, not a confirmed first-release feature.
+12. **A specific construction recipe or mandatory one-of-each component rule.** The old prototype had a fixed recipe, but the future construction system is not locked to it.
+13. **Exact repair costs, quantities, or field-repair rules.** Not decided.
+14. **Exact visual palette, accent colours, scanline intensity, flicker rate, or pixel-art pipeline.** Not decided.
+15. **Exact narrative explanation for humanity's disappearance.** Not decided.
+16. **Exact identity, dialogue, or backstory of the teenager on Titan.** Not decided.
+17. **A mandatory Mars progression stage.** Mars was discussed as a destination; its role in the campaign is open.
+18. **A specific post-Titan free-roam or post-game mode.** The main contact objective is confirmed; post-ending structure is open.
+19. **A particular campaign/base degradation rate, failure timer, or recovery grace period.** Not decided.
+20. **A particular save-slot count, autosave system, or campaign reset policy.** Not decided.
+
+---
+
+# 16. Explicitly ruled out or clarified approaches
+
+These points prevent recurring misunderstandings.
+
+1. **Not a scrolling forward-flight game.** The player is flying around Earth on orbital paths.
+2. **Not a four-direction free-flight game.** Normal movement is lateral steering relative to orbital motion; orbit changes use navigation/transfer systems.
+3. **Not a mouse-driven game.** The interaction model is keyboard-only.
+4. **Not a playable station interior.** Docking opens a menu. There is no station walking or station-level gameplay.
+5. **Not a Quickshell-only widget.** The primary product is a standalone application.
+6. **Not a full orbital mechanics simulator.** The physics are hybrid and arcade-oriented.
+7. **Not a teleport-based orbit selector.** Transfers are continuous simulated manoeuvres.
+8. **Not an auto-committing flight computer.** It recommends; the player decides.
+9. **Not a cheerful or corny AI companion.** The computer is irritated, sharp, and sometimes hostile.
+10. **Not campaign failure every time a satellite is lost.** Satellite loss and base/campaign failure are separate.
+11. **Not a free save-anywhere game.** The player must return to the base to save. Quitting mid-expedition loses the satellite and expedition.
+12. **Titan, not Mars, is the location of the surviving human colony.**
+
+---
+
+# 17. Unresolved design questions
+
+These questions are intentionally left open. They should be answered collaboratively before the relevant systems are implemented.
+
+## 17.1 Base and campaign
+- What exact systems must the base maintain beyond solar power?
+- Does the base store power in batteries?
+- How is base power generated, consumed, and displayed?
+- Does the base degrade over time?
+- Does time advance while the player is away or while the game is closed?
+- What warnings occur before campaign failure?
+- Is there an emergency recovery period?- Can the player upgrade or expand the base?
+- Does docking automatically save, or must Save be selected?
+
+## 17.2 Flight and physics
+- What coordinate system and units are used?
+- How is local lateral steering represented in an orbital frame?
+- What are the exact rules for thrust, inertia, and fuel use?
+- How are transfers calculated and time-scaled?
+- How does the player see current orbital parameters?
+- How does the game handle a physically invalid route?
+- Can the player abort a transfer?
+- What happens if the player has too little fuel to complete a transfer?
+
+## 17.3 Navigation controls
+- Which modifier cycles generated routes: Shift, Alt, or another key?
+- What exact keys cancel or exit route selection?
+- How are routes numbered or labelled?
+- How many generated recommendations are shown at once?
+- Can the player edit a waypoint after placing it?
+- Can waypoints be removed?
+- What happens when the player confirms an invalid route?
+- Does CPU capability limit waypoint count, route complexity, or neither?
+
+## 17.4 Salvage
+- What is the capture envelope for each scoop?
+- Is cargo capacity limited?
+- Are all recovered objects automatically collected?
+- How does the player distinguish a component from raw material?
+- How many passes does a large object require?
+- Can large objects break apart or drift during salvage?
+- How are salvage risks and rewards calculated?
+
+## 17.5 Components and construction
+- How many slots does a satellite have?
+- Are there size or compatibility constraints?
+- What are the quality levels and rarity categories?
+- What determines component condition loss?
+- Which repairs can be done in flight?
+- What exact materials are needed for repairs and construction?
+- Can a satellite be dismantled?
+- Is construction flexible or recipe-based?
+- What is the relationship between fuel-bank size, fuel mass, and total satellite mass?
+
+## 17.6 Failure and recovery
+- Are fuel exhaustion and all components below 10% the only satellite-failure conditions?
+- What other collision or system failures can disable a satellite?
+- How long can a lost satellite remain recoverable?
+- What determines which components/materials are lost?
+- Does recovery salvage the entire satellite or only remaining parts?
+- Can a lost satellite collide with other debris or the base?
+- What happens to cargo aboard a satellite that is lost?
+
+## 17.7 Narrative and progression
+- Why has humanity disappeared or become unreachable?
+- Why and when was the Titan colony established?
+- Who is the teenager transmitting from Titan?
+- How does the flight computer change as the player discovers more?
+- Is Mars optional, gated, or part of a specific route?
+- What exactly happens when Titan is reached?
+- Can the player continue after the main contact event?
+
+## 17.8 UI, presentation, and platform
+- Exact application window dimensions and resizing behaviour.
+- Exact playfield dimensions and panel width.
+- Exact colour palette and theme fallback.
+- Whether CRT effects are enabled by default for Retro 82.
+- Whether other Omarchy themes change only accents or additional styling.
+- Final application framework and language.
+- Build system and packaging details.
+- Whether an optional Quickshell plugin is ever worth maintaining.
+
+---
+
+# 18. Implementation guardrails
+
+These are design constraints for future development, not a complete technical architecture.
+
+1. Preserve the confirmed gameplay model. Do not let the old prototype's free-flight controls dictate the final game.
+2. Keep orbital simulation, salvage rules, satellite systems, campaign state, and presentation conceptually separable so that each can be reasoned about and tested.
+3. Treat orbital transfers as simulated movement, not a UI-only orbit switch.
+4. Keep generated route recommendations and manual plotting as distinct supported workflows.
+5. Make fuel estimates visible before commitment and preserve the importance of emergency reserve.
+6. Make CPU quality matter through information accuracy, not merely a larger abstract stat.
+7. Preserve the distinction between rarity, quality, and condition in data models and UI.
+8. Preserve the distinction between satellite failure and campaign/base failure.
+9. Treat the orbital base as a critical maintained datacentre, but do not invent unapproved subsystems.
+10. Keep station interaction menu-based. Do not build a walkable station level.
+11. Make every core interaction keyboard-accessible.
+12. Keep the flight computer's voice useful and characterful without making messages obstructive.
+13. Do not require Omarchy, Quickshell, Aether, or Herdr for the standalone game.
+14. Verify current repository state and current technical documentation before choosing implementation details.
+15. Do not begin implementation until the user explicitly says the ideation/specification is ready.
+
+---
+
+# 19. Collaboration and change-control rules
+
+For future design and implementation work:
+
+- Treat this document as the current design baseline.
+- Do not ask the user to repeat decisions already recorded here.
+- When proposing a new feature, label it as a proposal until the user approves it.
+- When the user chooses an option, update the relevant section and the decision register.
+- If a later decision changes an earlier one, record the change and update the affected sections rather than leaving contradictions.
+- Do not convert an assistant recommendation into a confirmed requirement.
+- Ask one focused question at a time when a missing decision blocks progress.
+- Preserve the user's creative control. The assistant may analyse trade-offs and recommend options, but should not silently decide unresolved game design.
+- Before coding, inspect `Hall-Alister/orbit` as it exists at that time and consult current documentation for the chosen framework and packaging approach.
+- Do not claim repository changes, commits, or tests unless they have actually been completed and verified.
+
+---
+
+# 20. Change log
+
+## 28 December 2026 — Consolidation and clarification
+
+- Consolidated the user's full ideation conversation into a standalone specification.
+- Separated direct user decisions from assistant suggestions and unresolved implementation details.
+- Clarified that the game is a 2D orbital map centred on Earth, not a scrolling forward-flight game.
+- Recorded both generated route recommendations and manual waypoint plotting.
+- Recorded the keyboard-only interaction requirement.
+- Recorded the passive standard scoop mode and active crab-claw hard mode.
+- Distinguished satellite failure, recovery, quitting without docking, and campaign/base failure.
+- Clarified that the orbital station is a menu hub, not a playable level.
+- Recorded the orbital base as a datacentre that requires maintained power and solar panels.
+- Recorded Titan as the endgame colony and Mars as a separate possible destination.
+- Added the later confirmed hybrid orbital simulation decision.
+- Explicitly marked Qt Quick and other unapproved technical architecture choices as unresolved.
+- No gameplay code changes are implied by this document.
