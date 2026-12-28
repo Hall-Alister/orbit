@@ -26,6 +26,12 @@ double specificOrbitalEnergy(const orbit::core::OrbitalState &state)
         - OrbitalSimulation::EarthGravitationalParameterKm3PerSecond2 / radius;
 }
 
+double specificAngularMomentum(const orbit::core::OrbitalState &state)
+{
+    return state.positionKm.x * state.velocityKmPerSecond.y
+        - state.positionKm.y * state.velocityKmPerSecond.x;
+}
+
 void testGravityAcceleratesTowardEarth()
 {
     using namespace orbit::core;
@@ -64,6 +70,60 @@ void testCircularOrbitRemainsBounded()
             "velocity-Verlet keeps circular-orbit radius bounded");
     require(std::abs(specificOrbitalEnergy(state) - initialEnergy) < 1e-8,
             "specific orbital energy remains stable");
+}
+
+void testEllipticalOrbitCompletesAFullRevolution()
+{
+    using namespace orbit::core;
+    constexpr double periapsisKm = 7000.0;
+    constexpr double eccentricity = 0.2;
+    constexpr double stepSeconds = 1.0 / 120.0;
+    constexpr double expectedApoapsisKm =
+        periapsisKm * (1.0 + eccentricity) / (1.0 - eccentricity);
+
+    OrbitalSimulation simulation;
+    const double mu = OrbitalSimulation::EarthGravitationalParameterKm3PerSecond2;
+    const double semiMajorAxisKm = periapsisKm / (1.0 - eccentricity);
+    const double periapsisSpeed = std::sqrt(
+        mu * (1.0 + eccentricity) / periapsisKm);
+    const double periodSeconds = 2.0 * std::acos(-1.0)
+        * std::sqrt(semiMajorAxisKm * semiMajorAxisKm * semiMajorAxisKm / mu);
+    const int steps = static_cast<int>(std::llround(periodSeconds / stepSeconds));
+
+    OrbitalState state{{periapsisKm, 0.0}, {0.0, periapsisSpeed}};
+    const double initialEnergy = specificOrbitalEnergy(state);
+    const double initialAngularMomentum = specificAngularMomentum(state);
+    double minimumRadiusKm = periapsisKm;
+    double maximumRadiusKm = periapsisKm;
+
+    for (int step = 0; step < steps; ++step) {
+        require(simulation.advance(state, {}, stepSeconds),
+                "elliptical-orbit integration step succeeds");
+        const double radiusKm = state.positionKm.length();
+        minimumRadiusKm = std::min(minimumRadiusKm, radiusKm);
+        maximumRadiusKm = std::max(maximumRadiusKm, radiusKm);
+    }
+
+    const double finalEnergy = specificOrbitalEnergy(state);
+    const double finalAngularMomentum = specificAngularMomentum(state);
+    const double finalPositionErrorKm = std::hypot(
+        state.positionKm.x - periapsisKm, state.positionKm.y);
+    const double relativeEnergyDrift =
+        std::abs(finalEnergy - initialEnergy) / std::abs(initialEnergy);
+    const double relativeAngularMomentumDrift =
+        std::abs(finalAngularMomentum - initialAngularMomentum)
+        / std::abs(initialAngularMomentum);
+
+    require(std::abs(minimumRadiusKm - periapsisKm) < 0.01,
+            "elliptical orbit reaches the expected periapsis");
+    require(std::abs(maximumRadiusKm - expectedApoapsisKm) < 0.1,
+            "elliptical orbit reaches the expected apoapsis");
+    require(relativeEnergyDrift < 1e-10,
+            "specific orbital energy remains stable over a full ellipse");
+    require(relativeAngularMomentumDrift < 1e-10,
+            "specific angular momentum remains stable over a full ellipse");
+    require(finalPositionErrorKm < 0.1,
+            "elliptical orbit returns close to its starting position");
 }
 
 void testThrustChangesVelocity()
@@ -121,6 +181,7 @@ int main()
 {
     testGravityAcceleratesTowardEarth();
     testCircularOrbitRemainsBounded();
+    testEllipticalOrbitCompletesAFullRevolution();
     testThrustChangesVelocity();
     testInvalidInputLeavesStateUnchanged();
     testSingularityAndInvalidGravityAreRejected();
