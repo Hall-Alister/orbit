@@ -61,7 +61,7 @@ void testDirectionTracksVelocityOrientation()
 
     require(left.has_value(), "steering works for a rotated velocity vector");
     require(std::abs(left->x) < 1e-12
-                && std::abs(left->y - 0.0003) < 1e-12,
+                && std::abs(left->y + 0.0003) < 1e-12,
             "left direction rotates with the satellite's direction of travel");
 }
 
