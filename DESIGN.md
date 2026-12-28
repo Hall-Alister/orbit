@@ -3,7 +3,7 @@
 
 **Document status:** Consolidated design baseline. Confirmed decisions are separated from proposals and unresolved details.  
 **Last consolidated:** 28 December 2026  
-**Project/repository:** `Hall-Alister/orbit`  
+**Project/repository:** `grepm/orbit`  
 **Working title:** Orbit Janitor  
 **Primary product direction:** Standalone Linux desktop game, intended for Arch Linux/AUR distribution  
 **Optional platform integration:** Omarchy compatibility; a Quickshell plugin may be considered later  
@@ -33,7 +33,7 @@ This specification is based on:
 
 When an assistant suggestion conflicts with a direct user statement, the user's statement takes precedence. Earlier assistant summaries are not independent evidence that a feature was approved.
 
-The repository is `Hall-Alister/orbit`. The code review described later in this document is a snapshot from the earlier discussion, not a guarantee that the repository still has exactly the same contents.
+The repository is `grepm/orbit`. The code review described later in this document is a snapshot from the earlier discussion, not a guarantee that the repository still has exactly the same contents.
 
 ## 0.2 What this document is and is not
 
@@ -841,8 +841,8 @@ Mars is a possible optional destination or expedition. The exact order, gates, a
 
 # 13. Existing repository: historical baseline only
 
-Repository: `Hall-Alister/orbit`  
-GitHub: https://github.com/Hall-Alister/orbit
+Repository: `grepm/orbit`  
+GitHub: https://github.com/grepm/orbit
 
 The earlier review described these files:
 
@@ -1123,7 +1123,7 @@ For future design and implementation work:
 - Do not convert an assistant recommendation into a confirmed requirement.
 - Ask one focused question at a time when a missing decision blocks progress.
 - Preserve the user's creative control. The assistant may analyse trade-offs and recommend options, but should not silently decide unresolved game design.
-- Before coding, inspect `Hall-Alister/orbit` as it exists at that time and consult current documentation for the chosen framework and packaging approach.
+- Before coding, inspect `grepm/orbit` as it exists at that time and consult current documentation for the chosen framework and packaging approach.
 - Do not claim repository changes, commits, or tests unless they have actually been completed and verified.
 
 ---
