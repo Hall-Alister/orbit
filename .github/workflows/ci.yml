@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - 'foundation/**'
+      - 'feature/**'
   pull_request:
   workflow_dispatch:
 
@@ -48,5 +49,5 @@ jobs:
             exit 1
           fi
 
-      - name: Run core tests
+      - name: Run tests
         run: ctest --test-dir build --output-on-failure

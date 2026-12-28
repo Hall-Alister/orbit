@@ -1088,7 +1088,8 @@ These are design constraints for future development, not a complete technical ar
 12. Keep the flight computer's voice useful and characterful without making messages obstructive.
 13. Do not require Omarchy, Quickshell, Aether, or Herdr for the standalone game.
 14. Verify current repository state and current technical documentation before choosing implementation details.
-15. Keep the C++ simulation core independent of Qt and platform APIs where practical, so a future browser client can be evaluated without rewriting game rules. A browser release is exploratory and is not currently approved.\n16. Do not implement unresolved gameplay systems until the relevant design decisions are sufficiently specified.
+15. Keep the C++ simulation core independent of Qt and platform APIs where practical, so a future browser client can be evaluated without rewriting game rules. A browser release is exploratory and is not currently approved.
+16. Do not implement unresolved gameplay systems until the relevant design decisions are sufficiently specified.
 
 ---
 
@@ -1124,5 +1125,6 @@ For future design and implementation work:
 - Recorded the orbital base as a datacentre that requires maintained power and solar panels.
 - Recorded Titan as the endgame colony and Mars as a separate possible destination.
 - Added the later confirmed hybrid orbital simulation decision.
-- Explicitly marked Qt Quick and other unapproved technical architecture choices as unresolved.
+- Confirmed the Qt 6 / Qt Quick, QML, C++20, and CMake desktop implementation architecture.
+- Recorded a possible browser edition as exploratory only, with no platform commitment.
 - No gameplay code changes are implied by this document.
