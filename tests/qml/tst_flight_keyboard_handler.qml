@@ -41,7 +41,7 @@ TestCase {
 
     function init() {
         handler.forceActiveFocus()
-        tryVerify(handler, "activeFocus")
+        tryVerify(function() { return handler.activeFocus })
         compare(controller.steeringIntent, "NEUTRAL")
     }
 
