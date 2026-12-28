@@ -69,8 +69,9 @@ void testInsufficientFuelIsAtomic()
             "unaffordable thrust is rejected");
     require(tank.propellantMassKg() == 0.01,
             "rejected thrust does not consume fuel");
-    require(runtime.thrustAcceleration().y == 0.0001,
-            "rejected thrust leaves runtime acceleration unchanged");
+    require(runtime.thrustAcceleration().x == 0.0
+                && runtime.thrustAcceleration().y == 0.0,
+            "insufficient fuel clears thrust to prevent fuel-free acceleration");
 }
 
 void testInvalidInputsAreRejectedAtomically()
