@@ -71,7 +71,7 @@ and the core clock's catch-up bounds, not on a precise timer cadence.
 6. Profile before adding threads, object pools, SIMD, or other complexity.
 7. Keep deterministic calculations deterministic. Randomness should later be supplied through an explicit seeded source, not hidden global state.
 
-The SimulationClock implements only fixed-step scheduling and bounded catch-up. The SimulationController supplies Qt event-loop scheduling and exposes read-only telemetry to QML. OrbitalSimulation implements the first Qt-independent orbital dynamics layer, OrbitalElements derives two-body diagnostics from its state, TransferPacing maps physical transfer durations to bounded player-facing durations, and LateralSteering maps a left/right command into a caller-configured acceleration perpendicular to current velocity. These utilities do not yet execute transfer trajectories or implement collision handling and other gameplay rules.
+The SimulationClock implements only fixed-step scheduling and bounded catch-up. The SimulationController supplies Qt event-loop scheduling and exposes read-only telemetry to QML. OrbitalSimulation implements the first Qt-independent orbital dynamics layer, OrbitalElements derives two-body diagnostics from its state, TransferPacing maps physical transfer durations to bounded player-facing durations, and LateralSteering maps a left/right command into a caller-configured acceleration perpendicular to current velocity. The Qt application adapter also exposes read-only orbital-element diagnostics to QML; the calculations remain in the Qt-independent core. These utilities do not yet execute transfer trajectories or implement collision handling and other gameplay rules.
 
 ## Testing
 
