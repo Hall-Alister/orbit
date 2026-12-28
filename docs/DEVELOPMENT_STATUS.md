@@ -34,6 +34,7 @@ The following implementation branches are intentionally stacked. All listed PRs 
 | [#8](https://github.com/grepm/orbit/pull/8) | `feature/lateral-steering-core` | Qt-independent lateral steering command model and tests | PR #7 branch |
 | [#9](https://github.com/grepm/orbit/pull/9) | `feature/orbital-telemetry` | Expose derived orbital elements in the QML telemetry panel | PR #8 branch |
 | [#10](https://github.com/grepm/orbit/pull/10) | `fix/wasm-runtime-artifact` | Verify and package all Qt WebAssembly runtime assets | PR #9 branch |
+| [#11](https://github.com/grepm/orbit/pull/11) | `test/wasm-chrome-smoke` | Exercise Qt WebAssembly startup in headless Chrome | PR #10 branch |
 
 Do not retarget or merge the stack casually. Review CI and diffs in dependency order. If a parent PR changes, re-check the descendants.
 
@@ -57,13 +58,13 @@ The current project now has a live orbital preview, but it is not yet the first 
 
 PR #9's latest Actions run [52277647553](https://github.com/grepm/orbit/actions/runs/52277647553) passed both jobs for head `90e3eece5e94a4b2b080b0fb62e7becd772db892`: native Qt 6.8 build, QML startup smoke test, CTest, Qt 6.8 WebAssembly build, and browser artifact upload.
 
-Inspection of that uploaded artifact found that it contained only the HTML, Emscripten JavaScript, and Wasm binary. The generated HTML also references Qt's `qtloader.js` and `qtlogo.svg`, which were not included in the artifact. PR #10 adds explicit checks for both runtime assets and includes them in the uploaded artifact. Its CI must confirm that all five files are generated and packaged before the browser artifact can be treated as complete.
+Inspection of that uploaded artifact found that it contained only the HTML, Emscripten JavaScript, and Wasm binary. The generated HTML also references Qt's `qtloader.js` and `qtlogo.svg`, which were not included in the artifact. PR #10 adds explicit checks for both runtime assets and includes them in the uploaded artifact. PR #11 adds a headless Chrome launch test: serve the generated output over HTTP, wait for Qt's startup callback to reveal the application canvas, and fail if the page remains on its loading screen. This does not replace interactive Chromebook testing.
 
 PR #7's browser workflow passed in [run 52269003064](https://github.com/grepm/orbit/actions/runs/52269003064). PR #8's native and WebAssembly jobs passed in [run 52269031236](https://github.com/grepm/orbit/actions/runs/52269031236).
 
 PR #6 is validated. GitHub Actions run [52256154844](https://github.com/grepm/orbit/actions/runs/52256154844) passed the native Qt 6.8 build, QML startup smoke test, and CTest suite for its head SHA.
 
-PR #7 adds a browser build job while preserving the desktop job. The Qt 6.8.3 `wasm_singlethread` kit and matching Emscripten 3.1.56 toolchain install successfully. The workflow restores execute permission on the installed `qt-cmake` launcher before configuration. PR #10 strengthens the artifact verification: Qt's generated HTML references `qtloader.js` and `qtlogo.svg`, so both must be present alongside the HTML, application JavaScript, and Wasm binary. A successful compile and complete artifact must still be followed by a real Chrome runtime test.
+PR #7 adds a browser build job while preserving the desktop job. The Qt 6.8.3 `wasm_singlethread` kit and matching Emscripten 3.1.56 toolchain install successfully. The workflow restores execute permission on the installed `qt-cmake` launcher before configuration. PR #10 strengthens the artifact verification: Qt's generated HTML references `qtloader.js` and `qtlogo.svg`, so both must be present alongside the HTML, application JavaScript, and Wasm binary. A successful compile and complete artifact must be followed by the PR #11 headless Chrome smoke test, then interactive Chromebook testing.
 
 PR #8 adds the first lateral steering command model:
 
