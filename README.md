@@ -33,6 +33,7 @@ The standalone desktop application does not depend on Quickshell or Omarchy. Opt
 - Configurable transfer-time pacing primitives, with a hard 120-second real-time ceiling.
 - A headless orbital runtime connecting fixed-step scheduling to orbital integration.
 - A lateral steering command model that maps left/right input to acceleration perpendicular to the current velocity. Acceleration magnitude is supplied by the caller; final thrust strength and input-repeat behaviour are not yet decided.
+- Read-only live orbital telemetry for eccentricity, periapsis, apoapsis, and orbital period, derived from the existing C++ orbital-elements core.
 - Deterministic core tests and Qt application-layer tests, run through CTest.
 - A separate CI experiment that attempts to build the Qt Quick application for single-threaded WebAssembly.
 
