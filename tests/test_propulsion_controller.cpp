@@ -56,7 +56,7 @@ void testNeutralInputClearsThrustWithoutConsumingFuel()
             "neutral input does not consume propellant");
 }
 
-void testInsufficientFuelIsAtomic()
+void testInsufficientFuelStopsThrustWithoutConsumingFuel()
 {
     OrbitalRuntime runtime(movingState());
     PropellantTank tank(10.0, 0.01);
@@ -143,7 +143,7 @@ int main()
 {
     testSuccessfulThrustConsumesCallerSpecifiedPropellant();
     testNeutralInputClearsThrustWithoutConsumingFuel();
-    testInsufficientFuelIsAtomic();
+    testInsufficientFuelStopsThrustWithoutConsumingFuel();
     testInvalidInputsAreRejectedAtomically();
     testInvalidDirectionAndFaultedRuntimeAreRejected();
     testThrustChangesTheOrbitalState();
