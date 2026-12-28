@@ -2,48 +2,72 @@
 
 A standalone, keyboard-first orbital salvage and maintenance game for Linux.
 
-The canonical game design and decision record is in DESIGN.md.
-Implementation boundaries and build instructions are in docs/ARCHITECTURE.md.
-Current implementation status and handoff steps are in docs/DEVELOPMENT_STATUS.md.
+The canonical gameplay specification and decision register is in [DESIGN.md](DESIGN.md). The technical architecture is documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and the current implementation handoff is in [docs/DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md).
 
-## Technology
+## Project status
 
-- Qt 6.8+ / Qt Quick
-- QML presentation
-- C++20 simulation core
+**Early technical foundation. Not yet a playable salvage game.**
+
+The repository currently contains a live orbital simulation preview, a Qt-independent orbital dynamics core, orbital diagnostics, transfer-time pacing primitives, and a lateral steering command model. The native Qt application builds and has automated startup and test coverage. A separate Qt WebAssembly build is being evaluated so the project can eventually be tested in a browser on devices such as Chromebooks.
+
+The browser build is experimental. A successful compile and an actual Chrome runtime test are still required before browser support can be claimed.
+
+## Current technology
+
+- Qt 6.8+ and Qt Quick
+- QML presentation and keyboard-driven interface
+- C++20 simulation core, independent of Qt
 - CMake build system
+- GitHub Actions for native and experimental WebAssembly build validation
 
-The standalone desktop application does not depend on Quickshell or Omarchy.
-The Qt-independent core is deliberately kept separate from presentation and
-platform layers so a future browser client can be evaluated without rewriting
-simulation rules. A browser release is exploratory, not currently a target.
+The standalone desktop application does not depend on Quickshell or Omarchy. Optional Omarchy integration may be considered later. The core is kept separate from presentation and platform code so another client can be evaluated without rewriting simulation rules.
 
-## Current foundation
+## Implemented foundation
 
-- A C++ application entry point loading an embedded QML module.
-- A dark semantic-token theme baseline and reusable viewport/telemetry shell.
-- A Qt-facing simulation controller with event-loop scheduling, explicit
-  stowed/running/paused states, and read-only telemetry for QML.
-- A Qt-independent C++ core with vector math, a bounded fixed-step clock, the first Earth-centred orbital dynamics implementation, derived orbital elements, configurable transfer-time pacing, and a headless orbital runtime that connects fixed-step scheduling to orbital integration.
-- Headless core, orbital-dynamics, orbital-elements, orbital-runtime, and transfer-pacing tests plus Qt application-layer tests registered with CTest.
-- GitHub Actions CI that configures, builds, smoke-tests application startup,
-  and runs the core, orbital, orbital-runtime, pacing, and application-layer test suites.
+- A Qt application entry point loading an embedded QML module.
+- A dark semantic-token theme baseline and reusable orbital viewport/telemetry shell.
+- A Qt-facing simulation controller with explicit stowed, running, and paused states.
+- A bounded fixed-step simulation clock, defaulting to 120 Hz.
+- Earth-centred two-dimensional gravity and thrust integration using a velocity-Verlet step.
+- Derived orbital diagnostics including specific energy, angular momentum, eccentricity, and periapsis.
+- Configurable transfer-time pacing primitives, with a hard 120-second real-time ceiling.
+- A headless orbital runtime connecting fixed-step scheduling to orbital integration.
+- A lateral steering command model that maps left/right input to acceleration perpendicular to the current velocity. Acceleration magnitude is supplied by the caller; final thrust strength and input-repeat behaviour are not yet decided.
+- Deterministic core tests and Qt application-layer tests, run through CTest.
+- A separate CI experiment that attempts to build the Qt Quick application for single-threaded WebAssembly.
 
-The runtime starts only when explicitly requested; the idle application does
-not advance simulation time. The initial orbital core models Earth-centred
-Newtonian gravity and accepts thrust acceleration. The pacing core can map a
-physical transfer duration to a configurable real-time duration capped at two
-minutes; trajectory planning and transfer execution remain unimplemented. The historical Quickshell prototype is
-not part of this app.
+The preview deploys a deterministic 7,000 km circular Earth-orbit test scenario and displays the satellite, orbit, orbital radius, speed, simulation time, and step count. This is a technical test scenario, not a confirmed campaign starting orbit.
 
-## Build
+## Not implemented yet
 
-Install Qt 6.8 or newer, CMake, and a C++20 compiler. Ensure the Qt Quick
-Controls and Layouts QML modules are available at runtime.
+The project is not yet a playable salvage loop. Player steering is not wired into the application, and the following major gameplay systems remain outstanding:
 
-    cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-    cmake --build build --parallel
-    ctest --test-dir build --output-on-failure
-    ./build/orbit-janitor
+- Orbital transfer planning and continuous transfer execution.
+- Computer-generated route recommendations and manual waypoint plotting.
+- Debris targets, interception, docking, and salvage collection.
+- Fuel, mass, satellite components, damage, and repairs.
+- Orbital-base maintenance, campaign progression, and saving.
+- Finished gameplay interface and browser runtime validation.
 
-See docs/ARCHITECTURE.md for design boundaries and performance rules.
+These systems must follow the confirmed decisions in [DESIGN.md](DESIGN.md). Unresolved gameplay details must not be invented merely to make a prototype appear complete.
+
+## Build the native application
+
+Install Qt 6.8 or newer, CMake, and a C++20 compiler. Ensure the Qt Quick Controls and Layouts QML modules are available at runtime.
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+./build/orbit-janitor
+```
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for dependency boundaries, performance rules, and the current WebAssembly experiment.
+
+## Browser direction
+
+The browser experiment uses Qt for WebAssembly to reuse the existing Qt Quick interface and C++ application layer. It is not a separate web implementation and is not yet a supported release target. The next milestones are a clean WebAssembly CI build, a browser-loadable artifact, and real Chrome testing of rendering, keyboard focus/input, and simulation behaviour when the tab is backgrounded.
+
+## Contributing and design changes
+
+Check [DESIGN.md](DESIGN.md) before changing gameplay rules. Keep core simulation code independent of Qt, keep QML out of authoritative physics, and use draft pull requests for review. Do not merge the current stacked pull requests without explicit project-owner approval.
