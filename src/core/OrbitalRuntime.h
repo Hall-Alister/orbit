@@ -19,8 +19,8 @@ public:
 
     explicit OrbitalRuntime(
         OrbitalState initialState,
-        SimulationClock clock = {},
-        OrbitalSimulation simulation = {}
+        SimulationClock clock = SimulationClock{},
+        OrbitalSimulation simulation = OrbitalSimulation{}
     ) noexcept;
 
     // Advances as many fixed steps as the clock permits for this frame.
