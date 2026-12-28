@@ -77,7 +77,7 @@ The core contains the SimulationClock, OrbitalSimulation, OrbitalRuntime, Orbita
 
 The CI workflow uses GitHub's Node.js 24-compatible checkout action (v7.0.1) and upload-artifact action (v7.0.2). A per-PR concurrency group cancels superseded runs.
 
-- Core tests are plain C++ and cover vector arithmetic, fixed-step clock behaviour, orbital integration/runtime behaviour, steering direction, transfer pacing, component state/inventory, satellite assembly, mass accounting, and flight-command-to-runtime integration.
+- Core tests are plain C++ and cover vector arithmetic, fixed-step clock behaviour, orbital integration/runtime behaviour, steering direction, transfer pacing and burn-sequence execution, component state/inventory, satellite assembly, mass accounting, and flight-command-to-runtime integration.
 - Application tests use Qt Test with a headless QCoreApplication to check stowed/running/paused state, telemetry, and lifecycle transitions.
 - QML tests use Qt Quick Test and an offscreen software backend to exercise actual keyboard events against FlightKeyboardHandler.
 - GitHub Actions smoke-tests application startup with Qt's offscreen platform plugin.
@@ -132,7 +132,7 @@ Remaining browser device checks include keyboard focus and key handling, renderi
 
 OrbitalRuntime is the Qt-independent coordinator between the bounded SimulationClock and OrbitalSimulation. It consumes fixed steps and applies the current constant thrust acceleration once per step. Its public simulation time and step count include only successfully integrated steps.
 
-The runtime preserves the last valid orbital state if an integration step fails, enters a faulted state, and refuses further advancement until reset with a valid state. It supports both render-frame accumulation and exact fixed-step advancement for deterministic gameplay sequences. Non-finite thrust inputs are rejected without replacing the previous input. The runtime does not own player input, fuel, mass, collision handling, route planning, or transfer execution.
+The runtime preserves the last valid orbital state if an integration step fails, enters a faulted state, and refuses further advancement until reset with a valid state. It supports both render-frame accumulation and exact fixed-step advancement for deterministic gameplay sequences. Non-finite thrust inputs are rejected without replacing the previous input. The runtime does not own player input, fuel, mass, collision handling, or route planning. TransferBurnSequence is a separate core layer that drives the runtime using explicit caller-authored burn steps.
 
 ## Live orbital preview application adapter
 
