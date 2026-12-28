@@ -39,13 +39,13 @@ The preview's 7,000 km circular orbit is a deterministic engineering test scenar
 
 The Chrome check verifies that Qt hides its loading spinner, reveals the application screen, and creates its rendering shadow host inside that screen. It does not inspect a real user's display or prove keyboard interaction works.
 
-The component-state and component-inventory additions have new deterministic test suites. Their latest CI run is pending; they are not marked validated until that run passes.
+The component-state and component-inventory deterministic test suites passed in the latest cumulative CI run, alongside the existing native and browser checks.
 
 ## What is happening next
 
 The next major task is to turn the existing physics and component primitives into a coherent game core rather than adding disconnected preview features.
 
-1. **Consolidate the repository workflow.** Reduce the stacked PR chain to a small review surface while preserving every required commit. No existing PR is being merged as part of this work.
+1. **Review the consolidated core PR.** PR #11 now targets `main`; PRs #1–#10 are closed as superseded. Their branches and commits are retained, and no code has been merged.
 2. **Build satellite assembly and component installation.** The component value model and basic inventory now exist. Next, define how a satellite owns installed components and derives total mass and system capabilities, without inventing slot compatibility or crafting recipes.
 3. **Define the flight-command boundary.** Connect keyboard intent to a core command model without putting physics in QML. Keep final thrust strength, fuel use, mass conversion, and repeat timing unresolved until the design supports a decision.
 4. **Build transfer planning.** A route must represent a continuous trajectory, not a teleport or a direct altitude assignment. Validate planning separately from execution.
@@ -63,9 +63,7 @@ The GitHub Pages workflow is manual-only and has not been deployed. Repository P
 
 ## Pull requests and branches
 
-The implementation history is currently represented by a stacked chain of draft PRs #1–#12. PRs #1–#11 contain the cumulative runtime, orbital simulation, UI, steering, telemetry, WebAssembly packaging, Chrome test, and component foundation work. PR #12 adds the separate manual Pages deployment workflow.
-
-Recommended consolidation: keep one cumulative core/validation PR against `main`, with Pages deployment as a separate follow-on PR. The existing branches are stacked, so commits must be preserved when retargeting or closing superseded PRs. No PR has been merged as part of this update.
+PR #11 is now the single cumulative core/browser-validation review against `main`. PRs #1–#10 have been closed as superseded; their branches and commits remain intact and their changes are included in PR #11. PR #12 remains a separate manual-only Pages deployment PR based on the core branch. No PR has been merged and no public deployment has been triggered.
 
 ## Important limits
 

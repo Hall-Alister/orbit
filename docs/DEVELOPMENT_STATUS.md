@@ -30,7 +30,7 @@
 - Qt 6.8 single-threaded WebAssembly build with complete runtime packaging.
 - Headless Chrome startup smoke test.
 
-The component-state and component-inventory suites have been added, but their latest CI result is pending. Do not mark them validated until the corresponding run passes.
+The component-state and component-inventory suites passed in [run 52288252210](https://github.com/grepm/orbit/actions/runs/52288252210), alongside the existing native and browser checks.
 
 ## Latest browser validation
 
@@ -56,15 +56,7 @@ Do not choose final thrust curves, fuel rates, component slots, salvage capacity
 
 ## Pull request consolidation
 
-PRs #1–#11 currently form a stacked cumulative chain. Their scopes are:
-
-- #1–#6: runtime, orbital dynamics, diagnostics, pacing, runtime integration, and live preview.
-- #7: Qt WebAssembly build.
-- #8–#9: steering primitive and orbital telemetry.
-- #10–#11: complete browser runtime packaging and headless Chrome startup verification.
-- #12: separate manual-only GitHub Pages deployment workflow.
-
-The recommended review shape is one cumulative core/validation PR against main, plus a separate Pages deployment PR. The commits must remain preserved when the stack is consolidated. No PR has been merged as part of this update.
+PR #11 is the single cumulative core and browser-validation PR against `main`, containing the history and changes previously represented by PRs #1–#10. PRs #1–#10 have been closed as superseded; their branches and commits have not been deleted. PR #12 remains a separate manual-only GitHub Pages deployment PR based on `test/wasm-chrome-smoke`. It is currently marked as having merge conflicts and needs its branch refreshed against the updated core branch before it can be considered reviewable. No PR has been merged.
 
 ## Browser publishing
 
