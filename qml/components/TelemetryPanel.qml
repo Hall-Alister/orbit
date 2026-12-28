@@ -82,6 +82,52 @@ Rectangle {
             }
         }
 
+        Rectangle {
+            Layout.fillWidth: true
+            height: 1
+            color: Theme.border
+        }
+
+        Label {
+            text: "ORBITAL ELEMENTS"
+            color: Theme.text
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontBody
+            font.bold: true
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 4
+            Label { text: "ECCENTRICITY"; color: Theme.textMuted; font.family: Theme.fontFamily; font.pixelSize: 10 }
+            Label { text: controller.eccentricity.toFixed(5); color: Theme.text; font.family: Theme.fontFamily; font.pixelSize: Theme.fontBody }
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 4
+            Label { text: "PERIAPSIS / APOAPSIS"; color: Theme.textMuted; font.family: Theme.fontFamily; font.pixelSize: 10 }
+            Label {
+                text: controller.periapsisDistanceKm.toFixed(1) + " / "
+                    + (controller.hasApoapsis ? controller.apoapsisDistanceKm.toFixed(1) : "OPEN") + " KM"
+                color: Theme.text
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontBody
+            }
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 4
+            Label { text: "ORBITAL PERIOD"; color: Theme.textMuted; font.family: Theme.fontFamily; font.pixelSize: 10 }
+            Label {
+                text: controller.hasOrbitalPeriod ? (controller.orbitalPeriodSeconds / 60).toFixed(2) + " MIN" : "NOT BOUND"
+                color: Theme.text
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontBody
+            }
+        }
+
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 4
