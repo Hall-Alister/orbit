@@ -148,19 +148,19 @@ Mars is not the location of the surviving human colony. It is not established as
 
 Whether Mars is an optional side expedition, a required progression gate, or available only after certain upgrades is unresolved.
 
-## 2.5 Starlink and commercial orbital humour
+## 2.5 SpaceX and commercial orbital humour
 
 **CONFIRMED**
 
-The user explicitly retained Starlink as a named subject for the game's Easter eggs and environmental humour.
+The user explicitly retained SpaceX as a named subject for the game's Easter eggs and environmental humour.
 
 **CONFIRMED DIRECTION / DETAILS OPEN**
 
 The user also imagined commercial orbital infrastructure behaving like an absurd space-age megastore, comparing the idea to the Buy N Large commercial environment in WALL-E. This is a tonal and world-building reference, not a locked corporate name or exact implementation.
 
-The exact form of the Starlink-related joke, whether it appears as individual satellites, dense constellations, abandoned infrastructure, advertisements, or base-related equipment, remains open.
+The exact form of the SpaceX-related joke, whether it appears as individual satellites, dense constellations, abandoned infrastructure, advertisements, or base-related equipment, remains open.
 
-Do not imply official Starlink affiliation or endorsement.
+Do not imply official SpaceX affiliation or endorsement.
 
 ## 2.6 Other discoveries
 
