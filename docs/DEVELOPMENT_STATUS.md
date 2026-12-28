@@ -33,12 +33,15 @@
 - PropellantTank with validated capacity/mass state and bounded, atomic consume/refill operations.
 - Tank-backed satellite mass overload that reads validated current propellant mass.
 - PropulsionController that applies caller-configured lateral thrust and consumes caller-configured propellant mass flow over a caller-configured frame duration; invalid commands are atomic, and insufficient fuel clears thrust.
+- TransferBurnSequence that executes explicit caller-authored burn segments one fixed simulation step at a time, updates total mass as propellant is consumed, and supports completion, cancellation, and fuel-exhaustion abort.
 - Qt application adapter with stowed/running/paused states, live telemetry, deploy/pause/resume/stow, and steering-intent exposure.
 - QML orbital viewport, telemetry panel, and steering feedback.
 - Native Linux Qt build, CTest, and app startup smoke test.
 - Qt 6.8 single-threaded WebAssembly build, complete runtime packaging, DOM verification, and headless Chrome startup smoke test.
 
 ## Latest successful validation
+
+PR #15 passed both Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly: [push run 52310705244](https://github.com/grepm/orbit/actions/runs/52310705244) and [PR run 52310714838](https://github.com/grepm/orbit/actions/runs/52310714838). PR #16 adds transfer burn execution; its CI is pending.
 
 [Run 52302766765](https://github.com/grepm/orbit/actions/runs/52302766765) passed both jobs on commit `cb9e8a66fda8bfbe9dd621e18378378eebd66622`:
 - Linux / Qt 6.8: configure, build, application startup smoke test, and CTest.
@@ -58,7 +61,7 @@ The Chrome smoke test checks that Qt hides its loading spinner, reveals the appl
 
 ## First playable estimate
 
-The current plan targets approximately six additional gameplay PRs after #11, provisionally #13–#18. The first playable browser prototype is a narrow end-to-end salvage expedition, not the full campaign. Precision manual trajectory mapping, generated route recommendations, and advanced CPU prediction are later milestones. See [ROADMAP.md](../ROADMAP.md).
+The current plan targets approximately eight additional gameplay PRs after #11, provisionally #13–#20. The first playable browser prototype is a narrow end-to-end salvage expedition, not the full campaign. Precision manual trajectory mapping, generated route recommendations, and advanced CPU prediction are later milestones. See [ROADMAP.md](../ROADMAP.md).
 
 ## Browser publishing
 
