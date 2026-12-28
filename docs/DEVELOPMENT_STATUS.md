@@ -29,6 +29,8 @@ The following implementation branches are intentionally stacked. All listed PRs 
 | [#3](https://github.com/grepm/orbit/pull/3) | `feature/orbital-elements` | Derived two-body orbital diagnostics | PR #2 branch |
 | [#4](https://github.com/grepm/orbit/pull/4) | `feature/transfer-time-pacing` | Configurable physical-to-real transfer duration mapping | PR #3 branch |
 | [#5](https://github.com/grepm/orbit/pull/5) | `feature/orbital-runtime-loop` | Connect fixed-step scheduling to orbital integration | PR #4 branch |
+| [#6](https://github.com/grepm/orbit/pull/6) | `feature/live-orbital-preview` | Live Qt/QML orbital preview and runtime controls | PR #5 branch |
+| [#7](https://github.com/grepm/orbit/pull/7) | `feature/browser-wasm-build` | Qt 6.8 single-threaded WebAssembly build experiment | PR #6 branch |
 
 Do not retarget or merge the stack casually. Review CI and diffs in dependency order. If a parent PR changes, re-check the descendants.
 
@@ -41,18 +43,24 @@ Do not retarget or merge the stack casually. Review CI and diffs in dependency o
 - `TransferPacing`: monotonic mapping from physical transfer duration to configurable real-time duration, with a hard 120-second ceiling.
 - `OrbitalRuntime` (PR #5): headless coordinator that applies orbital integration at fixed steps, tracks successfully integrated time/steps, and faults safely if an integration step fails.
 - Live orbital preview (PR #6): deploys a deterministic 7,000 km circular-orbit test scenario, renders Earth and the satellite in QML, and exposes orbital radius, speed, simulation time, and step count. Pause/resume/stow are wired to the runtime.
+- PR #6 validation: GitHub Actions run [52256154844](https://github.com/grepm/orbit/actions/runs/52256154844) completed successfully for head `e1eb1ca3c50830652ce5c9798269c8bea7535f5a`, including the native Qt 6.8 build, QML startup smoke test, and CTest suite.
+- Browser build experiment (PR #7): adds a separate Qt 6.8 `wasm_singlethread` CI job using Emscripten 3.1.56. It is intended to test whether the existing Qt Quick application can be built for Chrome without a second UI. Browser runtime behaviour and deployment are not yet validated.
 
 The current project now has a live orbital preview, but it is not yet the first playable salvage loop. It does not yet have player steering, transfer planning/execution, debris, collection, fuel, mass/component systems, collision handling, campaign persistence, or finished gameplay UI.
 
-## Immediate handoff: PR #6
+## Immediate handoff: PR #7 browser build experiment
 
-PR #5's GitHub Actions build and test run was confirmed successful by the user. PR #6 now connects that tested core runtime to the Qt application and QML display.
+PR #6 is validated. GitHub Actions run [52256154844](https://github.com/grepm/orbit/actions/runs/52256154844) passed the native Qt 6.8 build, QML startup smoke test, and CTest suite for its head SHA.
 
-1. Check the GitHub Actions run for [PR #6](https://github.com/grepm/orbit/pull/6).
-2. Fix any compilation, QML smoke-test, or CTest failures on this branch before continuing.
-3. Review deployment, pause/resume, and stow behaviour, including whether paused time remains excluded.
-4. Keep PR #6 draft and stacked on PR #5. Do not merge without explicit approval.
-5. Once CI passes, implement the first lateral steering command path and its deterministic tests.
+PR #7 adds a browser build job while preserving the desktop job:
+
+1. Verify the Qt 6.8.3 `wasm_singlethread` kit installs with the matching Emscripten 3.1.56 toolchain.
+2. Verify the existing QML application configures and compiles through the WebAssembly `qt-cmake` wrapper.
+3. Confirm the expected HTML, JavaScript, and Wasm files are produced and uploaded.
+4. If the build passes, test the artifact in Chrome. A successful compile alone does not prove runtime compatibility.
+5. Keep PR #7 draft and stacked on PR #6. Do not merge without explicit approval.
+
+After the browser spike, continue with the Qt-independent lateral-steering model and deterministic tests. Browser input should ultimately call the same application commands as desktop keyboard input; do not duplicate steering physics in JavaScript or QML.
 
 ## Previous handoff: PR #5
 
