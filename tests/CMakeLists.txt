@@ -10,6 +10,10 @@ add_executable(orbit_orbital_elements_tests test_orbital_elements.cpp)
 target_link_libraries(orbit_orbital_elements_tests PRIVATE orbit_core)
 add_test(NAME orbit_orbital_elements_tests COMMAND orbit_orbital_elements_tests)
 
+add_executable(orbit_transfer_pacing_tests test_transfer_pacing.cpp)
+target_link_libraries(orbit_transfer_pacing_tests PRIVATE orbit_core)
+add_test(NAME orbit_transfer_pacing_tests COMMAND orbit_transfer_pacing_tests)
+
 find_package(Qt6 6.8 REQUIRED COMPONENTS Qml Test)
 add_executable(orbit_app_tests
     test_simulation_controller.cpp
