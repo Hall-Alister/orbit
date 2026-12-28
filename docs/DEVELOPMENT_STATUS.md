@@ -21,7 +21,7 @@
 - Derived orbital diagnostics: energy, angular momentum, eccentricity, periapsis, apoapsis, and period when bound.
 - Qt-independent orbital runtime connecting the clock and integrator, with fault containment.
 - Transfer-time pacing primitive capped at 120 seconds; no transfer solver or execution yet.
-- Lateral steering direction primitive; not yet connected to player input and does not choose thrust strength, fuel use, mass conversion, or repeat timing.
+- FlightCommandController stores lateral steering intent, resolves it against the current orbital state, and applies acceleration to OrbitalRuntime. It does not handle key bindings or choose thrust strength, fuel use, mass conversion, or repeat timing.
 - Component state model: confirmed component families plus separate opaque rarity/definition identifiers, inherent quality, normalised condition, and physical mass. No rarity tiers, recipes, compatibility, or balance rules are assumed.
 - Component inventory: stores individual component instances, supports add/remove, and maintains aggregate physical mass without arbitrary capacity or slot rules.
 - Satellite assembly: owns installed component instances, supports install/uninstall, counts component families, and derives installed component mass without slot, compatibility, or recipe assumptions.

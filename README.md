@@ -8,7 +8,7 @@ The current plain-language project dashboard is [STATUS.md](STATUS.md). The cano
 
 **Early technical foundation. Not yet a playable salvage game.**
 
-The repository currently contains a live orbital simulation preview, a Qt-independent orbital dynamics core, orbital diagnostics, transfer-time pacing primitives, and a lateral steering command model. The native Qt application builds and has automated startup and test coverage. A separate Qt WebAssembly build is working in CI, including a headless Chrome startup check, so the same application can be tested in a browser on devices such as Chromebooks.
+The repository currently contains a live orbital simulation preview, a Qt-independent orbital dynamics core, orbital diagnostics, transfer-time pacing primitives, and a core flight-command controller. The native Qt application builds and has automated startup and test coverage. A separate Qt WebAssembly build is working in CI, including a headless Chrome startup check, so the same application can be tested in a browser on devices such as Chromebooks.
 
 The browser build is experimental. CI checks the complete Qt runtime package and has now passed a headless Chrome startup smoke test. Interactive testing on a real Chrome/Chromebook device is still required before browser support can be claimed.
 
@@ -32,7 +32,7 @@ The standalone desktop application does not depend on Quickshell or Omarchy. Opt
 - Derived orbital diagnostics including specific energy, angular momentum, eccentricity, and periapsis.
 - Configurable transfer-time pacing primitives, with a hard 120-second real-time ceiling.
 - A headless orbital runtime connecting fixed-step scheduling to orbital integration.
-- A lateral steering command model that maps left/right input to acceleration perpendicular to the current velocity.
+- A core flight-command controller that translates left/right steering intent into runtime acceleration using a caller-supplied magnitude. Key bindings, thrust strength, fuel use, mass conversion, and repeat timing remain outside this layer.
 - A component inventory that tracks individual component instances and aggregate mass, plus a validated component-state value model that keeps rarity, inherent quality, condition, and physical mass separate, without inventing component recipes or compatibility rules. Acceleration magnitude is supplied by the caller; final thrust strength and input-repeat behaviour are not yet decided.
 - Read-only live orbital telemetry for eccentricity, periapsis, apoapsis, and orbital period, derived from the existing C++ orbital-elements core.
 - Deterministic core tests and Qt application-layer tests, run through CTest.
@@ -42,12 +42,12 @@ The preview deploys a deterministic 7,000 km circular Earth-orbit test scenario 
 
 ## Not implemented yet
 
-The project is not yet a playable salvage loop. Player steering is not wired into the application. Component state and basic component inventory primitives exist, but the following major gameplay systems remain outstanding:
+The project is not yet a playable salvage loop. Core lateral steering commands can now reach the orbital runtime, but keyboard input is not yet wired through the application layer. Component state and basic component inventory primitives exist, but the following major gameplay systems remain outstanding:
 
 - Orbital transfer planning and continuous transfer execution.
 - Computer-generated route recommendations and manual waypoint plotting.
 - Debris targets, interception, docking, and salvage collection.
-- Fuel, thrust consumption, satellite assembly/installation, damage, and repairs.
+- Fuel, thrust consumption, damage, and repairs.
 - Orbital-base maintenance, campaign progression, and saving.
 - Finished gameplay interface and interactive Chromebook/browser validation.
 
