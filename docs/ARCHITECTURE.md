@@ -109,24 +109,50 @@ Implementation patterns were checked against current Qt documentation on
 - QTimer: https://doc.qt.io/qt-6/qtimer.html
 - QElapsedTimer: https://doc.qt.io/qt-6/qelapsedtimer.html
 
-## Browser delivery: exploratory only
+## Browser delivery: Qt for WebAssembly spike
 
-The current confirmed product remains a standalone desktop application. A
-browser-accessible edition is an idea worth evaluating because the user
-currently has a Chromebook, but no browser release or framework change has
-been approved.
+The confirmed product direction remains a standalone Linux desktop application.
+A browser edition is being evaluated as an additional way to make the game
+playable on devices such as Chromebooks; this does not replace the desktop
+target or make browser delivery a confirmed release requirement.
 
-To keep that option open:
+The first experiment uses **Qt for WebAssembly** rather than creating a second
+web presentation layer. Qt 6.8 documents WebAssembly support for desktop
+browsers and lists Qt Qml, Qt Quick, and Qt Quick Controls among the supported
+modules. This gives the project a plausible route to reuse the existing QML
+interface and C++ application adapter as well as the Qt-independent core.
 
-- Preserve the Qt-independent C++ core and avoid platform APIs in game rules.
-- Keep input, rendering, persistence, audio, and platform integration behind
-  application-facing interfaces where practical.
-- Before choosing a browser strategy, build a small technical spike. Possible
-  approaches include a separate web presentation layer reusing a WebAssembly
-  build of the core, or a Qt for WebAssembly build. Neither is selected.
-- Browser compatibility, keyboard focus, storage quotas, audio policies, and
-  graphics backends remain constraints to test; a URL alone does not remove
-  compatibility problems.
+The initial CI spike targets the single-threaded `wasm_singlethread` kit.
+Qt 6.8's WebAssembly binaries are paired with Emscripten 3.1.56. The separate
+`browser-wasm` workflow job configures the existing application with the
+WebAssembly kit, builds it, checks for the generated HTML/JavaScript/Wasm
+files, and uploads them as an artifact. This is build validation only; it
+does not yet prove the application runs correctly in Chrome or that it is
+ready for public hosting.
+
+Keep the browser build as a separate target and preserve the dependency
+direction:
+
+- The simulation/gameplay core remains standard C++ and must not depend on Qt.
+- QML remains presentation and input handling; it must not own authoritative
+  physics or duplicate game rules.
+- Platform-specific persistence, audio, file access, and deployment behaviour
+  must be isolated behind application-facing adapters.
+- Start with single-threaded WebAssembly. Multithreaded browser builds add
+  cross-origin isolation/header requirements that are unnecessary for this
+  initial game prototype.
+
+The spike must be followed by an actual browser runtime test. Check Chrome
+keyboard focus and key handling, rendering/backend compatibility, simulation
+timing while a tab is backgrounded, startup/download size, and browser storage
+before deciding whether this should become a supported distribution target.
+
+References:
+- Qt 6.8 supported platforms:
+  https://doc.qt.io/qt-6.8/supported-platforms.html
+- Qt for WebAssembly:
+  https://doc.qt.io/qt-6.8/wasm.html
+- Qt 6.8.3's matching Emscripten toolchain: 3.1.56.
 
 ## Deliberately deferred
 
@@ -136,7 +162,7 @@ To keep that option open:
 - Resource and asset pipeline.
 - Theme file discovery and Omarchy palette adapter.
 - AUR packaging and optional Quickshell integration.
-- Browser packaging and deployment.
+- Browser deployment, runtime testing, and storage adapter.
 
 
 ## Orbital runtime integration
