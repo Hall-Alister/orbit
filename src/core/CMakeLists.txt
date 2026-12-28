@@ -7,6 +7,7 @@ add_library(orbit_core STATIC
     TransferPacing.cpp
     Component.cpp
     ComponentInventory.cpp
+    SatelliteAssembly.cpp
 )
 
 target_include_directories(orbit_core PUBLIC ${PROJECT_SOURCE_DIR}/src)
