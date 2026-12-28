@@ -936,7 +936,9 @@ This section is the short-form authority for the current design baseline.
 | D-062 | Mars is a possible destination/expedition, not the location of the Titan colony. |
 | D-063 | A teenager on a human colony on Titan is part of the transmission/endgame thread. |
 | D-064 | The long-term objective is to reach Titan and make contact. |
-| D-065 | The game has persistent progression and a larger campaign thread. |\n| D-066 | The current desktop implementation uses Qt 6 / Qt Quick, QML presentation, a C++20 simulation core, and CMake. This technical architecture was approved on 28 December 2026. |\n| D-067 | The C++ simulation core must remain independent of Qt and platform APIs where practical, preserving the option of a future browser client. |
+| D-065 | The game has persistent progression and a larger campaign thread. |
+| D-066 | The current desktop implementation uses Qt 6 / Qt Quick, QML presentation, a C++20 simulation core, and CMake. This technical architecture was approved on 28 December 2026. |
+| D-067 | The C++ simulation core must remain independent of Qt and platform APIs where practical, preserving the option of a future browser client. |
 
 ---
 
@@ -1061,8 +1063,9 @@ These questions are intentionally left open. They should be answered collaborati
 - Exact colour palette and theme fallback.
 - Whether CRT effects are enabled by default for Retro 82.
 - Whether other Omarchy themes change only accents or additional styling.
-- Final application framework and language.
-- Build system and packaging details.
+- Whether a browser edition should accompany or supplement the desktop application.
+- Browser presentation framework, graphics backend, and deployment model if a browser edition is pursued.
+- Desktop packaging details.
 - Whether an optional Quickshell plugin is ever worth maintaining.
 
 ---
