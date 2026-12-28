@@ -15,6 +15,7 @@ class StartupParser(HTMLParser):
         self.screen_visible = False
         self.spinner_hidden = False
         self.canvas_inside_screen = False
+        self.canvas_count = 0
 
     @staticmethod
     def style_display(style):
@@ -37,8 +38,10 @@ class StartupParser(HTMLParser):
             self.screen_tag = tag.lower()
             self.screen_visible = display == "block"
 
-        if tag.lower() == "canvas" and self.screen_depth is not None:
-            self.canvas_inside_screen = True
+        if tag.lower() == "canvas":
+            self.canvas_count += 1
+            if self.screen_depth is not None:
+                self.canvas_inside_screen = True
 
         if tag.lower() not in {
             "area", "base", "br", "col", "embed", "hr", "img", "input",
@@ -70,6 +73,7 @@ def main():
         "Qt screen container visible": parser.screen_visible,
         "rendering canvas created inside screen": parser.canvas_inside_screen,
     }
+    print(f"Canvas elements found in DOM: {parser.canvas_count}")
     for label, passed in checks.items():
         print(f'{"PASS" if passed else "FAIL"}: {label}')
 
