@@ -344,7 +344,7 @@ The user's description of the desired feel was: "more arcade with physics writin
 - Do not turn ordinary flight into free four-direction movement unrelated to the orbital path.
 
 **UNRESOLVED**
-The exact equations, coordinate system, units, time scaling, transfer solver, steering model, and permissible simplifications remain to be designed and tested.
+The coordinate system and units are now confirmed: Earth-centred 2D coordinates, kilometres, and seconds. The initial core uses simplified Newtonian point-mass gravity and thrust acceleration. The numerical integrator, transfer solver, steering model, player-facing time scale, and permissible gameplay simplifications remain subject to testing and further design.
 
 ## 5.4 Orbital transfers and route execution
 
@@ -938,7 +938,7 @@ This section is the short-form authority for the current design baseline.
 | D-064 | The long-term objective is to reach Titan and make contact. |
 | D-065 | The game has persistent progression and a larger campaign thread. |
 | D-066 | The current desktop implementation uses Qt 6 / Qt Quick, QML presentation, a C++20 simulation core, and CMake. This technical architecture was approved on 28 December 2026. |
-| D-067 | The C++ simulation core must remain independent of Qt and platform APIs where practical, preserving the option of a future browser client. |
+| D-067 | The C++ simulation core must remain independent of Qt and platform APIs where practical, preserving the option of a future browser client. |\n| D-068 | Orbital motion uses an Earth-centred 2D coordinate system with kilometres and seconds, simplified Newtonian gravity, and thrust-driven acceleration. Approved 28 December 2026. |
 
 ---
 
