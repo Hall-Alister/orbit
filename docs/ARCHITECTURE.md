@@ -76,7 +76,7 @@ The SimulationClock implements only fixed-step scheduling and bounded catch-up. 
 ## Testing
 
 The core tests are plain C++ and do not need a GUI, display server, or Qt Test.
-They cover vector arithmetic, fixed-step clock behaviour, orbital integration/runtime behaviour, steering direction, transfer pacing, component-state validation, and component-inventory mass accounting.
+They cover vector arithmetic, fixed-step clock behaviour, orbital integration/runtime behaviour, steering direction, transfer pacing, component-state validation, and component-inventory mass accounting, and satellite assembly ownership/mass accounting.
 
 The application-layer test target uses Qt Test with a headless QCoreApplication.
 It checks runtime start, pause, resume, stop, and clock-reset behaviour.
