@@ -38,7 +38,7 @@ PR numbers after #11 are provisional sequencing targets. A milestone may be spli
 | #20 | Base and expedition loop | Implement the minimum docking, station interaction, refuel/repair or replacement flow needed to turn salvage into another expedition. | Player can return, dock, resolve cargo, prepare, and launch again. |
 | #21 | First playable browser prototype | Integrate the vertical slice, add session progress, improve onboarding and feedback, and validate the complete browser loop. | A new player can start, complete a salvage expedition, return to base, and begin another without developer intervention. |
 
-**Planning estimate:** approximately ten additional gameplay PRs after PR #11, making PR #21 the current target for the first playable browser prototype. This is a planning estimate, not a fixed commitment. It may change as the canonical design is translated into tested systems.
+**Planning estimate:** approximately nine additional gameplay PRs after PR #11, making PR #21 the current target for the first playable browser prototype. This is a planning estimate, not a fixed commitment. It may change as the canonical design is translated into tested systems.
 
 ## Trajectory mapping: prototype versus later development
 
