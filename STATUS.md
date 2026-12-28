@@ -44,15 +44,12 @@ The component-state and component-inventory deterministic test suites passed in 
 
 ## What is happening next
 
-The next major task is to turn the existing physics and component primitives into a coherent game core rather than adding disconnected preview features.
-
-1. **Review the consolidated core PR.** PR #11 now targets `main`; PRs #1–#10 are closed as superseded. Their branches and commits are retained, and no code has been merged.
-2. **Connect installed mass to the satellite's physical mass model.** Satellite assembly now owns installed components and exposes their aggregate mass. Hull mass and propulsion rules remain unresolved.
-3. **Define the flight-command boundary.** Connect keyboard intent to a core command model without putting physics in QML. Keep final thrust strength, fuel use, mass conversion, and repeat timing unresolved until the design supports a decision.
-4. **Build transfer planning.** A route must represent a continuous trajectory, not a teleport or a direct altitude assignment. Validate planning separately from execution.
-5. **Execute transfers through the fixed-step runtime.** Connect the existing pacing primitive only after trajectory execution is physically and numerically stable.
-6. **Add the first salvage loop.** Introduce debris targets, interception/capture, and recovery rules from DESIGN.md before adding resource complexity.
-7. **Build campaign systems.** Add fuel, damage, base power and upkeep, docking, saving, and campaign progression as separate testable layers.
+1. **Define total satellite mass accounting.** Installed component mass is available. Baseline structure and fuel mass must remain caller-supplied until their design rules are settled.
+2. **Connect application keyboard input to FlightCommandController.** Keep the confirmed A/D or H/L steering mapping in the application layer and authoritative physics in the core. Do not invent acceleration strength or repeat timing.
+3. **Build transfer planning.** Routes must represent continuous trajectories, not teleports or direct altitude assignments. Validate planning separately from execution.
+4. **Execute transfers through the fixed-step runtime.** Connect transfer pacing only after trajectory execution is physically and numerically stable.
+5. **Add the first salvage loop.** Introduce debris targets, interception/capture, and recovery rules from DESIGN.md before adding resource complexity.
+6. **Build campaign systems.** Add fuel, damage, base power and upkeep, docking, saving, and campaign progression as separate testable layers.
 
 The order is deliberate: orbital simulation is the foundation on which navigation and salvage depend. A larger interface or more decorative telemetry would not make the game more playable.
 

@@ -34,6 +34,7 @@ The standalone desktop application does not depend on Quickshell or Omarchy. Opt
 - A headless orbital runtime connecting fixed-step scheduling to orbital integration.
 - A core flight-command controller that translates left/right steering intent into runtime acceleration using a caller-supplied magnitude. Key bindings, thrust strength, fuel use, mass conversion, and repeat timing remain outside this layer.
 - A component inventory that tracks individual component instances and aggregate mass, plus a validated component-state value model that keeps rarity, inherent quality, condition, and physical mass separate.
+- A satellite assembly that transfers component instances between loose inventory and installed ownership, preserving component identity and aggregate mass. It does not define slots, compatibility, recipes, baseline satellite mass, or performance formulas.
 - Read-only live orbital telemetry for eccentricity, periapsis, apoapsis, and orbital period, derived from the existing C++ orbital-elements core.
 - Deterministic core tests and Qt application-layer tests, run through CTest.
 - A separate CI experiment that attempts to build the Qt Quick application for single-threaded WebAssembly.
@@ -44,7 +45,8 @@ The preview deploys a deterministic 7,000 km circular Earth-orbit test scenario 
 
 The project is not yet a playable salvage loop. Core lateral steering commands can now reach the orbital runtime, but keyboard input is not yet wired through the application layer. Component state, loose inventory, installed-component ownership, and inventory-to-assembly transfer now exist, but the following major gameplay systems remain outstanding:
 
-- Satellite total-mass model and approved propulsion/performance relationships.\n- Orbital transfer planning and continuous transfer execution.
+- Satellite total-mass model and approved propulsion/performance relationships.
+- Orbital transfer planning and continuous transfer execution.
 - Computer-generated route recommendations and manual waypoint plotting.
 - Debris targets, interception, docking, and salvage collection.
 - Fuel, thrust consumption, damage, and repairs.

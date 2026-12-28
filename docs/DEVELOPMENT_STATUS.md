@@ -45,13 +45,12 @@ The successful browser smoke test checks that the loading spinner is hidden, the
 
 The next work should consolidate existing primitives into a coherent game core:
 
-1. Connect installed component mass to the satellite's physical mass model, keeping hull mass and mass/propulsion rules unresolved until designed.
-2. Establish a clear core command interface between player intent and simulation operations.
-3. Define and test steering/thrust integration without placing physics in QML.
-4. Build a transfer planner that produces continuous trajectories rather than changing altitude or position directly.
-5. Execute validated trajectories through the fixed-step runtime and connect transfer pacing.
-6. Add debris/interception/salvage systems in accordance with DESIGN.md.
-7. Add fuel/mass, base upkeep, docking, persistence, and campaign rules as separate systems.
+1. Define total satellite mass accounting from caller-supplied baseline mass, installed component mass, and fuel mass. Do not invent baseline or fuel values.
+2. Connect application keyboard input to FlightCommandController, keeping key mapping in the app layer and physics in the core. Do not invent thrust strength or repeat timing.
+3. Build a transfer planner that produces continuous trajectories rather than changing altitude or position directly.
+4. Execute validated trajectories through the fixed-step runtime and connect transfer pacing.
+5. Add debris/interception/salvage systems in accordance with DESIGN.md.
+6. Add fuel/mass, base upkeep, docking, persistence, and campaign rules as separate systems.
 
 Do not choose final thrust curves, fuel rates, component slots, salvage capacity, or base failure thresholds without the relevant design decisions.
 

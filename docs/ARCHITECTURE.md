@@ -164,7 +164,7 @@ References:
 ## Deliberately deferred
 
 - Orbital transfer solver/execution and collision rules. TransferPacing supplies the initial configurable presentation-time mapping but is not yet connected to a live transfer.
-- Final steering acceleration/thruster curve, fuel use, mass conversion, and keyboard repeat behaviour. LateralSteering currently supplies only the direction-frame mapping and leaves acceleration magnitude to its caller.
+- Final steering acceleration/thruster curve, fuel use, mass conversion, and keyboard repeat behaviour. FlightCommandController applies lateral steering using caller-supplied acceleration magnitude; application keyboard mapping is not yet connected.
 - Baseline satellite mass, fuel mass, component slots, compatibility rules, and derived system performance from installed components.
 - Save-file schema and migration strategy.
 - Resource and asset pipeline.
