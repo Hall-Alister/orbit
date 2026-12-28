@@ -1,4 +1,5 @@
 #include "core/SatelliteMass.h"
+#include "core/ThrustPhysics.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -61,6 +62,32 @@ void testZeroTotalMassIsRejected()
             "zero total satellite mass is rejected");
 }
 
+void testInstalledMassReducesAccelerationForTheSameForce()
+{
+    using namespace orbit::core;
+    SatelliteAssembly lightAssembly;
+    SatelliteAssembly heavierAssembly;
+    require(heavierAssembly.install(component("extra-battery", 50.0)),
+            "additional component installs");
+
+    const auto lightMass = calculateTotalSatelliteMassKg(50.0, lightAssembly, 0.0);
+    const auto heavierMass = calculateTotalSatelliteMassKg(50.0, heavierAssembly, 0.0);
+    require(lightMass && heavierMass, "both total masses are valid");
+
+    const auto lightAcceleration =
+        calculateThrustAccelerationMagnitudeKmPerSecondSquared(100.0, *lightMass);
+    const auto heavierAcceleration =
+        calculateThrustAccelerationMagnitudeKmPerSecondSquared(100.0, *heavierMass);
+    require(lightAcceleration && heavierAcceleration,
+            "both thrust acceleration calculations are valid");
+    require(std::abs(*lightMass - 50.0) < 1e-12,
+            "light satellite mass excludes absent components");
+    require(std::abs(*heavierMass - 100.0) < 1e-12,
+            "installed component mass contributes to total mass");
+    require(std::abs(*heavierAcceleration * 2.0 - *lightAcceleration) < 1e-12,
+            "doubling total mass halves acceleration for the same thrust force");
+}
+
 void testInvalidAndOverflowingMassInputsAreRejected()
 {
     using namespace orbit::core;
@@ -85,6 +112,7 @@ int main()
     testTotalMassIncludesEachSuppliedMassSource();
     testZeroOptionalMassSourcesAreValid();
     testZeroTotalMassIsRejected();
+    testInstalledMassReducesAccelerationForTheSameForce();
     testInvalidAndOverflowingMassInputsAreRejected();
 
     std::cout << "All Orbit Janitor satellite mass tests passed.\n";

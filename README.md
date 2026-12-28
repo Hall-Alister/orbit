@@ -35,7 +35,7 @@ The standalone desktop application does not depend on Quickshell or Omarchy. Opt
 - A core flight-command controller that converts caller-supplied thrust force and total mass into lateral acceleration using Newton's second law. It does not define thruster curves, fuel consumption, mass composition, key bindings, or repeat timing.
 - A component inventory that tracks individual component instances and aggregate mass, plus a validated component-state value model that keeps rarity, inherent quality, condition, and physical mass separate.
 - A satellite assembly that transfers component instances between loose inventory and installed ownership, preserving component identity and aggregate mass.
-- A satellite mass calculation that combines caller-supplied non-component dry mass, installed component mass, and propellant mass. It defines no hull or fuel values.
+- A satellite mass calculation that combines caller-supplied non-component dry mass, installed component mass, and propellant mass, feeding the Newton's-second-law thrust conversion. It defines no hull or fuel values.
 - Read-only live orbital telemetry for eccentricity, periapsis, apoapsis, and orbital period, derived from the existing C++ orbital-elements core.
 - Deterministic core tests and Qt application-layer tests, run through CTest.
 - A separate CI experiment that attempts to build the Qt Quick application for single-threaded WebAssembly.
