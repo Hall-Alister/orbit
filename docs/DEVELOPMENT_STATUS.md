@@ -21,7 +21,7 @@
 - Derived orbital diagnostics: energy, angular momentum, eccentricity, periapsis, apoapsis, and period when bound.
 - Qt-independent orbital runtime connecting the clock and integrator, with fault containment.
 - Transfer-time pacing primitive capped at 120 seconds; no transfer solver or execution yet.
-- Lateral steering direction primitive; not yet connected to player input and does not choose thrust strength, fuel use, mass conversion, or repeat timing.
+- Lateral steering direction primitive; not yet connected to player input and does not choose thrust strength, fuel use, mass conversion, or repeat timing.\n- Component state model: confirmed component families plus separate opaque rarity/definition identifiers, inherent quality, normalised condition, and physical mass. Validation and deterministic tests exist; no rarity tiers, recipes, compatibility, or balance rules are assumed.
 - Qt controller with stowed/running/paused states, live preview telemetry, and deploy/pause/resume/stow.
 - QML orbital viewport and telemetry panel.
 - Native Linux Qt build and CTest.
@@ -42,12 +42,12 @@ Run [52284361354](https://github.com/grepm/orbit/actions/runs/52284361354) had a
 
 The next work should consolidate existing primitives into a coherent flight core:
 
-1. Establish a clear core command interface between player intent and simulation operations.
-2. Define and test steering/thrust integration without placing physics in QML.
-3. Build a transfer planner that produces continuous trajectories rather than changing altitude or position directly.
-4. Execute validated trajectories through the fixed-step runtime and connect transfer pacing.
-5. Add debris/interception/salvage systems in accordance with DESIGN.md.
-6. Add components, fuel/mass, base upkeep, docking, persistence, and campaign rules as separate systems.
+1. Extend the component value model into satellite assembly and inventory ownership, keeping slot compatibility and recipes unresolved.\n2. Establish a clear core command interface between player intent and simulation operations.
+3. Define and test steering/thrust integration without placing physics in QML.
+4. Build a transfer planner that produces continuous trajectories rather than changing altitude or position directly.
+5. Execute validated trajectories through the fixed-step runtime and connect transfer pacing.
+6. Add debris/interception/salvage systems in accordance with DESIGN.md.
+7. Add fuel/mass, base upkeep, docking, persistence, and campaign rules as separate systems.
 
 Do not choose final thrust curves, fuel rates, component slots, salvage capacity, or base failure thresholds without the relevant design decisions.
 
