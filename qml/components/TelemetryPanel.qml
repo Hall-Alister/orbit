@@ -13,7 +13,7 @@ Rectangle {
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 16
-        spacing: 14
+        spacing: 12
 
         Label {
             text: "FLIGHT TELEMETRY"
@@ -31,16 +31,16 @@ Rectangle {
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 5
+            spacing: 4
             Label {
-                text: "APPLICATION STATUS"
+                text: "MISSION STATUS"
                 color: Theme.textMuted
                 font.family: Theme.fontFamily
                 font.pixelSize: 10
             }
             Label {
-                text: "READY / IDLE"
-                color: Theme.success
+                text: controller.state
+                color: controller.isRunning ? Theme.success : Theme.accent
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontBody
             }
@@ -48,15 +48,17 @@ Rectangle {
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 5
+            spacing: 4
             Label {
-                text: "ACTIVE SATELLITE"
+                text: "ORBITAL RADIUS"
                 color: Theme.textMuted
                 font.family: Theme.fontFamily
                 font.pixelSize: 10
             }
             Label {
-                text: "NONE"
+                text: controller.isDeployed
+                    ? controller.orbitalRadiusKm.toFixed(2) + " KM"
+                    : "7,000.00 KM (STAGED)"
                 color: Theme.text
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontBody
@@ -65,16 +67,16 @@ Rectangle {
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 5
+            spacing: 4
             Label {
-                text: "SIMULATION CLOCK"
+                text: "VELOCITY"
                 color: Theme.textMuted
                 font.family: Theme.fontFamily
                 font.pixelSize: 10
             }
             Label {
-                text: controller.fixedStepHz.toFixed(0) + " HZ FIXED STEP"
-                color: Theme.accent
+                text: controller.speedKmPerSecond.toFixed(4) + " KM/S"
+                color: Theme.text
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontBody
             }
@@ -82,7 +84,7 @@ Rectangle {
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 5
+            spacing: 4
             Label {
                 text: "SIMULATION TIME"
                 color: Theme.textMuted
@@ -90,7 +92,7 @@ Rectangle {
                 font.pixelSize: 10
             }
             Label {
-                text: controller.simulationTimeSeconds.toFixed(3) + " S"
+                text: controller.simulationTimeSeconds.toFixed(2) + " S"
                 color: Theme.text
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontBody
@@ -99,7 +101,7 @@ Rectangle {
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 5
+            spacing: 4
             Label {
                 text: "COMPLETED STEPS"
                 color: Theme.textMuted
@@ -121,19 +123,40 @@ Rectangle {
         }
 
         Label {
-            text: "SYSTEM MESSAGES"
+            text: "FLIGHT CONTROLS"
             color: Theme.textMuted
             font.family: Theme.fontFamily
             font.pixelSize: 10
         }
 
-        Label {
+        Button {
             Layout.fillWidth: true
-            wrapMode: Text.WordWrap
-            text: "Awaiting deployment orders. No expedition is currently active."
-            color: Theme.text
-            font.family: Theme.fontFamily
-            font.pixelSize: Theme.fontSmall
+            text: "DEPLOY SATELLITE"
+            enabled: !controller.isDeployed
+            onClicked: controller.deploySatellite()
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            Button {
+                Layout.fillWidth: true
+                text: "PAUSE"
+                enabled: controller.isRunning
+                onClicked: controller.pauseSimulation()
+            }
+            Button {
+                Layout.fillWidth: true
+                text: "RESUME"
+                enabled: controller.isPaused
+                onClicked: controller.resumeSimulation()
+            }
+        }
+
+        Button {
+            Layout.fillWidth: true
+            text: "ABORT / STOW"
+            enabled: controller.isDeployed
+            onClicked: controller.stopSimulation()
         }
 
         Item { Layout.fillHeight: true }
@@ -141,7 +164,7 @@ Rectangle {
         Label {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            text: "Clock telemetry is read from the C++ core. No orbital simulation is active."
+            text: "Initial circular orbit. Orbital motion is simulated by the C++ core; steering and salvage systems are not connected yet."
             color: Theme.textMuted
             font.family: Theme.fontFamily
             font.pixelSize: 10
