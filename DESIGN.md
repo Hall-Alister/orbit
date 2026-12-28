@@ -424,6 +424,21 @@ The computer's planning capability may limit how many points or how complex a ro
 
 Exact fuel units, consumption rates, reserve warnings, and emergency manoeuvre rules are unresolved.
 
+
+## 6.4 Transfer travel-time pacing
+
+**CONFIRMED DIRECTION / DETAILS OPEN**
+
+- Transfers are simulated journeys, not instantaneous orbit changes.
+- Longer physical transfers must take longer in real time than shorter transfers.
+- Simulation time is accelerated so the player does not wait through long periods of uneventful travel.
+- A transfer should take no more than approximately one to two minutes in real time.
+- The pacing is player-customisable.
+
+The initial implementation uses a default maximum of 120 real seconds, a default minimum of 5 seconds, and a configurable reference transfer duration. Players may lower the maximum, but it cannot exceed 120 seconds. The mapping is monotonic and approaches the configured maximum as physical transfer duration increases.
+
+The exact UI control and final balance curve remain open to playtesting. This pacing rule does not change the underlying orbital equations or fixed simulation timestep.
+
 ---
 
 # 7. Salvage and collection
@@ -938,7 +953,7 @@ This section is the short-form authority for the current design baseline.
 | D-064 | The long-term objective is to reach Titan and make contact. |
 | D-065 | The game has persistent progression and a larger campaign thread. |
 | D-066 | The current desktop implementation uses Qt 6 / Qt Quick, QML presentation, a C++20 simulation core, and CMake. This technical architecture was approved on 28 December 2026. |
-| D-067 | The C++ simulation core must remain independent of Qt and platform APIs where practical, preserving the option of a future browser client. |\n| D-068 | Orbital motion uses an Earth-centred 2D coordinate system with kilometres and seconds, simplified Newtonian gravity, and thrust-driven acceleration. Approved 28 December 2026. |
+| D-067 | The C++ simulation core must remain independent of Qt and platform APIs where practical, preserving the option of a future browser client. |\n| D-068 | Orbital motion uses an Earth-centred 2D coordinate system with kilometres and seconds, simplified Newtonian gravity, and thrust-driven acceleration. Approved 28 December 2026. |\n| D-069 | Orbital transfers are simulated journeys with accelerated, player-customisable real-time pacing. Longer physical transfers take longer in real time; the default cap is 120 seconds and players may lower it. Approved 28 December 2026. |
 
 ---
 
@@ -1003,7 +1018,7 @@ These questions are intentionally left open. They should be answered collaborati
 - What coordinate system and units are used?
 - How is local lateral steering represented in an orbital frame?
 - What are the exact rules for thrust, inertia, and fuel use?
-- How are transfers calculated and time-scaled?
+- How are transfer trajectories calculated and executed?
 - How does the player see current orbital parameters?
 - How does the game handle a physically invalid route?
 - Can the player abort a transfer?
