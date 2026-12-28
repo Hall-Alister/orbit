@@ -11,6 +11,7 @@ class StartupParser(HTMLParser):
         super().__init__()
         self.stack = []
         self.screen_depth = None
+        self.screen_tag = None
         self.screen_visible = False
         self.spinner_hidden = False
         self.canvas_inside_screen = False
@@ -33,6 +34,7 @@ class StartupParser(HTMLParser):
 
         if element_id == "screen":
             self.screen_depth = len(self.stack)
+            self.screen_tag = tag.lower()
             self.screen_visible = display == "block"
 
         if tag.lower() == "canvas" and self.screen_depth is not None:
@@ -46,8 +48,9 @@ class StartupParser(HTMLParser):
 
     def handle_endtag(self, tag):
         tag = tag.lower()
-        if tag == "screen":
+        if self.screen_tag == tag and self.screen_depth == len(self.stack) - 1:
             self.screen_depth = None
+            self.screen_tag = None
         for index in range(len(self.stack) - 1, -1, -1):
             if self.stack[index] == tag:
                 del self.stack[index:]
