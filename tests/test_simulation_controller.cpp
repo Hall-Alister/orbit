@@ -36,6 +36,17 @@ private slots:
         QVERIFY(std::abs(controller.orbitalRadiusKm() - 7000.0) < 0.01);
     }
 
+    void exposesDerivedOrbitalTelemetry()
+    {
+        orbit::app::SimulationController controller;
+        QVERIFY(std::abs(controller.eccentricity()) < 1e-10);
+        QVERIFY(std::abs(controller.periapsisDistanceKm() - 7000.0) < 1e-8);
+        QVERIFY(controller.hasApoapsis());
+        QVERIFY(std::abs(controller.apoapsisDistanceKm() - 7000.0) < 1e-8);
+        QVERIFY(controller.hasOrbitalPeriod());
+        QVERIFY(controller.orbitalPeriodSeconds() > 5000.0);
+        QVERIFY(controller.orbitalPeriodSeconds() < 7000.0);
+    }
     void pauseFreezesAndResumeContinuesOrbit()
     {
         orbit::app::SimulationController controller;
