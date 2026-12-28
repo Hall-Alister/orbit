@@ -39,11 +39,22 @@ Do not retarget or merge the stack casually. Review CI and diffs in dependency o
 - `OrbitalSimulation`: Earth-centred two-dimensional point-mass gravity plus caller-supplied constant thrust acceleration, integrated with velocity-Verlet.
 - `OrbitalElements`: specific energy, angular momentum, eccentricity, periapsis, and bound-orbit diagnostics.
 - `TransferPacing`: monotonic mapping from physical transfer duration to configurable real-time duration, with a hard 120-second ceiling.
-- `OrbitalRuntime` (PR #5): headless coordinator that applies orbital integration at fixed steps, tracks successfully integrated time/steps, and faults safely if an integration step fails.\n- Live orbital preview (PR #6): deploys a deterministic 7,000 km circular-orbit test scenario, renders Earth and the satellite in QML, and exposes orbital radius, speed, simulation time, and step count. Pause/resume/stow are wired to the runtime.
+- `OrbitalRuntime` (PR #5): headless coordinator that applies orbital integration at fixed steps, tracks successfully integrated time/steps, and faults safely if an integration step fails.
+- Live orbital preview (PR #6): deploys a deterministic 7,000 km circular-orbit test scenario, renders Earth and the satellite in QML, and exposes orbital radius, speed, simulation time, and step count. Pause/resume/stow are wired to the runtime.
 
 The current project now has a live orbital preview, but it is not yet the first playable salvage loop. It does not yet have player steering, transfer planning/execution, debris, collection, fuel, mass/component systems, collision handling, campaign persistence, or finished gameplay UI.
 
-## Immediate handoff: PR #6\n\nPR #5's GitHub Actions build and test run was confirmed successful by the user. PR #6 now connects that tested core runtime to the Qt application and QML display.\n\n1. Check the GitHub Actions run for [PR #6](https://github.com/grepm/orbit/pull/6).\n2. Fix any compilation, QML smoke-test, or CTest failures on this branch before continuing.\n3. Review deployment, pause/resume, and stow behaviour, including whether paused time remains excluded.\n4. Keep PR #6 draft and stacked on PR #5. Do not merge without explicit approval.\n5. Once CI passes, implement the first lateral steering command path and its deterministic tests.\n\n## Previous handoff: PR #5
+## Immediate handoff: PR #6
+
+PR #5's GitHub Actions build and test run was confirmed successful by the user. PR #6 now connects that tested core runtime to the Qt application and QML display.
+
+1. Check the GitHub Actions run for [PR #6](https://github.com/grepm/orbit/pull/6).
+2. Fix any compilation, QML smoke-test, or CTest failures on this branch before continuing.
+3. Review deployment, pause/resume, and stow behaviour, including whether paused time remains excluded.
+4. Keep PR #6 draft and stacked on PR #5. Do not merge without explicit approval.
+5. Once CI passes, implement the first lateral steering command path and its deterministic tests.
+
+## Previous handoff: PR #5
 
 1. Check the GitHub Actions run for [PR #5](https://github.com/grepm/orbit/pull/5).
 2. If compilation or tests fail, fix PR #5 first. Do not start another feature on top of a failing branch.
