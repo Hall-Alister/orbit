@@ -22,7 +22,8 @@ The same application also builds for Qt WebAssembly. The browser build has now p
 - **Orbital diagnostics:** specific energy, angular momentum, eccentricity, periapsis, apoapsis, and orbital period where the orbit is bound.
 - **Runtime coordinator:** connects the fixed-step clock to the orbital simulation and safely faults if integration fails.
 - **Transfer pacing primitive:** maps a physical duration to a configurable real-time duration capped at 120 seconds. It does not yet calculate or execute transfers.
-- **Component state model:** records the confirmed component families and keeps rarity, inherent quality, condition, and physical mass as separate properties. Validation is implemented without defining rarity tiers, slots, recipes, or balance values. A dedicated deterministic test suite covers valid and invalid states.\n- **Lateral steering primitive:** calculates acceleration perpendicular to the current velocity. It does not yet decide thrust strength, fuel consumption, mass conversion, or key-repeat behaviour.
+- **Component state model:** records the confirmed component families and keeps rarity, inherent quality, condition, and physical mass as separate properties. Validation is implemented without defining rarity tiers, slots, recipes, or balance values. A dedicated deterministic test suite covers valid and invalid states.
+- **Lateral steering primitive:** calculates acceleration perpendicular to the current velocity. It does not yet decide thrust strength, fuel consumption, mass conversion, or key-repeat behaviour.
 - **Qt application adapter:** deploy, pause, resume, and stow controls plus live telemetry.
 - **Qt Quick interface:** dark orbital viewport and telemetry panel.
 - **Automated validation:** native Qt build, application startup check, CTest, WebAssembly build/package checks, and headless Chrome startup smoke test.
