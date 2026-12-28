@@ -148,19 +148,19 @@ Mars is not the location of the surviving human colony. It is not established as
 
 Whether Mars is an optional side expedition, a required progression gate, or available only after certain upgrades is unresolved.
 
-## 2.5 Starlink and commercial orbital humour
+## 2.5 SpaceX and commercial orbital humour
 
 **CONFIRMED**
 
-The user explicitly retained Starlink as a named subject for the game's Easter eggs and environmental humour.
+The user explicitly retained SpaceX as a named subject for the game's Easter eggs and environmental humour.
 
 **CONFIRMED DIRECTION / DETAILS OPEN**
 
 The user also imagined commercial orbital infrastructure behaving like an absurd space-age megastore, comparing the idea to the Buy N Large commercial environment in WALL-E. This is a tonal and world-building reference, not a locked corporate name or exact implementation.
 
-The exact form of the Starlink-related joke, whether it appears as individual satellites, dense constellations, abandoned infrastructure, advertisements, or base-related equipment, remains open.
+The exact form of the SpaceX-related joke, whether it appears as individual satellites, dense constellations, abandoned infrastructure, advertisements, or base-related equipment, remains open.
 
-Do not imply official Starlink affiliation or endorsement.
+Do not imply official SpaceX affiliation or endorsement.
 
 ## 2.6 Other discoveries
 
@@ -269,21 +269,16 @@ The exact theme-reading mechanism, palette format, file location, fallback behav
 
 ## 4.3 Technology choice
 
-**CONFIRMED — PROJECT ARCHITECTURE DECISION (28 DECEMBER 2026)**
+**UNRESOLVED**
 
-The standalone game will use Qt 6 / Qt Quick for the desktop application and QML presentation, C++20 for the simulation and game-logic core, and CMake as the build system. QML files are packaged with the executable through Qt's QML module integration.
+Qt Quick/QML was discussed because the existing project uses QML and Omarchy-related interfaces. A standalone Qt Quick application was proposed by the assistant, but the user did not explicitly approve Qt Quick as the final implementation technology in the pasted design conversation.
 
-Architectural boundaries:
-- The core simulation library must not depend on Qt or QML.
-- QML owns presentation, input, visual state, and interface composition; it is not the authoritative owner of simulation state or physics.
-- C++ types are exposed to QML through deliberate, narrow interfaces when needed.
-- QML JavaScript is reserved for lightweight presentation logic and UI glue, not a second implementation of game rules.
-- Platform integration remains separate. The standalone executable must not depend on Quickshell, Omarchy, Herdr, or Aether.
-- The simulation must be independently testable without launching the GUI.
+Therefore:
+- Do not treat Qt Quick as a locked requirement solely because it appeared in an assistant proposal.
+- Do not treat a C++ simulation core, JavaScript engine, or any particular architecture as approved.
+- Choose and document the final implementation architecture separately, after reviewing the current repository and technical constraints.
 
-The initial implementation targets Qt 6.8 or newer. This is a minimum compatibility target, not a requirement to use only Qt 6.8; development should use a current supported Qt 6 release.
-
-This decision does not settle the detailed physics equations, save format, asset pipeline, or packaging implementation.
+The confirmed requirement is the standalone Linux application, not a specific language or UI framework.
 
 ## 4.4 Keyboard-only interaction
 
@@ -1069,8 +1064,8 @@ These questions are intentionally left open. They should be answered collaborati
 - Exact colour palette and theme fallback.
 - Whether CRT effects are enabled by default for Retro 82.
 - Whether other Omarchy themes change only accents or additional styling.
-- Exact application window dimensions and resizing behaviour.
-- Exact Arch/AUR package dependencies and release process.
+- Final application framework and language.
+- Build system and packaging details.
 - Whether an optional Quickshell plugin is ever worth maintaining.
 
 ---
@@ -1093,7 +1088,7 @@ These are design constraints for future development, not a complete technical ar
 12. Keep the flight computer's voice useful and characterful without making messages obstructive.
 13. Do not require Omarchy, Quickshell, Aether, or Herdr for the standalone game.
 14. Verify current repository state and current technical documentation before choosing implementation details.
-15. Implement in small, testable layers. Keep unresolved game rules out of the foundation until the user confirms them.
+15. Do not begin implementation until the user explicitly says the ideation/specification is ready.
 
 ---
 
@@ -1115,16 +1110,6 @@ For future design and implementation work:
 ---
 
 # 20. Change log
-
-## 28 December 2026 — Standalone application foundation
-
-- Confirmed Qt 6 / Qt Quick, QML presentation, a Qt-independent C++20 core, and CMake as the implementation architecture.
-- Established a standalone application structure with an embedded QML module and a separate core library.
-- Added semantic theme tokens, a minimal orbital viewport shell, and a telemetry panel with explicitly placeholder values.
-- Added foundational vector math and a fixed-step simulation clock with bounded catch-up.
-- Added headless core tests and architecture/build documentation.
-- Deferred orbital physics, route solving, persistence, asset pipelines, and platform theme adapters until their designs are specified.
-
 
 ## 28 December 2026 — Consolidation and clarification
 
