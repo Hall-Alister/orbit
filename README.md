@@ -23,8 +23,8 @@ simulation rules. A browser release is exploratory, not currently a target.
 - A dark semantic-token theme baseline and reusable viewport/telemetry shell.
 - A Qt-facing simulation controller with event-loop scheduling, explicit
   stopped/running/paused states, and read-only telemetry for QML.
-- A Qt-independent C++ core with vector math, a bounded fixed-step clock, the first Earth-centred orbital dynamics implementation, derived orbital elements, and configurable transfer-time pacing.
-- Headless core, orbital-dynamics, orbital-elements, and transfer-pacing tests plus Qt application-layer tests registered with CTest.
+- A Qt-independent C++ core with vector math, a bounded fixed-step clock, the first Earth-centred orbital dynamics implementation, derived orbital elements, configurable transfer-time pacing, and a headless orbital runtime that connects fixed-step scheduling to orbital integration.
+- Headless core, orbital-dynamics, orbital-elements, orbital-runtime, and transfer-pacing tests plus Qt application-layer tests registered with CTest.
 - GitHub Actions CI that configures, builds, smoke-tests application startup,
   and runs the core, orbital, pacing, and application-layer test suites.
 
