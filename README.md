@@ -8,7 +8,7 @@ The current plain-language project dashboard is [STATUS.md](STATUS.md). The cano
 
 **Early technical foundation. Not yet a playable salvage game.**
 
-The repository currently contains a live orbital simulation preview, a Qt-independent orbital dynamics core, orbital diagnostics, transfer-time pacing primitives, a core flight-command controller, a satellite component assembly with inventory transfers, and explicit satellite mass accounting. The native Qt application builds and has automated startup and test coverage. A separate Qt WebAssembly build is working in CI, including a headless Chrome startup check, so the same application can be tested in a browser on devices such as Chromebooks.
+The repository currently contains a live orbital simulation preview, a Qt-independent orbital dynamics core, orbital diagnostics, transfer-time pacing primitives, a core flight-command controller, bounded propellant storage, fuel-backed lateral propulsion, a satellite component assembly with inventory transfers, and explicit satellite mass accounting. The native Qt application builds and has automated startup and test coverage. A separate Qt WebAssembly build is working in CI, including a headless Chrome startup check, so the same application can be tested in a browser on devices such as Chromebooks.
 
 The browser build is experimental. CI checks the complete Qt runtime package and has now passed a headless Chrome startup smoke test. Interactive testing on a real Chrome/Chromebook device is still required before browser support can be claimed.
 
@@ -32,7 +32,9 @@ The standalone desktop application does not depend on Quickshell or Omarchy. Opt
 - Derived orbital diagnostics including specific energy, angular momentum, eccentricity, and periapsis.
 - Configurable transfer-time pacing primitives, with a hard 120-second real-time ceiling.
 - A headless orbital runtime connecting fixed-step scheduling to orbital integration.
-- A core flight-command controller that converts caller-supplied thrust force and total mass into lateral acceleration using Newton's second law. It does not define thruster curves, fuel consumption, mass composition, key bindings, or repeat timing.
+- A core flight-command controller that converts caller-supplied thrust force and total mass into lateral acceleration using Newton's second law.
+- A bounded propellant tank that validates capacity, consumption, and refill operations, plus tank-backed satellite mass accounting.
+- A fuel-backed propulsion controller that consumes caller-supplied propellant mass flow over a caller-supplied frame duration and applies lateral acceleration to the orbital runtime. It does not invent thruster output or fuel-use values.
 - A component inventory that tracks individual component instances and aggregate mass, plus a validated component-state value model that keeps rarity, inherent quality, condition, and physical mass separate.
 - A satellite assembly that transfers component instances between loose inventory and installed ownership, preserving component identity and aggregate mass.
 - A satellite mass calculation that combines caller-supplied non-component dry mass, installed component mass, and propellant mass, feeding the Newton's-second-law thrust conversion. It defines no hull or fuel values.
@@ -44,13 +46,13 @@ The preview deploys a deterministic 7,000 km circular Earth-orbit test scenario 
 
 ## Not implemented yet
 
-The project is not yet a playable salvage loop. Core lateral steering commands can now reach the orbital runtime, but keyboard input is not yet wired through the application layer. Component state, loose inventory, installed-component ownership, and inventory-to-assembly transfer now exist, but the following major gameplay systems remain outstanding:
+The project is not yet a playable salvage loop. The core now has a fuel-backed lateral thrust path, but keyboard input is not yet wired through the application layer and the app has not selected authoritative thruster/fuel values. Component state, loose inventory, installed-component ownership, and inventory-to-assembly transfer now exist, but the following major gameplay systems remain outstanding:
 
-- Fuel capacity/consumption, thruster curves, and approved component-derived propulsion/performance relationships. Total mass is calculated from caller-supplied mass sources; the application has not yet connected a fuel state or component-performance model.
+- Application-level propulsion configuration, thruster curves, and approved component-derived propulsion/performance relationships. The core tank and fuel-backed thrust primitives require caller-supplied values; the application has not selected final fuel capacity, mass flow, force, or component-performance values.
 - Orbital transfer planning and continuous transfer execution.
 - Computer-generated route recommendations and manual waypoint plotting.
 - Debris targets, interception, docking, and salvage collection.
-- Fuel, thrust consumption, damage, and repairs.
+- Application-integrated fuel, thrust consumption, damage, and repairs.
 - Orbital-base maintenance, campaign progression, and saving.
 - Finished gameplay interface and interactive Chromebook/browser validation.
 
