@@ -3,6 +3,8 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 Rectangle {
+    property SimulationController controller
+
     color: Theme.surface
     border.color: Theme.border
     border.width: 1
@@ -65,14 +67,48 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 5
             Label {
-                text: "CORE MODULE"
+                text: "SIMULATION CLOCK"
                 color: Theme.textMuted
                 font.family: Theme.fontFamily
                 font.pixelSize: 10
             }
             Label {
-                text: "LINKED / IDLE"
+                text: controller.fixedStepHz.toFixed(0) + " HZ FIXED STEP"
                 color: Theme.accent
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontBody
+            }
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 5
+            Label {
+                text: "SIMULATION TIME"
+                color: Theme.textMuted
+                font.family: Theme.fontFamily
+                font.pixelSize: 10
+            }
+            Label {
+                text: controller.simulationTimeSeconds.toFixed(3) + " S"
+                color: Theme.text
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontBody
+            }
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 5
+            Label {
+                text: "COMPLETED STEPS"
+                color: Theme.textMuted
+                font.family: Theme.fontFamily
+                font.pixelSize: 10
+            }
+            Label {
+                text: controller.totalSteps.toString()
+                color: Theme.text
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontBody
             }
@@ -105,7 +141,7 @@ Rectangle {
         Label {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            text: "Telemetry values will be supplied by the simulation core. This panel contains presentation only."
+            text: "Clock telemetry is read from the C++ core. No orbital simulation is active."
             color: Theme.textMuted
             font.family: Theme.fontFamily
             font.pixelSize: 10

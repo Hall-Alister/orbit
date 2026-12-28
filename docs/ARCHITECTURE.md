@@ -12,7 +12,7 @@
 - CMake for configuration, compilation, tests, and packaging integration.
 - Standard C++ in the core wherever practical; the simulation must not depend on Qt.
 
-The application uses Qt's CMake integration for QML modules through qt_add_qml_module. QML files are packaged as part of the executable rather than loaded from an arbitrary working-directory path.
+The application uses Qt's CMake integration for QML modules through qt_add_qml_module. QML files and registered C++ QML types are packaged as part of the executable.
 
 ## Dependency direction
 
@@ -34,7 +34,7 @@ The dependency direction must not reverse:
 
 ## Initial layout
 
-- src/app/: executable entry point and later application-facing Qt adapters.
+- src/app/: executable entry point and application-facing Qt adapters.
 - src/core/: Qt-independent game/simulation primitives and systems.
 - qml/: QML module and main application window.
 - qml/components/: reusable presentation components.
@@ -51,13 +51,15 @@ The dependency direction must not reverse:
 6. Profile before adding threads, object pools, SIMD, or other complexity.
 7. Keep deterministic calculations deterministic. Randomness should later be supplied through an explicit seeded source, not hidden global state.
 
-The initial SimulationClock implements only fixed-step scheduling and bounded catch-up. Its constructor replaces invalid timing and step-limit arguments with named safe defaults. It is infrastructure, not the orbital model.
+The initial SimulationClock implements only fixed-step scheduling and bounded catch-up. Its constructor replaces invalid timing and step-limit arguments with named safe defaults. The Qt-facing SimulationController owns the clock instance and exposes read-only telemetry to QML. The application update loop will advance it when simulation activity is implemented; the current idle shell does not advance simulation time. Neither class implements orbital physics.
 
 ## Testing
 
 The core test target is a plain C++ executable registered with CTest. It does not need a GUI, display server, or Qt Test. Add focused tests alongside each new core system.
 
-The first tests cover vector arithmetic and fixed-step clock behaviour. They do not validate orbital physics, which has not yet been implemented.
+The first tests cover vector arithmetic and fixed-step clock behaviour. The GitHub Actions workflow also smoke-tests that the application can load its QML window using Qt's offscreen platform plugin.
+
+These checks validate the foundation only. They do not validate orbital physics, which has not yet been implemented.
 
 ## Build
 

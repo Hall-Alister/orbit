@@ -21,15 +21,18 @@ This branch establishes the application shell and code boundaries:
 
 - A C++ application entry point loading an embedded QML module.
 - A dark semantic-token theme baseline, ready for future palette integration.
-- A reusable orbital viewport shell and telemetry panel with placeholder data.
+- A reusable orbital viewport shell and telemetry panel.
+- A Qt-facing simulation controller that exposes read-only clock telemetry to QML.
 - A Qt-independent C++ core library.
 - Foundational 2D vector math.
-- A fixed-step simulation clock with bounded catch-up.
+- A fixed-step simulation clock with bounded catch-up and safe configuration defaults.
 - Headless core tests registered with CTest.
+- GitHub Actions CI that configures, builds, smoke-tests application startup, and runs core tests.
 
-No orbital physics or gameplay rules have been implemented in this foundation
-commit. The existing Quickshell prototype files remain in the repository as
-historical reference and are not part of the standalone executable.
+The clock is configured but is not advanced until an application update loop drives
+it. No orbital physics or gameplay rules have been implemented. The existing
+Quickshell prototype files remain in the repository as historical reference and
+are not part of the standalone executable.
 
 ## Build
 

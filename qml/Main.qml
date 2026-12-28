@@ -13,6 +13,10 @@ ApplicationWindow {
     title: "Orbit Janitor"
     color: Theme.background
 
+    SimulationController {
+        id: simulationController
+    }
+
     header: ToolBar {
         background: Rectangle {
             color: Theme.surface
@@ -69,6 +73,7 @@ ApplicationWindow {
         }
 
         TelemetryPanel {
+            controller: simulationController
             Layout.preferredWidth: 285
             Layout.minimumWidth: 245
             Layout.fillHeight: true
