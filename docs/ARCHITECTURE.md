@@ -145,10 +145,16 @@ direction:
   cross-origin isolation/header requirements that are unnecessary for this
   initial game prototype.
 
-The spike must be followed by an actual browser runtime test. Check Chrome
-keyboard focus and key handling, rendering/backend compatibility, simulation
-timing while a tab is backgrounded, startup/download size, and browser storage
-before deciding whether this should become a supported distribution target.
+CI now adds a headless Chrome startup smoke test after building the complete
+runtime package. It serves the generated files over HTTP and checks that Qt
+hides its loading spinner, reveals the application screen, and creates a
+rendering canvas. This is a startup regression check, not proof of full browser
+compatibility.
+
+The remaining device test must check Chrome keyboard focus and key handling,
+rendering/backend compatibility, simulation timing while a tab is backgrounded,
+startup/download size, and browser storage before deciding whether this should
+become a supported distribution target.
 
 References:
 - Qt 6.8 supported platforms:
