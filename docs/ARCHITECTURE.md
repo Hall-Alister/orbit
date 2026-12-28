@@ -137,3 +137,23 @@ To keep that option open:
 - Theme file discovery and Omarchy palette adapter.
 - AUR packaging and optional Quickshell integration.
 - Browser packaging and deployment.
+
+
+## Orbital runtime integration
+
+`OrbitalRuntime` is the Qt-independent coordinator between the bounded
+`SimulationClock` and `OrbitalSimulation`. It consumes the number of fixed
+steps made available by the clock and applies the current constant thrust
+acceleration once per step. Its public simulation time and step count include
+only successfully integrated steps.
+
+The runtime preserves the last valid orbital state if an integration step
+fails, enters a faulted state, and refuses further advancement until reset
+with a valid state. Non-finite thrust inputs are rejected without replacing
+the previous input. The runtime does not own player input, fuel, mass,
+collision handling, route planning, or transfer execution; those remain
+separate systems requiring their own design and validation.
+
+The headless orbital-runtime test suite checks fixed-step scheduling,
+frame-grouping consistency, thrust application, invalid-input handling,
+fault containment, and reset recovery.
