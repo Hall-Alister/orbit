@@ -8,14 +8,15 @@
 
 ## Where the project is now
 
-Orbit Janitor has a working technical foundation, not yet a playable salvage game. The Qt Quick application displays a live Earth-centred orbital preview. The C++ simulation runs independently of the interface, and the same application builds for Qt WebAssembly. Draft PRs #13–#15 now add deterministic orbital debris, bounded propellant storage with tank-backed mass accounting, and a caller-configured fuel-backed lateral propulsion path.
+Orbit Janitor has a working technical foundation, not yet a playable salvage game. The Qt Quick application displays a live Earth-centred orbital preview. The C++ simulation runs independently of the interface, and the same application builds for Qt WebAssembly. Draft PRs #13–#16 add deterministic orbital debris, bounded propellant storage with tank-backed mass accounting, caller-configured fuel-backed lateral propulsion, and explicit continuous burn-sequence execution.
 
 ## What exists
 
 - **Simulation clock and orbital dynamics:** bounded fixed-step scheduling (120 Hz default), Earth-centred 2D gravity, caller-supplied thrust acceleration, and velocity-Verlet integration.
 - **Orbital diagnostics:** specific energy, angular momentum, eccentricity, periapsis, apoapsis, and orbital period where bound.
 - **Runtime coordinator:** connects fixed-step scheduling to the orbital simulation and safely faults if integration fails.
-- **Transfer pacing:** maps physical transfer duration to configurable real time, capped at 120 seconds. It does not calculate or execute transfers.
+- **Transfer pacing:** maps physical transfer duration to configurable real time, capped at 120 seconds.
+- **Transfer execution:** executes caller-authored burn segments continuously, one fixed simulation step at a time. It recalculates mass as fuel is consumed and supports cancellation and fuel-exhaustion aborts. It does not calculate routes or waypoints.
 - **Thrust physics:** converts caller-supplied force and total mass into acceleration using Newton's second law.
 - **Flight-command controller:** stores left/right/neutral steering intent, resolves it against current orbital velocity, and can apply caller-supplied force and mass to the runtime.
 - **Keyboard input:** reusable QML FlightKeyboardHandler maps A/D and H/L to left/right intent. Key-down/up, opposing keys, auto-repeat suppression, and focus-loss clearing are handled. Steering is currently intent-only; it does not apply thrust because force, mass composition, and fuel rules are not yet defined.
@@ -32,6 +33,9 @@ The preview's 7,000 km circular orbit is a deterministic engineering test scenar
 
 ## Latest validation
 
+- PR #15 passed Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly: [push run 52310705244](https://github.com/grepm/orbit/actions/runs/52310705244) and [PR run 52310714838](https://github.com/grepm/orbit/actions/runs/52310714838).
+- PR #16 adds the first explicit transfer execution layer; its CI is pending.
+
 - [Run 52302766765](https://github.com/grepm/orbit/actions/runs/52302766765): passed Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly on commit `cb9e8a66fda8bfbe9dd621e18378378eebd66622`. It validates the extracted QML keyboard handler tests and a full elliptical revolution, in addition to the native build, CTest, WebAssembly build/package checks, DOM checks, and headless Chrome startup.
 - [Run 52299330830](https://github.com/grepm/orbit/actions/runs/52299330830): previous successful baseline validating mass-accounting and thrust-physics integration.
 - The QML keyboard handler has direct key-event tests for both layouts, opposing keys, releases, auto-repeat handling, and focus loss.
@@ -41,9 +45,9 @@ The Chrome check confirms Qt startup and rendering-host creation. It does not pr
 
 ## Next implementation
 
-1. Begin PR #13: model orbital debris and deterministic encounter/proximity queries.
-2. Finish PR #15's fuel-backed propulsion validation; then connect the core path to the application without inventing force, fuel-flow, or component-performance values.
-3. Build a prototype transfer path with continuous execution. Exact manual waypoint-to-orbit mapping and final route geometry are intentionally deferred until after the first playable prototype.
+1. Complete PR #16's transfer burn-sequence validation.
+2. Build the prototype navigation layer that supplies explicit transfer plans, while keeping final manual waypoint mapping and route geometry open.
+3. Add salvage collection, cargo, docking, and the smallest repeatable expedition loop.
 4. Add collection, cargo, docking, and the minimum repeatable salvage/recovery loop.
 5. Follow the staged milestones in [ROADMAP.md](ROADMAP.md); the current estimate is six gameplay PRs after #11.
 
@@ -55,7 +59,7 @@ The GitHub Pages workflow is manual-only and has not been deployed. Public publi
 
 ## Development roadmap
 
-The first playable browser prototype is currently estimated at approximately six additional gameplay PRs after #11 (targeting #18). The prototype will prove a small end-to-end salvage expedition; precision manual trajectory mapping, advanced route recommendations, and the full campaign are later work. See [ROADMAP.md](ROADMAP.md) for milestones and exit criteria.
+The first playable browser prototype is currently estimated at approximately eight additional gameplay PRs after #11 (targeting #20). The prototype will prove a small end-to-end salvage expedition; precision manual trajectory mapping, advanced route recommendations, and the full campaign are later work. See [ROADMAP.md](ROADMAP.md) for milestones and exit criteria.
 
 ## Pull requests
 
