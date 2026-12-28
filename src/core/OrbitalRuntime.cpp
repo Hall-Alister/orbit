@@ -24,11 +24,19 @@ std::uint32_t OrbitalRuntime::advance(double frameDeltaSeconds) noexcept
         return 0;
     }
 
-    const std::uint32_t availableSteps = clock_.advance(frameDeltaSeconds);
-    const double stepSeconds = clock_.fixedStepSeconds();
-    std::uint32_t completedSteps = 0;
+    return advanceFixedSteps(clock_.advance(frameDeltaSeconds));
+}
 
-    for (std::uint32_t step = 0; step < availableSteps; ++step) {
+std::uint32_t OrbitalRuntime::advanceFixedSteps(std::uint32_t steps) noexcept
+{
+    if (status_ == Status::Faulted) {
+        return 0;
+    }
+
+    std::uint32_t completedSteps = 0;
+    const double stepSeconds = clock_.fixedStepSeconds();
+
+    for (std::uint32_t step = 0; step < steps; ++step) {
         if (!simulation_.advance(state_, thrustAcceleration_, stepSeconds)) {
             // Preserve the last valid physical state and stop rather than
             // allowing invalid coordinates to propagate through later frames.
