@@ -1021,7 +1021,8 @@ These questions are intentionally left open. They should be answered collaborati
 - How is local lateral steering represented in an orbital frame?
 - What are the exact rules for thrust, inertia, and fuel use?
 - How are transfer trajectories calculated and executed?
-- How does the player see current orbital parameters?\n- What player-facing control should expose transfer pacing preferences?
+- How does the player see current orbital parameters?
+- What player-facing control should expose transfer pacing preferences?
 - How does the game handle a physically invalid route?
 - Can the player abort a transfer?
 - What happens if the player has too little fuel to complete a transfer?
