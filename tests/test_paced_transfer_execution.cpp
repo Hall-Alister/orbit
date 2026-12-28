@@ -128,7 +128,7 @@ int main()
     testPacingAdvancesExactFixedSteps();
     testFractionalStepCreditIsRetained();
     testInvalidDeltaDoesNotAdvanceTransfer();
-    testCancellationStopsPacedTransfer();
+    testCancellationStopsPacedTransfer();\n    testInvalidReplacementPreservesRunningTransfer();\n    testFuelFailurePropagatesAsTransferAbort();
 
     std::cout << "All Orbit Janitor paced-transfer tests passed.\n";
     return EXIT_SUCCESS;
