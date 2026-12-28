@@ -1,6 +1,7 @@
 add_library(orbit_core STATIC
     SimulationClock.cpp
     OrbitalSimulation.cpp
+    OrbitalElements.cpp
 )
 
 target_include_directories(orbit_core PUBLIC ${PROJECT_SOURCE_DIR}/src)
