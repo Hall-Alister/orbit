@@ -30,7 +30,8 @@ PR numbers after #11 are provisional sequencing targets. A milestone may be spli
 |---|---|---|---|
 | #13 | Orbital world and debris | Model debris as independent orbital objects; deterministic world state; encounter/proximity queries; testable scenario setup. | Debris state advances consistently with the satellite and can be detected without relying on visual overlap. |
 | #14 | Propellant storage and mass | Add bounded tank capacity, explicit consume/refill operations, and tank-backed satellite mass accounting without inventing fuel rates or tank component rules. | Valid/invalid tank states and mass accounting are covered by tests. |
-| #15 | Fuel-backed propulsion | Connect caller-supplied thrust force, propellant mass flow, total mass, and frame duration to lateral steering and the orbital runtime. | Valid thrust changes the orbit and consumes the expected fuel; invalid/empty-fuel cases leave fuel and runtime thrust unchanged. |\n| #16 | Prototype navigation and transfer | Provide a minimal player-facing way to select and execute a valid transfer between prototype orbital states; use the fixed-step runtime and transfer pacing. | A transfer changes the orbit continuously, can be previewed/committed, and does not teleport the satellite. |
+| #15 | Fuel-backed propulsion | Connect caller-supplied thrust force, propellant mass flow, total mass, and frame duration to lateral steering and the orbital runtime. | Valid thrust changes the orbit and consumes the expected fuel; invalid/empty-fuel cases leave fuel and runtime thrust unchanged. |
+| #16 | Prototype navigation and transfer | Provide a minimal player-facing way to select and execute a valid transfer between prototype orbital states; use the fixed-step runtime and transfer pacing. | A transfer changes the orbit continuously, can be previewed/committed, and does not teleport the satellite. |
 | #17 | Salvage and cargo | Implement one debris collection path, cargo ownership, and a useful recovery result. | Player can encounter, collect, retain, and recover salvage with tests for invalid and capacity/ownership cases based on approved rules. |
 | #18 | Base and expedition loop | Implement the minimum docking, station interaction, refuel/repair or replacement flow needed to turn salvage into another expedition. | Player can return, dock, resolve cargo, prepare, and launch again. |
 | #19 | First playable browser prototype | Integrate the vertical slice, add session progress, improve onboarding and feedback, and validate the complete browser loop. | A new player can start, complete a salvage expedition, return to base, and begin another without developer intervention. |
@@ -59,7 +60,7 @@ This separates the minimum transfer capability needed to prove the game loop fro
 
 ## Later milestones beyond the first prototype
 
-These are intentionally outside the #13–#18 estimate and may require another 3–5 or more PRs depending on scope:
+These are intentionally outside the #13–#19 estimate and may require another 3–5 or more PRs depending on scope:
 
 - Final manual trajectory plotting and high-precision waypoint-to-orbit mapping.
 - Computer-generated route recommendations and CPU-dependent prediction quality.
