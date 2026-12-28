@@ -12,6 +12,7 @@ add_library(orbit_core STATIC
     SatelliteMass.cpp
     PropellantTank.cpp
     PropulsionController.cpp
+    TransferBurnSequence.cpp
     ThrustPhysics.cpp
     FlightCommandController.cpp
 )
