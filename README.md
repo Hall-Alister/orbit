@@ -24,13 +24,15 @@ simulation rules. A browser release is exploratory, not currently a target.
 - A Qt-facing simulation controller with event-loop scheduling, explicit
   stopped/running/paused states, and read-only telemetry for QML.
 - A Qt-independent C++ core with vector math, a bounded fixed-step clock, and the first Earth-centred orbital dynamics implementation.
-- Headless core tests and Qt application-layer tests registered with CTest.
+- Headless core and orbital-dynamics tests plus Qt application-layer tests registered with CTest.
 - GitHub Actions CI that configures, builds, smoke-tests application startup,
   and runs both test suites.
 
 The runtime starts only when explicitly requested; the idle application does
-not advance simulation time. No orbital physics or gameplay rules have been
-implemented. The historical Quickshell prototype is not part of this app.
+not advance simulation time. The initial orbital core models Earth-centred
+Newtonian gravity and accepts thrust acceleration; transfer planning and other
+gameplay rules remain unimplemented. The historical Quickshell prototype is
+not part of this app.
 
 ## Build
 
