@@ -1,0 +1,107 @@
+#include "OrbitalRuntime.h"
+
+#include <cmath>
+
+namespace orbit::core {
+
+OrbitalRuntime::OrbitalRuntime(
+    OrbitalState initialState,
+    SimulationClock clock,
+    OrbitalSimulation simulation
+) noexcept
+    : clock_(clock)
+    , simulation_(simulation)
+    , state_(initialState)
+{
+    if (!simulation_.isValid() || !isUsableState(state_)) {
+        status_ = Status::Faulted;
+    }
+}
+
+std::uint32_t OrbitalRuntime::advance(double frameDeltaSeconds) noexcept
+{
+    if (status_ == Status::Faulted) {
+        return 0;
+    }
+
+    const std::uint32_t availableSteps = clock_.advance(frameDeltaSeconds);
+    const double stepSeconds = clock_.fixedStepSeconds();
+    std::uint32_t completedSteps = 0;
+
+    for (std::uint32_t step = 0; step < availableSteps; ++step) {
+        if (!simulation_.advance(state_, thrustAcceleration_, stepSeconds)) {
+            // Preserve the last valid physical state and stop rather than
+            // allowing invalid coordinates to propagate through later frames.
+            status_ = Status::Faulted;
+            break;
+        }
+
+        simulatedSeconds_ += stepSeconds;
+        ++totalSteps_;
+        ++completedSteps;
+    }
+
+    return completedSteps;
+}
+
+bool OrbitalRuntime::setThrustAcceleration(
+    Vector2 accelerationKmPerSecondSquared
+) noexcept
+{
+    if (!accelerationKmPerSecondSquared.isFinite()
+        || status_ == Status::Faulted) {
+        return false;
+    }
+
+    thrustAcceleration_ = accelerationKmPerSecondSquared;
+    return true;
+}
+
+bool OrbitalRuntime::reset(const OrbitalState &initialState) noexcept
+{
+    if (!simulation_.isValid() || !isUsableState(initialState)) {
+        return false;
+    }
+
+    state_ = initialState;
+    thrustAcceleration_ = {};
+    clock_.reset();
+    status_ = Status::Ready;
+    simulatedSeconds_ = 0.0;
+    totalSteps_ = 0;
+    return true;
+}
+
+const OrbitalState &OrbitalRuntime::state() const noexcept { return state_; }
+
+Vector2 OrbitalRuntime::thrustAcceleration() const noexcept
+{
+    return thrustAcceleration_;
+}
+
+OrbitalRuntime::Status OrbitalRuntime::status() const noexcept { return status_; }
+
+bool OrbitalRuntime::isFaulted() const noexcept
+{
+    return status_ == Status::Faulted;
+}
+
+double OrbitalRuntime::fixedStepSeconds() const noexcept
+{
+    return clock_.fixedStepSeconds();
+}
+
+double OrbitalRuntime::simulatedSeconds() const noexcept
+{
+    return simulatedSeconds_;
+}
+
+std::uint64_t OrbitalRuntime::totalSteps() const noexcept { return totalSteps_; }
+
+bool OrbitalRuntime::isUsableState(const OrbitalState &state) noexcept
+{
+    return state.isFinite()
+        && std::hypot(state.positionKm.x, state.positionKm.y) > 0.0;
+}
+
+} // namespace orbit::core
