@@ -1,10 +1,11 @@
 # Development status and handoff
 
-**Last updated:** 28 December 2026  
+**Last updated:** 29 December 2026  
 **Repository:** https://github.com/grepm/orbit  
 **Dashboard:** [STATUS.md](../STATUS.md)  
 **Canonical design:** [DESIGN.md](../DESIGN.md)  
-**Architecture:** [ARCHITECTURE.md](ARCHITECTURE.md)
+**Architecture:** [ARCHITECTURE.md](ARCHITECTURE.md)  
+**Roadmap:** [ROADMAP.md](../ROADMAP.md)
 
 ## Product and architecture boundaries
 
@@ -36,22 +37,25 @@
 
 ## Latest successful validation
 
-[Run 52300128025](https://github.com/grepm/orbit/actions/runs/52300128025) passed both jobs on commit `21b6a8a728444f0fcfc1b0b48c9e13403840956b`:
+[Run 52302766765](https://github.com/grepm/orbit/actions/runs/52302766765) passed both jobs on commit `cb9e8a66fda8bfbe9dd621e18378378eebd66622`:
 - Linux / Qt 6.8: configure, build, application startup smoke test, and CTest.
 - Browser / Qt 6.8 WebAssembly: Emscripten/Qt setup, configure, build, complete runtime verification, DOM verifier tests, Chrome startup smoke test, and artifact upload.
 
-This run validates the keyboard-intent application adapter and the browser build. It does not test actual key events in QML. A dedicated Qt Quick Test target has now been added for A/D, H/L, opposing keys, key release, and focus-loss clearing; the next CI run must validate it.
+This run validates the QML keyboard handler with real key events for A/D, H/L, opposing keys, key release, and focus-loss clearing. It also validates the complete elliptical-orbit integration test at the 120 Hz fixed step, including orbital extrema and conservation diagnostics.
 
 The Chrome smoke test checks that Qt hides its loading spinner, reveals the application screen, and creates its rendering shadow host. It does not validate interactive browser input, sustained rendering, storage, or background-tab timing.
 
 ## Next implementation boundaries
 
-1. Validate the QML keyboard component using the new Qt Quick Test suite. Then investigate real Chrome/Chromebook keyboard focus as a separate browser test.
-2. Define propulsion force, fuel consumption, and component-performance relationships before applying physical thrust. Do not invent thrust curves or fuel rates.
-3. Build a continuous orbital transfer planner. Manual plotting is confirmed, but the mapping from cursor/waypoints to orbital states, route curve, solver, and feasibility handling remain unresolved.
-4. Execute validated transfer trajectories through the fixed-step runtime and connect transfer pacing.
-5. Add debris/interception/capture/salvage systems according to DESIGN.md.
-6. Add component wear/repair, fuel/mass, base upkeep, docking, persistence, and campaign rules as separate testable layers.
+1. Start PR #13 with orbital debris state, deterministic scenarios, and encounter/proximity queries.
+2. Connect physical propulsion and fuel accounting using explicit, tested rules; do not invent thrust curves or fuel rates.
+3. Build a minimum continuous transfer path for the prototype. Exact cursor/waypoint-to-orbital-state mapping and final route geometry are deliberately deferred until after the first playable prototype.
+4. Add debris capture, cargo, docking, and the smallest repeatable salvage loop.
+5. Follow the staged milestones and exit criteria in [ROADMAP.md](../ROADMAP.md). Current estimate: approximately six gameplay PRs after #11.
+
+## First playable estimate
+
+The current plan targets approximately six additional gameplay PRs after #11, provisionally #13–#18. The first playable browser prototype is a narrow end-to-end salvage expedition, not the full campaign. Precision manual trajectory mapping, generated route recommendations, and advanced CPU prediction are later milestones. See [ROADMAP.md](../ROADMAP.md).
 
 ## Browser publishing
 
