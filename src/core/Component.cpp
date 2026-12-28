@@ -22,7 +22,7 @@ bool ComponentState::isValid() const noexcept
     return !definitionId.empty()
         && !rarityId.empty()
         && std::isfinite(quality)
-        && quality > 0.0
+        && quality >= 0.0
         && std::isfinite(condition)
         && condition >= 0.0
         && condition <= 1.0
