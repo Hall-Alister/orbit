@@ -1,6 +1,6 @@
 # Development status and handoff
 
-**Last updated:** 28 December 2026  
+**Last updated:** 28 December 2026 (evening update)  
 **Repository:** https://github.com/grepm/orbit  
 **Canonical design:** `DESIGN.md`  
 **Architecture and build rules:** `docs/ARCHITECTURE.md`
@@ -46,7 +46,7 @@ Do not retarget or merge the stack casually. Review CI and diffs in dependency o
 - Live orbital preview (PR #6): deploys a deterministic 7,000 km circular-orbit test scenario, renders Earth and the satellite in QML, and exposes orbital radius, speed, simulation time, and step count. Pause/resume/stow are wired to the runtime.
 - PR #6 validation: GitHub Actions run [52256154844](https://github.com/grepm/orbit/actions/runs/52256154844) completed successfully for head `e1eb1ca3c50830652ce5c9798269c8bea7535f5a`, including the native Qt 6.8 build, QML startup smoke test, and CTest suite.
 - Browser build experiment (PR #7): adds a separate Qt 6.8 `wasm_singlethread` CI job using Emscripten 3.1.56. It is intended to test whether the existing Qt Quick application can be built for Chrome without a second UI. Browser runtime behaviour and deployment are not yet validated.
-- Lateral steering command model (PR #8): maps left/neutral/right to a caller-configured acceleration perpendicular to the satellite's current velocity. The core does not set thrust strength, fuel use, mass conversion, or key-repeat behaviour. Deterministic unit tests cover direction, perpendicularity, magnitude, orientation changes, and invalid input.
+- Lateral steering command model (PR #8): maps left/neutral/right to a caller-configured acceleration perpendicular to the satellite's current velocity. The core does not set thrust strength, fuel use, mass conversion, or key-repeat behaviour. Deterministic unit tests cover direction, perpendicularity, magnitude, orientation changes, and invalid input. The first CI run exposed an incorrect expected sign in the rotated-velocity test; the expectation has been corrected to match the documented counter-clockwise convention.
 
 The current project now has a live orbital preview, but it is not yet the first playable salvage loop. It does not yet have player steering, transfer planning/execution, debris, collection, fuel, mass/component systems, collision handling, campaign persistence, or finished gameplay UI.
 
@@ -54,11 +54,11 @@ The current project now has a live orbital preview, but it is not yet the first 
 
 PR #6 is validated. GitHub Actions run [52256154844](https://github.com/grepm/orbit/actions/runs/52256154844) passed the native Qt 6.8 build, QML startup smoke test, and CTest suite for its head SHA.
 
-PR #7 adds a browser build job while preserving the desktop job. Its CI result is still pending at the time of this handoff. Verify the Qt 6.8.3 `wasm_singlethread` kit, matching Emscripten 3.1.56 toolchain, CMake configuration, application build, generated files, and uploaded artifact. A successful compile must be followed by a real Chrome runtime test.
+PR #7 adds a browser build job while preserving the desktop job. The Qt 6.8.3 `wasm_singlethread` kit and matching Emscripten 3.1.56 toolchain install successfully, but the first configure attempt failed because the installed `qt-cmake` launcher did not have execute permission. The workflow now explicitly restores that permission before configuration. Re-run CI and verify the CMake configuration, application build, generated files, and uploaded artifact. A successful compile must be followed by a real Chrome runtime test.
 
 PR #8 adds the first lateral steering command model:
 
-1. Run the new `orbit_lateral_steering_tests` target and the complete existing suite.
+1. Run the corrected `orbit_lateral_steering_tests` target and the complete existing suite.
 2. Confirm the native application and browser WebAssembly build both compile with the new core source.
 3. Keep PR #8 draft and stacked on PR #7. Do not merge without explicit approval.
 4. Do not wire steering to the application until the acceleration magnitude and control-repeat behaviour have an agreed source/configuration. The current model deliberately accepts magnitude from its caller.
