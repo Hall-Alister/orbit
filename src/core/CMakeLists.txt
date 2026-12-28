@@ -13,6 +13,7 @@ add_library(orbit_core STATIC
     PropellantTank.cpp
     PropulsionController.cpp
     TransferBurnSequence.cpp
+    PacedTransferExecution.cpp
     ThrustPhysics.cpp
     FlightCommandController.cpp
 )
