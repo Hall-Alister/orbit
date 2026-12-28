@@ -13,7 +13,7 @@ using namespace orbit::core;
 void require(bool condition, std::string_view message)
 {
     if (!condition) {
-        std::cerr << "FAILED: " << message << '\\n';
+        std::cerr << "FAILED: " << message << '\n';
         std::exit(EXIT_FAILURE);
     }
 }
@@ -99,6 +99,29 @@ void testInvalidInputsAreRejectedAtomically()
             "invalid commands do not alter runtime acceleration");
 }
 
+void testInvalidDirectionAndFaultedRuntimeAreRejected()
+{
+    OrbitalRuntime runtime(movingState());
+    PropellantTank tank(10.0, 5.0);
+    const auto invalidDirection = static_cast<LateralSteeringDirection>(99);
+
+    require(!PropulsionController::applyLateralThrust(
+                runtime, tank, invalidDirection,
+                100.0, 0.02, 100.0, 1.0),
+            "unknown steering direction is rejected");
+    require(tank.propellantMassKg() == 5.0,
+            "unknown direction does not consume propellant");
+
+    OrbitalRuntime faulted({{0.0, 0.0}, {0.0, 0.0}});
+    require(faulted.isFaulted(), "invalid initial state faults the runtime");
+    require(!PropulsionController::applyLateralThrust(
+                faulted, tank, LateralSteeringDirection::Left,
+                100.0, 0.02, 100.0, 1.0),
+            "faulted runtime rejects propulsion");
+    require(tank.propellantMassKg() == 5.0,
+            "faulted runtime does not consume propellant");
+}
+
 void testThrustChangesTheOrbitalState()
 {
     OrbitalRuntime runtime(movingState());
@@ -121,8 +144,9 @@ int main()
     testNeutralInputClearsThrustWithoutConsumingFuel();
     testInsufficientFuelIsAtomic();
     testInvalidInputsAreRejectedAtomically();
+    testInvalidDirectionAndFaultedRuntimeAreRejected();
     testThrustChangesTheOrbitalState();
 
-    std::cout << "All Orbit Janitor propulsion controller tests passed.\\n";
+    std::cout << "All Orbit Janitor propulsion controller tests passed.\n";
     return EXIT_SUCCESS;
 }
