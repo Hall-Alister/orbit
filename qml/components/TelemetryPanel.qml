@@ -10,10 +10,15 @@ Rectangle {
     border.width: 1
     radius: Theme.cornerRadius
 
-    ColumnLayout {
+    ScrollView {
         anchors.fill: parent
         anchors.margins: 16
-        spacing: 12
+        clip: true
+        contentWidth: availableWidth
+
+        ColumnLayout {
+            width: parent.width
+            spacing: 12
 
         Label {
             text: "FLIGHT TELEMETRY"
@@ -205,8 +210,6 @@ Rectangle {
             onClicked: controller.stopSimulation()
         }
 
-        Item { Layout.fillHeight: true }
-
         Label {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
@@ -215,5 +218,7 @@ Rectangle {
             font.family: Theme.fontFamily
             font.pixelSize: 10
         }
+        }
+
     }
 }
