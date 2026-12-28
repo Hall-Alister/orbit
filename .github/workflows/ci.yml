@@ -137,9 +137,21 @@ jobs:
             --enable-unsafe-swiftshader \
             --virtual-time-budget=45000 \
             --dump-dom http://127.0.0.1:8000/orbit-janitor.html \
-            > /tmp/orbit-browser-smoke.html
+            > /tmp/orbit-browser-smoke.html \
+            2> /tmp/orbit-browser-smoke.log
 
           python3 scripts/check_wasm_browser_smoke.py /tmp/orbit-browser-smoke.html
+
+      - name: Upload browser smoke diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-smoke-diagnostics
+          path: |
+            /tmp/orbit-browser-smoke.html
+            /tmp/orbit-browser-smoke.log
+            /tmp/orbit-http.log
+          if-no-files-found: ignore
 
       - name: Upload browser build
         uses: actions/upload-artifact@v4
