@@ -9,6 +9,9 @@ namespace orbit::core {
 // Applies lateral thrust for one caller-defined frame interval. Thruster
 // force, propellant mass flow, satellite mass, and frame duration are inputs;
 // this class does not invent component performance or fuel-balance values.
+// The caller must advance the runtime by the same duration before issuing
+// the next frame command. Runtime acceleration persists until the next call;
+// a neutral command clears it.
 //
 // A successful non-neutral command consumes propellant and updates runtime
 // acceleration. Invalid inputs are rejected without mutation. If the tank
