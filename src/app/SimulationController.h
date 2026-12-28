@@ -12,7 +12,7 @@ namespace orbit::app {
 
 // Qt-facing adapter for the headless orbital runtime. It owns event-loop
 // scheduling and publishes read-only orbital telemetry to QML.
-class SimulationController final : public QObject {
+class SimulationController : public QObject {
     Q_OBJECT
     QML_ELEMENT
     Q_PROPERTY(double fixedStepHz READ fixedStepHz CONSTANT)
