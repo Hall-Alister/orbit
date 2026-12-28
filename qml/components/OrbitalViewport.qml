@@ -4,11 +4,20 @@ import QtQuick.Controls
 Rectangle {
     id: root
 
+    property SimulationController controller
+
     color: Theme.background
     border.color: Theme.border
     border.width: 1
     radius: Theme.cornerRadius
     clip: true
+
+    readonly property real orbitalDisplayRadius: Math.max(40, Math.min(width, height) * 0.39)
+    readonly property real earthDisplayRadius: orbitalDisplayRadius * 0.43
+    readonly property real satelliteDisplayX: width / 2
+        + (controller ? controller.satelliteXKm / 7000.0 * orbitalDisplayRadius : 0)
+    readonly property real satelliteDisplayY: height / 2
+        - (controller ? controller.satelliteYKm / 7000.0 * orbitalDisplayRadius : 0)
 
     Item {
         anchors.fill: parent
@@ -38,35 +47,23 @@ Rectangle {
     }
 
     Item {
-        anchors.centerIn: parent
-        width: Math.min(root.width * 0.76, root.height * 0.76)
-        height: width
+        anchors.fill: parent
 
         Rectangle {
-            anchors.centerIn: parent
-            width: parent.width * 0.88
+            x: parent.width / 2 - root.orbitalDisplayRadius
+            y: parent.height / 2 - root.orbitalDisplayRadius
+            width: root.orbitalDisplayRadius * 2
             height: width
             radius: width / 2
             color: "transparent"
             border.color: Theme.accent
             border.width: 1
-            opacity: 0.55
+            opacity: 0.65
         }
 
         Rectangle {
             anchors.centerIn: parent
-            width: parent.width * 0.58
-            height: width
-            radius: width / 2
-            color: "transparent"
-            border.color: Theme.textMuted
-            border.width: 1
-            opacity: 0.4
-        }
-
-        Rectangle {
-            anchors.centerIn: parent
-            width: parent.width * 0.25
+            width: root.earthDisplayRadius * 2
             height: width
             radius: width / 2
             color: Theme.accentSoft
@@ -78,9 +75,43 @@ Rectangle {
                 text: "EARTH"
                 color: Theme.text
                 font.family: Theme.fontFamily
-                font.pixelSize: 10
+                font.pixelSize: 12
                 font.bold: true
             }
+        }
+
+        Rectangle {
+            x: root.satelliteDisplayX - width / 2
+            y: root.satelliteDisplayY - height / 2
+            width: 12
+            height: 12
+            radius: 2
+            color: Theme.success
+            border.color: Theme.background
+            border.width: 1
+            visible: root.controller ? root.controller.isDeployed : false
+            rotation: root.controller
+                ? Math.atan2(-root.controller.satelliteXKm,
+                             root.controller.satelliteYKm) * 180 / Math.PI
+                : 0
+
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.top
+                width: 2
+                height: 8
+                color: Theme.success
+            }
+        }
+
+        Rectangle {
+            x: root.satelliteDisplayX + 10
+            y: root.satelliteDisplayY - 18
+            width: 7
+            height: 7
+            radius: width / 2
+            color: Theme.accent
+            visible: root.controller ? root.controller.isDeployed : false
         }
     }
 
@@ -99,7 +130,8 @@ Rectangle {
         }
 
         Label {
-            text: "EARTH REFERENCE FRAME  /  SIMULATION IDLE"
+            text: "EARTH REFERENCE FRAME  /  "
+                + (root.controller ? root.controller.state : "OFFLINE")
             color: Theme.textMuted
             font.family: Theme.fontFamily
             font.pixelSize: 10
@@ -110,7 +142,9 @@ Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 20
-        text: "NO SATELLITE DEPLOYED"
+        text: root.controller && root.controller.isDeployed
+            ? "LIVE ORBIT  /  7,000 KM INITIAL RADIUS"
+            : "SATELLITE STOWED  /  AWAITING DEPLOYMENT"
         color: Theme.textMuted
         font.family: Theme.fontFamily
         font.pixelSize: Theme.fontSmall
