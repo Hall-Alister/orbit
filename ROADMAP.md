@@ -61,7 +61,7 @@ This separates the minimum transfer capability needed to prove the game loop fro
 
 ## Later milestones beyond the first prototype
 
-These are intentionally outside the #13–#19 estimate and may require another 3–5 or more PRs depending on scope:
+These are intentionally outside the #13–#20 estimate and may require another 3–5 or more PRs depending on scope:
 
 - Final manual trajectory plotting and high-precision waypoint-to-orbit mapping.
 - Computer-generated route recommendations and CPU-dependent prediction quality.
