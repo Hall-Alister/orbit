@@ -91,7 +91,7 @@ ApplicationWindow {
             anchors.fill: parent
             anchors.leftMargin: 14
             verticalAlignment: Text.AlignVCenter
-            text: "ORBITAL RUNTIME LINKED     /     FIXED STEP 120 HZ     /     BUILD 0.3.0"
+            text: "ORBITAL RUNTIME LINKED     /     FIXED STEP 120 HZ     /     BUILD 0.2.0"
             color: Theme.textMuted
             font.family: Theme.fontFamily
             font.pixelSize: 10
