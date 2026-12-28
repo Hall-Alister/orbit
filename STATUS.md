@@ -8,7 +8,7 @@
 
 ## Where the project is now
 
-Orbit Janitor has a working technical foundation, not yet a playable salvage game. The Qt Quick application displays a live Earth-centred orbital preview. The C++ simulation runs independently of the interface, and the same application builds for Qt WebAssembly.
+Orbit Janitor has a working technical foundation, not yet a playable salvage game. The Qt Quick application displays a live Earth-centred orbital preview. The C++ simulation runs independently of the interface, and the same application builds for Qt WebAssembly. Draft PRs #13–#15 now add deterministic orbital debris, bounded propellant storage with tank-backed mass accounting, and a caller-configured fuel-backed lateral propulsion path.
 
 ## What exists
 
@@ -22,6 +22,8 @@ Orbit Janitor has a working technical foundation, not yet a playable salvage gam
 - **Component state and inventory:** stores confirmed component families and individual instances, preserving separate rarity, quality, condition, and physical mass fields. Aggregate mass is tracked without inventing slots, recipes, capacity, or compatibility.
 - **Satellite assembly:** owns installed component instances, supports install/uninstall transfers to/from loose inventory, counts families, and derives installed mass. Failed transfers preserve both owners.
 - **Satellite mass accounting:** sums caller-supplied non-component dry mass, installed component mass, and propellant mass without defining hull or fuel values.
+- **Propellant storage:** validates caller-defined tank capacity and stored mass; bounded consumption/refill operations reject invalid changes atomically.
+- **Fuel-backed propulsion:** applies left/right lateral thrust to the orbital runtime and consumes caller-supplied propellant mass flow for a caller-supplied frame duration. Invalid and unaffordable commands are rejected without changing fuel or thrust.
 - **Qt application adapter:** deploy, pause, resume, stow, live telemetry, and keyboard steering-intent exposure.
 - **Qt Quick interface:** orbital viewport, telemetry panel, and visible steering status.
 - **Automated validation:** native Qt build, app startup smoke test, CTest, QML keyboard tests, WebAssembly build/package checks, and headless Chrome startup smoke test. The QML keyboard tests and full-ellipse orbital validation both pass in CI.
@@ -62,9 +64,9 @@ PR [#11](https://github.com/grepm/orbit/pull/11) is the single cumulative core/b
 ## Important limits
 
 - The project is not yet the first playable salvage loop.
-- No debris field, collision/docking/capture, fuel system, cargo, base upkeep, campaign save, or narrative progression exists in the current preview.
+- Core debris-world and fuel primitives now exist in draft PRs #13–#15. Collision/docking/capture, cargo, base upkeep, campaign save, and narrative progression are not yet implemented in the playable application.
 - Installed components contribute mass, but do not yet derive thrust, power, CPU, scoop, or other performance.
-- Steering currently records player intent only. No thrust is applied until propulsion rules are defined.
+- The core can now apply caller-configured fuel-backed lateral thrust. The Qt application still exposes steering intent rather than selecting final force, mass-flow, and mass values.
 - Do not invent unresolved gameplay rules to accelerate implementation; DESIGN.md remains authoritative.
 
 ## References
