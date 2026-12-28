@@ -119,6 +119,44 @@ void testInsufficientFuelAbortsAndClearsThrust()
             "unfunded sequence leaves no active thrust");
 }
 
+void testExactStepModeDiscardsPartialRenderFrameTime()
+{
+    OrbitalRuntime runtime(movingState());
+    const double halfStep = runtime.fixedStepSeconds() * 0.5;
+    require(runtime.advance(halfStep) == 0,
+            "partial render frame does not yet execute a simulation step");
+
+    PropellantTank tank(10.0, 5.0);
+    TransferBurnSequence sequence;
+    require(sequence.start({burn(1)}), "one-step sequence starts");
+    require(sequence.advanceOneStep(runtime, tank),
+            "exact-step sequence advances once");
+    require(runtime.totalSteps() == 1,
+            "exact-step mode executes exactly one simulation step");
+
+    require(runtime.advance(halfStep) == 0,
+            "fractional render-frame time is not carried across exact-step mode");
+}
+
+void testIntegratorFailureRefundsPropellant()
+{
+    OrbitalRuntime runtime(
+        {{1.79e308, 0.0}, {1.0e308, 0.0}});
+    require(!runtime.isFaulted(), "extreme but finite initial state is accepted");
+
+    PropellantTank tank(10.0, 5.0);
+    TransferBurnSequence sequence;
+    require(sequence.start({burn(1)}), "sequence starts");
+    require(!sequence.advanceOneStep(runtime, tank),
+            "numerically invalid integration step is rejected");
+    require(sequence.status() == TransferBurnSequence::Status::Aborted,
+            "failed integration aborts sequence");
+    require(tank.propellantMassKg() == 5.0,
+            "fuel is refunded when no simulation step is committed");
+    require(runtime.totalSteps() == 0,
+            "failed integration does not increment completed steps");
+}
+
 void testCancellationClearsThrust()
 {
     OrbitalRuntime runtime(movingState());
@@ -144,6 +182,8 @@ int main()
     testFuelMassIsRecalculatedAfterEveryStep();
     testInvalidPlanDoesNotReplaceRunningSequence();
     testInsufficientFuelAbortsAndClearsThrust();
+    testExactStepModeDiscardsPartialRenderFrameTime();
+    testIntegratorFailureRefundsPropellant();
     testCancellationClearsThrust();
 
     std::cout << "All Orbit Janitor transfer burn sequence tests passed.\n";
