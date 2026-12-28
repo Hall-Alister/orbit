@@ -51,7 +51,7 @@ The Chrome smoke test checks that Qt hides its loading spinner, reveals the appl
 ## Next implementation boundaries
 
 1. Start PR #13 with orbital debris state, deterministic scenarios, and encounter/proximity queries.
-2. Connect physical propulsion and fuel accounting using explicit, tested rules; do not invent thrust curves or fuel rates.
+2. Complete PR #15's fuel-backed propulsion validation. Connect the core path to the application only when explicit caller-supplied force, fuel-flow, and mass values can be provided.
 3. Build a minimum continuous transfer path for the prototype. Exact cursor/waypoint-to-orbital-state mapping and final route geometry are deliberately deferred until after the first playable prototype.
 4. Add debris capture, cargo, docking, and the smallest repeatable salvage loop.
 5. Follow the staged milestones and exit criteria in [ROADMAP.md](../ROADMAP.md). Current estimate: approximately six gameplay PRs after #11.
