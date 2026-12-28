@@ -30,6 +30,9 @@
 - Component inventory with individual instances and aggregate mass, without arbitrary capacity or slot rules.
 - Satellite assembly with ownership, install/uninstall and inventory transfers, family counts, and installed mass. Rejected transfers preserve both owners.
 - Satellite mass aggregation from caller-supplied non-component dry mass, installed component mass, and propellant mass.
+- PropellantTank with validated capacity/mass state and bounded, atomic consume/refill operations.
+- Tank-backed satellite mass overload that reads validated current propellant mass.
+- PropulsionController that applies caller-configured lateral thrust and consumes caller-configured propellant mass flow over a caller-configured frame duration; invalid and unaffordable commands are atomic.
 - Qt application adapter with stowed/running/paused states, live telemetry, deploy/pause/resume/stow, and steering-intent exposure.
 - QML orbital viewport, telemetry panel, and steering feedback.
 - Native Linux Qt build, CTest, and app startup smoke test.
