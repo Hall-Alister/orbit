@@ -58,7 +58,7 @@ The GitHub Pages workflow is manual-only and has not been deployed. Public publi
 
 ## Development roadmap
 
-The first playable browser prototype is currently estimated at approximately nine additional gameplay PRs after #11 (targeting #20). The prototype will prove a small end-to-end salvage expedition; precision manual trajectory mapping, advanced route recommendations, and the full campaign are later work. See [ROADMAP.md](ROADMAP.md) for milestones and exit criteria.
+The first playable browser prototype is currently estimated at approximately nine additional gameplay PRs after #11 (targeting #21). The prototype will prove a small end-to-end salvage expedition; precision manual trajectory mapping, advanced route recommendations, and the full campaign are later work. See [ROADMAP.md](ROADMAP.md) for milestones and exit criteria.
 
 ## Pull requests
 
