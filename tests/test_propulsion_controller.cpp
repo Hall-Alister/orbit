@@ -127,12 +127,13 @@ void testThrustChangesTheOrbitalState()
 {
     OrbitalRuntime runtime(movingState());
     PropellantTank tank(10.0, 5.0);
+    const double frameDuration = runtime.fixedStepSeconds() * 4.0;
     require(PropulsionController::applyLateralThrust(
                 runtime, tank, LateralSteeringDirection::Left,
-                100.0, 0.02, 100.0, 0.1),
+                100.0, 0.02, 100.0, frameDuration),
             "thrust command is applied");
-    require(runtime.advance(runtime.fixedStepSeconds()) == 1,
-            "one simulation step executes");
+    require(runtime.advance(frameDuration) == 4,
+            "runtime advances for the same duration used for fuel accounting");
     require(runtime.state().velocityKmPerSecond.x < 0.0,
             "fuel-backed thrust changes simulated velocity");
 }
