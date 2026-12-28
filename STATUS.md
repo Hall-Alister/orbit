@@ -22,7 +22,8 @@ The same application builds for Qt WebAssembly. Headless Chrome has successfully
 - **Orbital diagnostics:** specific energy, angular momentum, eccentricity, periapsis, apoapsis, and orbital period where the orbit is bound.
 - **Runtime coordinator:** connects the fixed-step clock to the orbital simulation and safely faults if integration fails.
 - **Transfer pacing primitive:** maps a physical duration to a configurable real-time duration capped at 120 seconds. It does not yet calculate or execute transfers.
-- **Flight-command controller:** stores left/right/neutral steering intent, resolves it against current orbital velocity, and applies the result to the runtime. The caller still supplies acceleration magnitude; keyboard mapping, fuel use, mass conversion, and repeat timing remain unimplemented.
+- **Thrust physics:** converts caller-supplied thrust force in newtons and total mass in kilograms to acceleration in km/s² using Newton's second law. Invalid or overflowing inputs are rejected.
+- **Flight-command controller:** stores left/right/neutral steering intent, resolves it against current orbital velocity, converts caller-supplied force and total mass into acceleration, and applies the result to the runtime. Keyboard mapping, mass composition, thruster curves, fuel use, and repeat timing remain unimplemented.
 - **Component state model:** records the confirmed component families and keeps rarity, inherent quality, condition, and physical mass separate. Validation does not define rarity tiers, slots, recipes, or balance values.
 - **Component inventory:** stores individual component instances, supports adding/removing them, and tracks aggregate physical mass. There is no arbitrary capacity or slot rule.
 - **Satellite assembly:** owns installed component instances, supports install/uninstall and transfers to/from loose inventory, counts component families, and derives installed component mass. Failed transfers preserve both owners. It does not define slots, compatibility, recipes, or performance bonuses.
@@ -44,7 +45,7 @@ The component-state and component-inventory deterministic test suites passed in 
 
 ## What is happening next
 
-1. **Define total satellite mass accounting.** Installed component mass is available. Baseline structure and fuel mass must remain caller-supplied until their design rules are settled.
+1. **Define total satellite mass accounting.** Installed component mass is available and force-to-acceleration conversion is implemented. Baseline structure and fuel mass must remain caller-supplied until their design rules are settled.
 2. **Connect application keyboard input to FlightCommandController.** Keep the confirmed A/D or H/L steering mapping in the application layer and authoritative physics in the core. Do not invent acceleration strength or repeat timing.
 3. **Build transfer planning.** Routes must represent continuous trajectories, not teleports or direct altitude assignments. Validate planning separately from execution.
 4. **Execute transfers through the fixed-step runtime.** Connect transfer pacing only after trajectory execution is physically and numerically stable.

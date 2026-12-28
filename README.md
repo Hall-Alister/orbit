@@ -32,7 +32,7 @@ The standalone desktop application does not depend on Quickshell or Omarchy. Opt
 - Derived orbital diagnostics including specific energy, angular momentum, eccentricity, and periapsis.
 - Configurable transfer-time pacing primitives, with a hard 120-second real-time ceiling.
 - A headless orbital runtime connecting fixed-step scheduling to orbital integration.
-- A core flight-command controller that translates left/right steering intent into runtime acceleration using a caller-supplied magnitude. Key bindings, thrust strength, fuel use, mass conversion, and repeat timing remain outside this layer.
+- A core flight-command controller that converts caller-supplied thrust force and total mass into lateral acceleration using Newton's second law. It does not define thruster curves, fuel consumption, mass composition, key bindings, or repeat timing.
 - A component inventory that tracks individual component instances and aggregate mass, plus a validated component-state value model that keeps rarity, inherent quality, condition, and physical mass separate.
 - A satellite assembly that transfers component instances between loose inventory and installed ownership, preserving component identity and aggregate mass. It does not define slots, compatibility, recipes, baseline satellite mass, or performance formulas.
 - Read-only live orbital telemetry for eccentricity, periapsis, apoapsis, and orbital period, derived from the existing C++ orbital-elements core.
@@ -45,7 +45,7 @@ The preview deploys a deterministic 7,000 km circular Earth-orbit test scenario 
 
 The project is not yet a playable salvage loop. Core lateral steering commands can now reach the orbital runtime, but keyboard input is not yet wired through the application layer. Component state, loose inventory, installed-component ownership, and inventory-to-assembly transfer now exist, but the following major gameplay systems remain outstanding:
 
-- Satellite total-mass model and approved propulsion/performance relationships.
+- Satellite total-mass composition and approved propulsion/performance relationships. The force-to-acceleration conversion exists, but total mass must still be supplied by the caller.
 - Orbital transfer planning and continuous transfer execution.
 - Computer-generated route recommendations and manual waypoint plotting.
 - Debris targets, interception, docking, and salvage collection.

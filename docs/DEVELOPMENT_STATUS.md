@@ -21,7 +21,8 @@
 - Derived orbital diagnostics: energy, angular momentum, eccentricity, periapsis, apoapsis, and period when bound.
 - Qt-independent orbital runtime connecting the clock and integrator, with fault containment.
 - Transfer-time pacing primitive capped at 120 seconds; no transfer solver or execution yet.
-- FlightCommandController stores lateral steering intent, resolves it against the current orbital state, and applies acceleration to OrbitalRuntime. It does not handle key bindings or choose thrust strength, fuel use, mass conversion, or repeat timing.
+- ThrustPhysics converts caller-supplied force (newtons) and total mass (kilograms) into acceleration (km/s²) using Newton's second law; it does not define thruster curves or fuel rules.
+- FlightCommandController stores lateral steering intent, resolves it against the current orbital state, converts caller-supplied force and total mass into acceleration, and applies it to OrbitalRuntime. It does not handle key bindings, total-mass composition, fuel use, or repeat timing.
 - Component state model: confirmed component families plus separate opaque rarity/definition identifiers, inherent quality, normalised condition, and physical mass. No rarity tiers, recipes, compatibility, or balance rules are assumed.
 - Component inventory: stores individual component instances, supports add/remove, and maintains aggregate physical mass without arbitrary capacity or slot rules.
 - Satellite assembly: owns installed component instances, supports install/uninstall and transfers to/from loose inventory, counts component families, and derives installed component mass without slot, compatibility, or recipe assumptions. Failed transfers preserve both owners.

@@ -1,5 +1,7 @@
 #include "FlightCommandController.h"
 
+#include "ThrustPhysics.h"
+
 namespace orbit::core {
 
 bool FlightCommandController::setLateralSteering(
@@ -28,12 +30,21 @@ LateralSteeringDirection FlightCommandController::lateralSteering() const noexce
 
 bool FlightCommandController::apply(
     OrbitalRuntime &runtime,
-    double accelerationMagnitudeKmPerSecondSquared) const noexcept
+    double thrustForceNewtons,
+    double totalMassKg) const noexcept
 {
+    const auto accelerationMagnitude =
+        calculateThrustAccelerationMagnitudeKmPerSecondSquared(
+            thrustForceNewtons,
+            totalMassKg);
+    if (!accelerationMagnitude.has_value()) {
+        return false;
+    }
+
     const auto acceleration = calculateLateralSteeringAcceleration(
         runtime.state(),
         lateralSteering_,
-        accelerationMagnitudeKmPerSecondSquared);
+        *accelerationMagnitude);
 
     return acceleration.has_value()
         && runtime.setThrustAcceleration(*acceleration);

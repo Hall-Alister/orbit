@@ -8,6 +8,7 @@ add_library(orbit_core STATIC
     Component.cpp
     ComponentInventory.cpp
     SatelliteAssembly.cpp
+    ThrustPhysics.cpp
     FlightCommandController.cpp
 )
 target_include_directories(orbit_core PUBLIC ${PROJECT_SOURCE_DIR}/src)

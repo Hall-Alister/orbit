@@ -37,3 +37,6 @@ add_test(NAME orbit_satellite_assembly_tests COMMAND orbit_satellite_assembly_te
 add_executable(orbit_flight_command_tests test_flight_command_controller.cpp)
 target_link_libraries(orbit_flight_command_tests PRIVATE orbit_core)
 add_test(NAME orbit_flight_command_tests COMMAND orbit_flight_command_tests)
+add_executable(orbit_thrust_physics_tests test_thrust_physics.cpp)
+target_link_libraries(orbit_thrust_physics_tests PRIVATE orbit_core)
+add_test(NAME orbit_thrust_physics_tests COMMAND orbit_thrust_physics_tests)
