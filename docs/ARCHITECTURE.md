@@ -51,7 +51,7 @@ The dependency direction must not reverse:
 6. Profile before adding threads, object pools, SIMD, or other complexity.
 7. Keep deterministic calculations deterministic. Randomness should later be supplied through an explicit seeded source, not hidden global state.
 
-The initial SimulationClock implements only fixed-step scheduling and bounded catch-up. It is infrastructure, not the orbital model.
+The initial SimulationClock implements only fixed-step scheduling and bounded catch-up. Its constructor replaces invalid timing and step-limit arguments with named safe defaults. It is infrastructure, not the orbital model.
 
 ## Testing
 

@@ -8,10 +8,14 @@ namespace orbit::core {
 // Simulation behaviour therefore does not depend directly on display refresh rate.
 class SimulationClock final {
 public:
+    static constexpr double DefaultFixedStepSeconds = 1.0 / 120.0;
+    static constexpr double DefaultMaximumFrameSeconds = 0.25;
+    static constexpr std::uint32_t DefaultMaximumStepsPerFrame = 8;
+
     explicit SimulationClock(
-        double fixedStepSeconds = 1.0 / 120.0,
-        double maximumFrameSeconds = 0.25,
-        std::uint32_t maximumStepsPerFrame = 8
+        double fixedStepSeconds = DefaultFixedStepSeconds,
+        double maximumFrameSeconds = DefaultMaximumFrameSeconds,
+        std::uint32_t maximumStepsPerFrame = DefaultMaximumStepsPerFrame
     ) noexcept;
 
     // Returns the number of fixed steps available for this rendered frame.

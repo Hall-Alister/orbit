@@ -13,12 +13,15 @@ SimulationClock::SimulationClock(
     : fixedStepSeconds_(
           std::isfinite(fixedStepSeconds) && fixedStepSeconds > 0.0
               ? fixedStepSeconds
-              : 1.0 / 120.0)
+              : DefaultFixedStepSeconds)
     , maximumFrameSeconds_(
           std::isfinite(maximumFrameSeconds) && maximumFrameSeconds > 0.0
               ? maximumFrameSeconds
-              : 0.25)
-    , maximumStepsPerFrame_(std::max<std::uint32_t>(1, maximumStepsPerFrame))
+              : DefaultMaximumFrameSeconds)
+    , maximumStepsPerFrame_(
+          maximumStepsPerFrame > 0
+              ? maximumStepsPerFrame
+              : DefaultMaximumStepsPerFrame)
 {
     // A frame clamp smaller than one simulation step would prevent updates.
     maximumFrameSeconds_ = std::max(maximumFrameSeconds_, fixedStepSeconds_);
