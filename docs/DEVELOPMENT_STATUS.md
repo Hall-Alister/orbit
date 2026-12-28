@@ -31,6 +31,7 @@ The following implementation branches are intentionally stacked. All listed PRs 
 | [#5](https://github.com/grepm/orbit/pull/5) | `feature/orbital-runtime-loop` | Connect fixed-step scheduling to orbital integration | PR #4 branch |
 | [#6](https://github.com/grepm/orbit/pull/6) | `feature/live-orbital-preview` | Live Qt/QML orbital preview and runtime controls | PR #5 branch |
 | [#7](https://github.com/grepm/orbit/pull/7) | `feature/browser-wasm-build` | Qt 6.8 single-threaded WebAssembly build experiment | PR #6 branch |
+| [#8](https://github.com/grepm/orbit/pull/8) | `feature/lateral-steering-core` | Qt-independent lateral steering command model and tests | PR #7 branch |
 
 Do not retarget or merge the stack casually. Review CI and diffs in dependency order. If a parent PR changes, re-check the descendants.
 
@@ -45,22 +46,23 @@ Do not retarget or merge the stack casually. Review CI and diffs in dependency o
 - Live orbital preview (PR #6): deploys a deterministic 7,000 km circular-orbit test scenario, renders Earth and the satellite in QML, and exposes orbital radius, speed, simulation time, and step count. Pause/resume/stow are wired to the runtime.
 - PR #6 validation: GitHub Actions run [52256154844](https://github.com/grepm/orbit/actions/runs/52256154844) completed successfully for head `e1eb1ca3c50830652ce5c9798269c8bea7535f5a`, including the native Qt 6.8 build, QML startup smoke test, and CTest suite.
 - Browser build experiment (PR #7): adds a separate Qt 6.8 `wasm_singlethread` CI job using Emscripten 3.1.56. It is intended to test whether the existing Qt Quick application can be built for Chrome without a second UI. Browser runtime behaviour and deployment are not yet validated.
+- Lateral steering command model (PR #8): maps left/neutral/right to a caller-configured acceleration perpendicular to the satellite's current velocity. The core does not set thrust strength, fuel use, mass conversion, or key-repeat behaviour. Deterministic unit tests cover direction, perpendicularity, magnitude, orientation changes, and invalid input.
 
 The current project now has a live orbital preview, but it is not yet the first playable salvage loop. It does not yet have player steering, transfer planning/execution, debris, collection, fuel, mass/component systems, collision handling, campaign persistence, or finished gameplay UI.
 
-## Immediate handoff: PR #7 browser build experiment
+## Immediate handoff: PR #7 browser build and PR #8 steering core
 
 PR #6 is validated. GitHub Actions run [52256154844](https://github.com/grepm/orbit/actions/runs/52256154844) passed the native Qt 6.8 build, QML startup smoke test, and CTest suite for its head SHA.
 
-PR #7 adds a browser build job while preserving the desktop job:
+PR #7 adds a browser build job while preserving the desktop job. Its CI result is still pending at the time of this handoff. Verify the Qt 6.8.3 `wasm_singlethread` kit, matching Emscripten 3.1.56 toolchain, CMake configuration, application build, generated files, and uploaded artifact. A successful compile must be followed by a real Chrome runtime test.
 
-1. Verify the Qt 6.8.3 `wasm_singlethread` kit installs with the matching Emscripten 3.1.56 toolchain.
-2. Verify the existing QML application configures and compiles through the WebAssembly `qt-cmake` wrapper.
-3. Confirm the expected HTML, JavaScript, and Wasm files are produced and uploaded.
-4. If the build passes, test the artifact in Chrome. A successful compile alone does not prove runtime compatibility.
-5. Keep PR #7 draft and stacked on PR #6. Do not merge without explicit approval.
+PR #8 adds the first lateral steering command model:
 
-After the browser spike, continue with the Qt-independent lateral-steering model and deterministic tests. Browser input should ultimately call the same application commands as desktop keyboard input; do not duplicate steering physics in JavaScript or QML.
+1. Run the new `orbit_lateral_steering_tests` target and the complete existing suite.
+2. Confirm the native application and browser WebAssembly build both compile with the new core source.
+3. Keep PR #8 draft and stacked on PR #7. Do not merge without explicit approval.
+4. Do not wire steering to the application until the acceleration magnitude and control-repeat behaviour have an agreed source/configuration. The current model deliberately accepts magnitude from its caller.
+5. Once the browser build passes, test keyboard focus/input and rendering in Chrome. Do not duplicate steering physics in QML or JavaScript.
 
 ## Previous handoff: PR #5
 
