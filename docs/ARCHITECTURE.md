@@ -147,9 +147,7 @@ direction:
 
 CI now adds a headless Chrome startup smoke test after building the complete
 runtime package. It serves the generated files over HTTP and checks that Qt
-hides its loading spinner, reveals the application screen, and creates a
-rendering canvas. This is a startup regression check, not proof of full browser
-compatibility.
+hides its loading spinner, reveals the application screen, and creates Qt's rendering shadow host inside the application screen. The check passed in GitHub Actions run 52284383832. It verifies Qt startup and rendering-host creation only; it is not proof of full browser compatibility or interactive Chromebook behaviour.
 
 The remaining device test must check Chrome keyboard focus and key handling,
 rendering/backend compatibility, simulation timing while a tab is backgrounded,
