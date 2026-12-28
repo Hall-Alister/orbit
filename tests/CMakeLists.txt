@@ -6,6 +6,10 @@ add_executable(orbit_orbital_tests test_orbital_simulation.cpp)
 target_link_libraries(orbit_orbital_tests PRIVATE orbit_core)
 add_test(NAME orbit_orbital_tests COMMAND orbit_orbital_tests)
 
+add_executable(orbit_orbital_runtime_tests test_orbital_runtime.cpp)
+target_link_libraries(orbit_orbital_runtime_tests PRIVATE orbit_core)
+add_test(NAME orbit_orbital_runtime_tests COMMAND orbit_orbital_runtime_tests)
+
 add_executable(orbit_orbital_elements_tests test_orbital_elements.cpp)
 target_link_libraries(orbit_orbital_elements_tests PRIVATE orbit_core)
 add_test(NAME orbit_orbital_elements_tests COMMAND orbit_orbital_elements_tests)
