@@ -23,15 +23,16 @@ simulation rules. A browser release is exploratory, not currently a target.
 - A dark semantic-token theme baseline and reusable viewport/telemetry shell.
 - A Qt-facing simulation controller with event-loop scheduling, explicit
   stopped/running/paused states, and read-only telemetry for QML.
-- A Qt-independent C++ core with vector math, a bounded fixed-step clock, the first Earth-centred orbital dynamics implementation, and derived orbital elements.
-- Headless core, orbital-dynamics, and orbital-elements tests plus Qt application-layer tests registered with CTest.
+- A Qt-independent C++ core with vector math, a bounded fixed-step clock, the first Earth-centred orbital dynamics implementation, derived orbital elements, and configurable transfer-time pacing.
+- Headless core, orbital-dynamics, orbital-elements, and transfer-pacing tests plus Qt application-layer tests registered with CTest.
 - GitHub Actions CI that configures, builds, smoke-tests application startup,
   and runs both test suites.
 
 The runtime starts only when explicitly requested; the idle application does
 not advance simulation time. The initial orbital core models Earth-centred
-Newtonian gravity and accepts thrust acceleration; transfer planning and other
-gameplay rules remain unimplemented. The historical Quickshell prototype is
+Newtonian gravity and accepts thrust acceleration. The pacing core can map a
+physical transfer duration to a configurable real-time duration capped at two
+minutes; trajectory planning and transfer execution remain unimplemented. The historical Quickshell prototype is
 not part of this app.
 
 ## Build
