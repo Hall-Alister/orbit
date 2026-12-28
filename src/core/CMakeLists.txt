@@ -5,6 +5,7 @@ add_library(orbit_core STATIC
     LateralSteering.cpp
     OrbitalElements.cpp
     TransferPacing.cpp
+    Component.cpp
 )
 
 target_include_directories(orbit_core PUBLIC ${PROJECT_SOURCE_DIR}/src)
