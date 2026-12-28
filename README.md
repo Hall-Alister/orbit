@@ -3,7 +3,7 @@
 A standalone, keyboard-first orbital salvage and maintenance game for Linux.
 
 The canonical game design and decision record is in DESIGN.md.
-Implementation boundaries and build instructions are in docs/ARCHITECTURE.md.
+Implementation boundaries and build instructions are in docs/ARCHITECTURE.md.\nCurrent implementation status and handoff steps are in docs/DEVELOPMENT_STATUS.md.
 
 ## Technology
 
@@ -26,7 +26,7 @@ simulation rules. A browser release is exploratory, not currently a target.
 - A Qt-independent C++ core with vector math, a bounded fixed-step clock, the first Earth-centred orbital dynamics implementation, derived orbital elements, configurable transfer-time pacing, and a headless orbital runtime that connects fixed-step scheduling to orbital integration.
 - Headless core, orbital-dynamics, orbital-elements, orbital-runtime, and transfer-pacing tests plus Qt application-layer tests registered with CTest.
 - GitHub Actions CI that configures, builds, smoke-tests application startup,
-  and runs the core, orbital, pacing, and application-layer test suites.
+  and runs the core, orbital, orbital-runtime, pacing, and application-layer test suites.
 
 The runtime starts only when explicitly requested; the idle application does
 not advance simulation time. The initial orbital core models Earth-centred
