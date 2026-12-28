@@ -6,6 +6,7 @@ add_library(orbit_core STATIC
     OrbitalElements.cpp
     TransferPacing.cpp
     Component.cpp
+    ComponentInventory.cpp
 )
 
 target_include_directories(orbit_core PUBLIC ${PROJECT_SOURCE_DIR}/src)

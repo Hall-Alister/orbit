@@ -35,3 +35,7 @@ add_test(NAME orbit_app_tests COMMAND orbit_app_tests)
 add_executable(orbit_component_tests test_component.cpp)
 target_link_libraries(orbit_component_tests PRIVATE orbit_core)
 add_test(NAME orbit_component_tests COMMAND orbit_component_tests)
+
+add_executable(orbit_component_inventory_tests test_component_inventory.cpp)
+target_link_libraries(orbit_component_inventory_tests PRIVATE orbit_core)
+add_test(NAME orbit_component_inventory_tests COMMAND orbit_component_inventory_tests)
