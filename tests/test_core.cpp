@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <string_view>
 
 namespace {
@@ -66,6 +67,21 @@ void testClockCatchUpIsBounded()
             "discarded backlog leaves a valid interpolation remainder");
 }
 
+void testClockRejectsInvalidConfiguration()
+{
+    using orbit::core::SimulationClock;
+    SimulationClock clock(
+        std::numeric_limits<double>::quiet_NaN(),
+        std::numeric_limits<double>::infinity(),
+        0
+    );
+
+    require(std::abs(clock.fixedStepSeconds() - (1.0 / 120.0)) < 1e-12,
+            "invalid fixed step falls back to default");
+    require(clock.advance(1.0 / 60.0) == 2,
+            "invalid clock configuration still permits normal updates");
+}
+
 } // namespace
 
 int main()
@@ -73,6 +89,8 @@ int main()
     testVectorMath();
     testFixedStepClock();
     testClockCatchUpIsBounded();
+    testClockRejectsInvalidConfiguration();
+
     std::cout << "All Orbit Janitor core tests passed.\n";
     return EXIT_SUCCESS;
 }

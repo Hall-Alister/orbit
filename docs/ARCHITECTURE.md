@@ -70,6 +70,16 @@ Configure, build, and test with:
 
 Qt development packages for Qt 6.8+ and the Qt Quick Controls / Layouts QML runtime modules must be installed. Exact Arch package names should be checked against current Arch repositories when packaging is added.
 
+## Qt documentation
+
+Implementation patterns were checked against the current Qt 6.12 documentation on 28 December 2026. The project minimum remains Qt 6.8 to retain compatibility with the QTP0004 policy and modern QML module integration.
+
+- Qt Quick: https://doc.qt.io/qt-6/qtquick-index.html
+- QML/CMake integration: https://doc.qt.io/qt-6/qtqml-cmake-integration.html
+- QTP0004 and QML subdirectories: https://doc.qt.io/qt-6/qt-cmake-policy-qtp0004.html
+- QML singleton registration: https://doc.qt.io/qt-6/qml-singleton.html
+- QQmlApplicationEngine and loadFromModule: https://doc.qt.io/qt-6/qqmlapplicationengine.html
+
 ## Deliberately deferred
 
 - Orbital equations, units, integrator, and transfer solver.
