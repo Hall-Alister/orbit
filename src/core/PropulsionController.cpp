@@ -50,9 +50,14 @@ bool PropulsionController::applyLateralThrust(
 
     const double propellantRequiredKg =
         propellantMassFlowKgPerSecond * frameDurationSeconds;
-    if (!std::isfinite(propellantRequiredKg)
-        || propellantRequiredKg <= 0.0
-        || propellantRequiredKg > tank.propellantMassKg()) {
+    if (!std::isfinite(propellantRequiredKg) || propellantRequiredKg <= 0.0) {
+        return false;
+    }
+
+    if (propellantRequiredKg > tank.propellantMassKg()) {
+        // Never leave the previous frame's thrust active after the tank can
+        // no longer fund the requested burn.
+        runtime.setThrustAcceleration({});
         return false;
     }
 
