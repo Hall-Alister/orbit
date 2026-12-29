@@ -210,10 +210,155 @@ Rectangle {
             onClicked: controller.stopSimulation()
         }
 
+        Rectangle {
+            Layout.fillWidth: true
+            height: 1
+            color: Theme.border
+        }
+
+        Label {
+            text: "PROTOTYPE TRANSFER"
+            color: Theme.text
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontBody
+            font.bold: true
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 4
+            Label {
+                text: "SELECTED PLAN"
+                color: Theme.textMuted
+                font.family: Theme.fontFamily
+                font.pixelSize: 10
+            }
+            Label {
+                text: controller.selectedTransferName
+                color: controller.selectedTransferAvailable ? Theme.accent : Theme.danger
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontBody
+                font.bold: true
+            }
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                text: controller.selectedTransferDescription
+                color: Theme.textMuted
+                font.family: Theme.fontFamily
+                font.pixelSize: 10
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            Button {
+                Layout.fillWidth: true
+                text: "PREV ["
+                focusPolicy: Qt.NoFocus
+                enabled: !controller.isTransferActive
+                onClicked: controller.selectPreviousTransfer()
+            }
+            Button {
+                Layout.fillWidth: true
+                text: "NEXT ]"
+                focusPolicy: Qt.NoFocus
+                enabled: !controller.isTransferActive
+                onClicked: controller.selectNextTransfer()
+            }
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 4
+            Label {
+                text: "BURN PLAN"
+                color: Theme.textMuted
+                font.family: Theme.fontFamily
+                font.pixelSize: 10
+            }
+            Label {
+                text: controller.selectedTransferDirection + " LATERAL / "
+                    + controller.selectedTransferSteps.toString() + " STEPS"
+                color: Theme.text
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontBody
+            }
+            Label {
+                text: "FUEL " + controller.selectedTransferPropellantKg.toFixed(2)
+                    + " KG / " + controller.selectedTransferRealSeconds.toFixed(2) + " S"
+                color: Theme.text
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontBody
+            }
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 4
+            Label {
+                text: "TRANSFER STATE"
+                color: Theme.textMuted
+                font.family: Theme.fontFamily
+                font.pixelSize: 10
+            }
+            Label {
+                text: controller.transferState
+                color: controller.isTransferActive
+                    ? Theme.warning
+                    : (controller.transferState === "COMPLETED" ? Theme.success : Theme.text)
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontBody
+            }
+            ProgressBar {
+                Layout.fillWidth: true
+                from: 0
+                to: 1
+                value: controller.transferProgress
+            }
+            Label {
+                text: (controller.transferProgress * 100).toFixed(1) + "% / "
+                    + controller.propellantMassKg.toFixed(2) + " OF "
+                    + controller.propellantCapacityKg.toFixed(1) + " KG PROPELLANT"
+                color: Theme.textMuted
+                font.family: Theme.fontFamily
+                font.pixelSize: 10
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            Button {
+                Layout.fillWidth: true
+                text: "COMMIT [ENTER]"
+                focusPolicy: Qt.NoFocus
+                enabled: controller.canCommitTransfer
+                onClicked: controller.commitSelectedTransfer()
+            }
+            Button {
+                Layout.fillWidth: true
+                text: "ABORT [BKSP]"
+                focusPolicy: Qt.NoFocus
+                enabled: controller.isTransferActive
+                onClicked: controller.cancelTransfer()
+            }
+        }
+
         Label {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            text: "Initial circular orbit. Orbital motion is simulated by the C++ core; steering and salvage systems are not connected yet."
+            text: controller.selectedTransferAvailable
+                ? "USE [ / ] TO INSPECT. ENTER COMMITS. BACKSPACE ABORTS."
+                : "UNAVAILABLE: INSUFFICIENT PROPELLANT FOR THIS PLAN."
+            color: controller.selectedTransferAvailable ? Theme.textMuted : Theme.danger
+            font.family: Theme.fontFamily
+            font.pixelSize: 10
+        }
+
+        Label {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            text: "Prototype arc plans only. Manual waypoint plotting and final route planning are deferred. Manual steering is still intent only."
             color: Theme.textMuted
             font.family: Theme.fontFamily
             font.pixelSize: 10

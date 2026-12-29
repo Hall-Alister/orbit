@@ -17,8 +17,9 @@ ApplicationWindow {
         id: simulationController
     }
 
-    // Steering intent is displayed but not applied until propulsion force,
-    // authoritative mass sources, and fuel rules are defined.
+    // A/D and H/L record steering intent. [ and ] select a prototype transfer,
+    // Enter commits it, and Backspace aborts it. Transfer plans use the core's
+    // explicit burn-sequence and paced execution path.
     FlightKeyboardHandler {
         controller: simulationController
     }
@@ -99,7 +100,7 @@ ApplicationWindow {
             verticalAlignment: Text.AlignVCenter
             text: "ORBITAL RUNTIME LINKED     /     FIXED STEP 120 HZ     /     STEERING INTENT: "
                   + simulationController.steeringIntent
-                  + "     /     PROPULSION NOT CONFIGURED"
+                  + "     /     TRANSFER: " + simulationController.transferState
             color: Theme.textMuted
             font.family: Theme.fontFamily
             font.pixelSize: 10

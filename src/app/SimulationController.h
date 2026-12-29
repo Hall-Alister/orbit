@@ -3,6 +3,9 @@
 #include "core/FlightCommandController.h"
 #include "core/OrbitalElements.h"
 #include "core/OrbitalRuntime.h"
+#include "core/PacedTransferExecution.h"
+#include "core/PropellantTank.h"
+#include "core/PrototypeNavigation.h"
 
 #include <QElapsedTimer>
 #include <QObject>
@@ -14,7 +17,7 @@ namespace orbit::app {
 
 // Qt-facing adapter for the headless orbital runtime. It owns event-loop
 // scheduling, publishes telemetry, and translates application input into
-// core flight-command intent.
+// core flight-command intent and prototype transfer selection.
 class SimulationController : public QObject {
     Q_OBJECT
     QML_ELEMENT
@@ -36,6 +39,19 @@ class SimulationController : public QObject {
     Q_PROPERTY(bool hasApoapsis READ hasApoapsis NOTIFY telemetryChanged)
     Q_PROPERTY(double orbitalPeriodSeconds READ orbitalPeriodSeconds NOTIFY telemetryChanged)
     Q_PROPERTY(bool hasOrbitalPeriod READ hasOrbitalPeriod NOTIFY telemetryChanged)
+    Q_PROPERTY(QString selectedTransferName READ selectedTransferName NOTIFY navigationChanged)
+    Q_PROPERTY(QString selectedTransferDescription READ selectedTransferDescription NOTIFY navigationChanged)
+    Q_PROPERTY(QString selectedTransferDirection READ selectedTransferDirection NOTIFY navigationChanged)
+    Q_PROPERTY(qulonglong selectedTransferSteps READ selectedTransferSteps NOTIFY navigationChanged)
+    Q_PROPERTY(double selectedTransferPropellantKg READ selectedTransferPropellantKg NOTIFY navigationChanged)
+    Q_PROPERTY(double selectedTransferRealSeconds READ selectedTransferRealSeconds NOTIFY navigationChanged)
+    Q_PROPERTY(bool selectedTransferAvailable READ selectedTransferAvailable NOTIFY navigationChanged)
+    Q_PROPERTY(bool canCommitTransfer READ canCommitTransfer NOTIFY navigationChanged)
+    Q_PROPERTY(bool isTransferActive READ isTransferActive NOTIFY navigationChanged)
+    Q_PROPERTY(QString transferState READ transferState NOTIFY navigationChanged)
+    Q_PROPERTY(double transferProgress READ transferProgress NOTIFY navigationChanged)
+    Q_PROPERTY(double propellantMassKg READ propellantMassKg NOTIFY navigationChanged)
+    Q_PROPERTY(double propellantCapacityKg READ propellantCapacityKg NOTIFY navigationChanged)
 
 public:
     explicit SimulationController(QObject *parent = nullptr);
@@ -58,10 +74,27 @@ public:
     [[nodiscard]] bool hasApoapsis() const noexcept;
     [[nodiscard]] double orbitalPeriodSeconds() const noexcept;
     [[nodiscard]] bool hasOrbitalPeriod() const noexcept;
+    [[nodiscard]] QString selectedTransferName() const;
+    [[nodiscard]] QString selectedTransferDescription() const;
+    [[nodiscard]] QString selectedTransferDirection() const;
+    [[nodiscard]] qulonglong selectedTransferSteps() const noexcept;
+    [[nodiscard]] double selectedTransferPropellantKg() const noexcept;
+    [[nodiscard]] double selectedTransferRealSeconds() const noexcept;
+    [[nodiscard]] bool selectedTransferAvailable() const noexcept;
+    [[nodiscard]] bool canCommitTransfer() const noexcept;
+    [[nodiscard]] bool isTransferActive() const noexcept;
+    [[nodiscard]] QString transferState() const;
+    [[nodiscard]] double transferProgress() const noexcept;
+    [[nodiscard]] double propellantMassKg() const noexcept;
+    [[nodiscard]] double propellantCapacityKg() const noexcept;
 
     Q_INVOKABLE void setSteeringLeft();
     Q_INVOKABLE void setSteeringRight();
     Q_INVOKABLE void clearSteering();
+    Q_INVOKABLE void selectPreviousTransfer();
+    Q_INVOKABLE void selectNextTransfer();
+    Q_INVOKABLE void commitSelectedTransfer();
+    Q_INVOKABLE void cancelTransfer();
     Q_INVOKABLE void deploySatellite();
     Q_INVOKABLE void startSimulation();
     Q_INVOKABLE void pauseSimulation();
@@ -72,18 +105,28 @@ signals:
     void telemetryChanged();
     void stateChanged();
     void steeringIntentChanged();
+    void navigationChanged();
 
 private:
     enum class State { Stowed, Running, Paused };
     [[nodiscard]] static core::OrbitalState initialOrbit() noexcept;
+    [[nodiscard]] static QString transferStateName(
+        core::PacedTransferExecution::Status status);
+    [[nodiscard]] core::PrototypeTransferPlan selectedTransferPlan() const noexcept;
+    void resetPrototypeNavigationState() noexcept;
     void setSteering(core::LateralSteeringDirection direction);
     void onTimerTick();
 
     core::OrbitalRuntime runtime_;
+    core::PropellantTank propellantTank_;
+    core::PacedTransferExecution transfer_;
     core::FlightCommandController flightCommands_;
+    core::PrototypeNavigationSettings navigationSettings_;
+    core::TransferPacingSettings pacingSettings_;
     QTimer timer_;
     QElapsedTimer elapsedTimer_;
     State state_ = State::Stowed;
+    int selectedTransferIndex_ = 0;
 };
 
 } // namespace orbit::app

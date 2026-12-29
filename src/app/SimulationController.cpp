@@ -8,11 +8,16 @@ namespace orbit::app {
 
 namespace {
 constexpr double InitialOrbitRadiusKm = 7000.0;
+// Prototype engineering values for the navigation slice. These are not final
+// tank capacity, mass, thrust, or fuel-balance decisions.
+constexpr double PrototypeTankCapacityKg = 20.0;
+constexpr double PrototypeInitialPropellantKg = 10.0;
 }
 
 SimulationController::SimulationController(QObject *parent)
     : QObject(parent)
     , runtime_(initialOrbit())
+    , propellantTank_(PrototypeTankCapacityKg, PrototypeInitialPropellantKg)
 {
     // The timer schedules work; elapsed wall time is measured separately.
     timer_.setInterval(8);
@@ -165,6 +170,181 @@ bool SimulationController::hasOrbitalPeriod() const noexcept
     return elements && elements->orbitalPeriodSeconds.has_value();
 }
 
+core::PrototypeTransferPlan SimulationController::selectedTransferPlan() const noexcept
+{
+    const auto plans = core::buildPrototypeTransferPlans(
+        runtime_.state(),
+        propellantTank_,
+        runtime_.fixedStepSeconds(),
+        navigationSettings_,
+        pacingSettings_);
+    const auto count = static_cast<int>(plans.size());
+    const int index = selectedTransferIndex_ >= 0 && selectedTransferIndex_ < count
+        ? selectedTransferIndex_
+        : 0;
+    return plans[static_cast<std::size_t>(index)];
+}
+
+QString SimulationController::selectedTransferName() const
+{
+    switch (selectedTransferPlan().id) {
+    case core::PrototypeTransferId::OutboundArc:
+        return QStringLiteral("OUTBOUND ARC");
+    case core::PrototypeTransferId::InboundArc:
+        return QStringLiteral("INBOUND ARC");
+    default:
+        return QStringLiteral("UNKNOWN");
+    }
+}
+
+QString SimulationController::selectedTransferDescription() const
+{
+    switch (selectedTransferPlan().id) {
+    case core::PrototypeTransferId::OutboundArc:
+        return QStringLiteral("RIGHT LATERAL BURN / PROTOTYPE ARC");
+    case core::PrototypeTransferId::InboundArc:
+        return QStringLiteral("LEFT LATERAL BURN / PROTOTYPE ARC");
+    default:
+        return QStringLiteral("NO PROTOTYPE PLAN");
+    }
+}
+
+QString SimulationController::selectedTransferDirection() const
+{
+    switch (selectedTransferPlan().direction) {
+    case core::LateralSteeringDirection::Right:
+        return QStringLiteral("RIGHT");
+    case core::LateralSteeringDirection::Left:
+        return QStringLiteral("LEFT");
+    case core::LateralSteeringDirection::None:
+    default:
+        return QStringLiteral("NONE");
+    }
+}
+
+qulonglong SimulationController::selectedTransferSteps() const noexcept
+{
+    return static_cast<qulonglong>(selectedTransferPlan().simulationSteps);
+}
+
+double SimulationController::selectedTransferPropellantKg() const noexcept
+{
+    return selectedTransferPlan().propellantCostKg;
+}
+
+double SimulationController::selectedTransferRealSeconds() const noexcept
+{
+    return selectedTransferPlan().realDurationSeconds;
+}
+
+bool SimulationController::selectedTransferAvailable() const noexcept
+{
+    return selectedTransferPlan().available;
+}
+
+bool SimulationController::isTransferActive() const noexcept
+{
+    return transfer_.status() == core::PacedTransferExecution::Status::Running;
+}
+
+bool SimulationController::canCommitTransfer() const noexcept
+{
+    return state_ != State::Stowed && !isTransferActive()
+        && selectedTransferPlan().available;
+}
+
+QString SimulationController::transferStateName(
+    core::PacedTransferExecution::Status status)
+{
+    switch (status) {
+    case core::PacedTransferExecution::Status::Running:
+        return QStringLiteral("RUNNING");
+    case core::PacedTransferExecution::Status::Completed:
+        return QStringLiteral("COMPLETED");
+    case core::PacedTransferExecution::Status::Aborted:
+        return QStringLiteral("ABORTED");
+    case core::PacedTransferExecution::Status::Idle:
+    default:
+        return QStringLiteral("IDLE");
+    }
+}
+
+QString SimulationController::transferState() const
+{
+    return transferStateName(transfer_.status());
+}
+
+double SimulationController::transferProgress() const noexcept
+{
+    return transfer_.progress();
+}
+
+double SimulationController::propellantMassKg() const noexcept
+{
+    return propellantTank_.propellantMassKg();
+}
+
+double SimulationController::propellantCapacityKg() const noexcept
+{
+    return propellantTank_.capacityKg();
+}
+
+void SimulationController::selectPreviousTransfer()
+{
+    if (isTransferActive()) {
+        return;
+    }
+
+    const int count = static_cast<int>(core::PrototypeTransferOptionCount);
+    selectedTransferIndex_ = (selectedTransferIndex_ + count - 1) % count;
+    emit navigationChanged();
+}
+
+void SimulationController::selectNextTransfer()
+{
+    if (isTransferActive()) {
+        return;
+    }
+
+    const int count = static_cast<int>(core::PrototypeTransferOptionCount);
+    selectedTransferIndex_ = (selectedTransferIndex_ + 1) % count;
+    emit navigationChanged();
+}
+
+void SimulationController::commitSelectedTransfer()
+{
+    if (!canCommitTransfer()) {
+        return;
+    }
+
+    const auto plan = selectedTransferPlan();
+    if (!plan.available
+        || !transfer_.start(plan.burns, runtime_, propellantTank_, pacingSettings_)) {
+        emit navigationChanged();
+        return;
+    }
+
+    clearSteering();
+    emit navigationChanged();
+}
+
+void SimulationController::cancelTransfer()
+{
+    if (!transfer_.cancel(runtime_)) {
+        return;
+    }
+
+    emit navigationChanged();
+}
+
+void SimulationController::resetPrototypeNavigationState() noexcept
+{
+    propellantTank_ = core::PropellantTank(
+        PrototypeTankCapacityKg, PrototypeInitialPropellantKg);
+    transfer_ = core::PacedTransferExecution{};
+    selectedTransferIndex_ = 0;
+}
+
 void SimulationController::deploySatellite()
 {
     if (state_ == State::Running) {
@@ -176,12 +356,14 @@ void SimulationController::deploySatellite()
         return;
     }
 
+    resetPrototypeNavigationState();
     clearSteering();
     elapsedTimer_.start();
     state_ = State::Running;
     timer_.start();
     emit stateChanged();
     emit telemetryChanged();
+    emit navigationChanged();
 }
 
 void SimulationController::startSimulation()
@@ -225,10 +407,12 @@ void SimulationController::stopSimulation()
     if (!runtime_.reset(initialOrbit())) {
         return;
     }
+    resetPrototypeNavigationState();
     clearSteering();
     state_ = State::Stowed;
     emit stateChanged();
     emit telemetryChanged();
+    emit navigationChanged();
 }
 
 void SimulationController::onTimerTick()
@@ -243,19 +427,37 @@ void SimulationController::onTimerTick()
         return;
     }
 
-    const auto completed = runtime_.advance(
-        static_cast<double>(elapsedNanoseconds) / 1'000'000'000.0);
-    if (completed > 0) {
-        emit telemetryChanged();
+    const double elapsedSeconds =
+        static_cast<double>(elapsedNanoseconds) / 1'000'000'000.0;
+
+    if (transfer_.status() == core::PacedTransferExecution::Status::Running) {
+        const auto beforeSteps = transfer_.elapsedSteps();
+        const auto beforeStatus = transfer_.status();
+        const auto completed = transfer_.advance(
+            elapsedSeconds, runtime_, propellantTank_);
+        if (completed > 0) {
+            emit telemetryChanged();
+        }
+        if (transfer_.elapsedSteps() != beforeSteps
+            || transfer_.status() != beforeStatus) {
+            emit navigationChanged();
+        }
+    } else {
+        const auto completed = runtime_.advance(elapsedSeconds);
+        if (completed > 0) {
+            emit telemetryChanged();
+        }
     }
 
     if (runtime_.isFaulted()) {
         timer_.stop();
         elapsedTimer_.invalidate();
         state_ = State::Stowed;
+        transfer_ = core::PacedTransferExecution{};
         clearSteering();
         emit stateChanged();
         emit telemetryChanged();
+        emit navigationChanged();
     }
 }
 

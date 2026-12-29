@@ -13,6 +13,23 @@ TestCase {
         id: controller
 
         property string steeringIntent: "NEUTRAL"
+        property string transferAction: ""
+
+        function selectPreviousTransfer() {
+            transferAction = "PREV"
+        }
+
+        function selectNextTransfer() {
+            transferAction = "NEXT"
+        }
+
+        function commitSelectedTransfer() {
+            transferAction = "COMMIT"
+        }
+
+        function cancelTransfer() {
+            transferAction = "CANCEL"
+        }
 
         function setSteeringLeft() {
             steeringIntent = "LEFT"
@@ -43,6 +60,7 @@ TestCase {
         handler.forceActiveFocus()
         tryVerify(function() { return handler.activeFocus })
         compare(controller.steeringIntent, "NEUTRAL")
+        controller.transferAction = ""
     }
 
     function cleanup() {
@@ -92,5 +110,23 @@ TestCase {
         focusSink.forceActiveFocus()
         tryCompare(controller, "steeringIntent", "NEUTRAL")
         verify(!handler.activeFocus)
+    }
+
+    function test_transferKeysCallController() {
+        keyPress(Qt.Key_BracketRight)
+        compare(controller.transferAction, "NEXT")
+        keyRelease(Qt.Key_BracketRight)
+
+        keyPress(Qt.Key_BracketLeft)
+        compare(controller.transferAction, "PREV")
+        keyRelease(Qt.Key_BracketLeft)
+
+        keyPress(Qt.Key_Return)
+        compare(controller.transferAction, "COMMIT")
+        keyRelease(Qt.Key_Return)
+
+        keyPress(Qt.Key_Backspace)
+        compare(controller.transferAction, "CANCEL")
+        keyRelease(Qt.Key_Backspace)
     }
 }
