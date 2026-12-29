@@ -2,7 +2,7 @@
 ## Master Game Design Specification and Decision Record
 
 **Document status:** Consolidated design baseline. Confirmed decisions are separated from proposals and unresolved details.  
-**Last consolidated:** 28 December 2026  
+**Last consolidated:** 29 December 2026  
 **Project/repository:** `grepm/orbit`  
 **Working title:** Orbit Janitor  
 **Primary product direction:** Standalone Linux desktop game, intended for Arch Linux/AUR distribution  
@@ -248,6 +248,7 @@ The exact CPU tiers, statistical accuracy, confidence model, and effects of dama
 
 - The primary product is a **standalone Linux desktop application**.
 - Arch Linux/AUR is an intended distribution target.
+- A playable browser build is a **desired delivery outcome for now**, because the project owner currently has no Arch Linux environment for testing. It does not replace the desktop product.
 - The game should not require the Omarchy top bar to run.
 - An Omarchy Quickshell plugin may be developed later if it proves useful; it is optional, not the primary product.
 
@@ -269,16 +270,15 @@ The exact theme-reading mechanism, palette format, file location, fallback behav
 
 ## 4.3 Technology choice
 
-**UNRESOLVED**
+**CONFIRMED — LATER PROJECT DECISION**
 
-Qt Quick/QML was discussed because the existing project uses QML and Omarchy-related interfaces. A standalone Qt Quick application was proposed by the assistant, but the user did not explicitly approve Qt Quick as the final implementation technology in the pasted design conversation.
+The current desktop implementation uses Qt 6 / Qt Quick, QML for presentation and keyboard input, a C++20 simulation core, and CMake. This architecture was approved on 28 December 2026 and is recorded in D-066.
 
-Therefore:
-- Do not treat Qt Quick as a locked requirement solely because it appeared in an assistant proposal.
-- Do not treat a C++ simulation core, JavaScript engine, or any particular architecture as approved.
-- Choose and document the final implementation architecture separately, after reviewing the current repository and technical constraints.
+- The C++ simulation core must remain independent of Qt and platform APIs where practical.
+- The same Qt Quick/C++ application is compiled to WebAssembly so the browser build can be tested on devices such as Chromebooks.
+- Browser gameplay is a desired delivery outcome for now because Arch Linux is not available for testing. The standalone Linux desktop remains the primary product.
 
-The confirmed requirement is the standalone Linux application, not a specific language or UI framework.
+Browser hosting, deployment, storage, and performance work remain open. These choices do not replace the confirmed Linux product direction.
 
 ## 4.4 Keyboard-only interaction
 
@@ -953,9 +953,10 @@ This section is the short-form authority for the current design baseline.
 | D-064 | The long-term objective is to reach Titan and make contact. |
 | D-065 | The game has persistent progression and a larger campaign thread. |
 | D-066 | The current desktop implementation uses Qt 6 / Qt Quick, QML presentation, a C++20 simulation core, and CMake. This technical architecture was approved on 28 December 2026. |
-| D-067 | The C++ simulation core must remain independent of Qt and platform APIs where practical, preserving the option of a future browser client. |
+| D-067 | The C++ simulation core must remain independent of Qt and platform APIs where practical, preserving the same core for the desktop application and the desired browser build. |
 | D-068 | Orbital motion uses an Earth-centred 2D coordinate system with kilometres and seconds, simplified Newtonian gravity, and thrust-driven acceleration. Approved 28 December 2026. |
 | D-069 | Orbital transfers are simulated journeys with accelerated, player-customisable real-time pacing. Longer physical transfers take longer in real time; the default cap is 120 seconds and players may lower it. Approved 28 December 2026. |
+| D-070 | A playable browser build is a desired delivery outcome for now because Arch Linux is not available for testing. The standalone Linux desktop remains the primary product. Confirmed 29 December 2026. |
 
 ---
 
@@ -981,7 +982,7 @@ The following ideas appeared in assistant messages or were discussed tentatively
 16. **A specific post-Titan free-roam or post-game mode.** Post-ending structure is open.
 17. **A particular campaign/base degradation rate, failure timer, or recovery grace period.** Not decided.
 18. **A particular save-slot count, autosave system, or campaign reset policy.** Not decided.
-19. **A browser edition of Orbit Janitor.** This is an exploratory possibility raised because the user currently has a Chromebook. No browser framework, port, hosting, or release commitment has been approved.
+19. **A specific browser hosting or public deployment plan.** Browser gameplay is desired for now (D-070), but public hosting, automatic deployment, and a long-term browser release commitment remain open.
 
 # 16. Explicitly ruled out or clarified approaches
 
@@ -1081,8 +1082,8 @@ These questions are intentionally left open. They should be answered collaborati
 - Exact colour palette and theme fallback.
 - Whether CRT effects are enabled by default for Retro 82.
 - Whether other Omarchy themes change only accents or additional styling.
-- Whether a browser edition should accompany or supplement the desktop application.
-- Browser presentation framework, graphics backend, and deployment model if a browser edition is pursued.
+- Whether the browser build remains a target after Arch Linux testing becomes available.
+- Browser hosting, deployment, storage, performance, and public access rules for the desired browser build.
 - Desktop packaging details.
 - Whether an optional Quickshell plugin is ever worth maintaining.
 
@@ -1106,7 +1107,7 @@ These are design constraints for future development, not a complete technical ar
 12. Keep the flight computer's voice useful and characterful without making messages obstructive.
 13. Do not require Omarchy, Quickshell, Aether, or Herdr for the standalone game.
 14. Verify current repository state and current technical documentation before choosing implementation details.
-15. Keep the C++ simulation core independent of Qt and platform APIs where practical, so a future browser client can be evaluated without rewriting game rules. A browser release is exploratory and is not currently approved.
+15. Keep the C++ simulation core independent of Qt and platform APIs where practical, so the standalone desktop application and the desired browser build share the same game rules. Browser gameplay is a desired delivery outcome for now (D-070); public hosting still needs explicit approval.
 16. Do not implement unresolved gameplay systems until the relevant design decisions are sufficiently specified.
 
 ---
@@ -1130,6 +1131,12 @@ For future design and implementation work:
 
 # 20. Change log
 
+## 29 December 2026 — Browser delivery correction
+
+- Confirmed that browser gameplay is a desired delivery outcome for now because Arch Linux is not available for testing (D-070).
+- Clarified that the browser build uses the same Qt Quick/C++ application and does not replace the standalone Linux primary product.
+- Moved the desktop technology architecture from the proposal list into the confirmed decisions register (D-066 to D-069).
+
 ## 28 December 2026 — Consolidation and clarification
 
 - Consolidated the user's full ideation conversation into a standalone specification.
@@ -1144,5 +1151,5 @@ For future design and implementation work:
 - Recorded Titan as the endgame colony and Mars as a separate possible destination.
 - Added the later confirmed hybrid orbital simulation decision.
 - Confirmed the Qt 6 / Qt Quick, QML, C++20, and CMake desktop implementation architecture.
-- Recorded a possible browser edition as exploratory only, with no platform commitment.
+- Recorded the browser edition as an open proposal at that time; this was superseded by the 29 December 2026 correction.
 - No gameplay code changes are implied by this document.

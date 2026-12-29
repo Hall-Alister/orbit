@@ -9,7 +9,7 @@
 
 ## Goal: first playable browser prototype
 
-The first playable milestone is a small, end-to-end orbital salvage expedition that can be launched and played in a browser. It is not the complete campaign or the final simulation.
+Browser gameplay is a desired delivery outcome for now because Arch Linux is not available for testing. The first playable milestone is a small, end-to-end orbital salvage expedition that can be launched and played in a browser. It is not the complete campaign or the final simulation. The standalone Linux desktop remains the primary product and shares the same core.
 
 The prototype should let a player:
 1. Deploy and control a maintenance satellite in a continuous Earth-centred orbit.
@@ -62,7 +62,7 @@ This separates the minimum transfer capability needed to prove the game loop fro
 
 ## Later milestones beyond the first prototype
 
-These are intentionally outside the #13–#20 estimate and may require another 3–5 or more PRs depending on scope:
+These are intentionally outside the #13–#21 estimate and may require another 3–5 or more PRs depending on scope:
 
 - Final manual trajectory plotting and high-precision waypoint-to-orbit mapping.
 - Computer-generated route recommendations and CPU-dependent prediction quality.
@@ -87,7 +87,7 @@ The exact meaning and desired behaviour of the proposed curl-based setup should 
 - Preserve the same application/core for Linux and WebAssembly unless evidence justifies a change.
 - Add deterministic automated tests with each system and keep Linux and WebAssembly CI green.
 - Prefer small vertical slices that can be played and evaluated over large collections of disconnected abstractions.
-- Do not merge PRs or publish a public build without explicit approval.
+- Do not publish a public browser build without explicit approval.
 
 ## Current baseline
 
@@ -97,4 +97,7 @@ As of 29 December 2026:
 - PR #14 adds bounded propellant storage and tank-backed satellite mass accounting; [push run 52308844481](https://github.com/grepm/orbit/actions/runs/52308844481) and [PR run 52308852841](https://github.com/grepm/orbit/actions/runs/52308852841) passed Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly.
 - PR #15 adds caller-configured fuel-backed lateral propulsion; [push run 52310705244](https://github.com/grepm/orbit/actions/runs/52310705244) and [PR run 52310714838](https://github.com/grepm/orbit/actions/runs/52310714838) passed both CI targets.
 - PR #16 adds explicit continuous transfer burn-sequence execution; [run 52312517719](https://github.com/grepm/orbit/actions/runs/52312517719) passed Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly, including headless Chrome startup.
+- PR #12 prepares the separate manual-only GitHub Pages workflow. Public deployment has not been performed.
+- PR #17 adds wall-clock paced continuous transfer execution, and its CI failure caused by a literal `\n` sequence in `tests/CMakeLists.txt` is fixed.
+- Browser gameplay is a desired delivery outcome for now because Arch Linux testing is unavailable.
 - The current application is still a technical orbital preview, not a playable salvage loop.

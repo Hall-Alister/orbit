@@ -7,6 +7,12 @@
 
 namespace orbit::core {
 
+namespace {
+// Whole steps must not be lost when several fractional wall-clock updates add
+// up to an exact step with tiny floating-point error (for example 0.4 + 0.6).
+constexpr double StepCreditEpsilon = 1e-9;
+}
+
 bool PacedTransferExecution::start(
     std::vector<TransferBurn> burns,
     const OrbitalRuntime &runtime,
@@ -68,10 +74,12 @@ std::uint32_t PacedTransferExecution::advance(
     }
 
     fractionalStepCredit_ += addedCredit;
+    const double wholeStepLimit = std::min(
+        static_cast<double>(sequence_.remainingSteps()),
+        static_cast<double>(std::numeric_limits<std::uint32_t>::max()));
     const double boundedWholeSteps = std::min(
-        std::floor(fractionalStepCredit_),
-        std::min(static_cast<double>(sequence_.remainingSteps()),
-                 static_cast<double>(std::numeric_limits<std::uint32_t>::max())));
+        std::floor(fractionalStepCredit_ + StepCreditEpsilon),
+        wholeStepLimit);
     const std::uint64_t wholeSteps =
         static_cast<std::uint64_t>(boundedWholeSteps);
 
@@ -83,8 +91,9 @@ std::uint32_t PacedTransferExecution::advance(
             return completed;
         }
         ++completed;
-        fractionalStepCredit_ -= 1.0;
     }
+    fractionalStepCredit_ = std::max(
+        0.0, fractionalStepCredit_ - static_cast<double>(wholeSteps));
 
     if (sequence_.status() == TransferBurnSequence::Status::Completed) {
         fractionalStepCredit_ = 0.0;

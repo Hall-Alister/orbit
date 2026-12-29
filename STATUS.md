@@ -8,7 +8,7 @@
 
 ## Where the project is now
 
-Orbit Janitor has a working technical foundation, not yet a playable salvage game. The Qt Quick application displays a live Earth-centred orbital preview. The C++ simulation runs independently of the interface, and the same application builds for Qt WebAssembly. Draft PRs #13–#17 add deterministic orbital debris, bounded propellant storage with tank-backed mass accounting, caller-configured fuel-backed lateral propulsion, continuous burn-sequence execution, and wall-clock paced transfer execution.
+Orbit Janitor has a working technical foundation, not yet a playable salvage game. The Qt Quick application displays a live Earth-centred orbital preview. The C++ simulation runs independently of the interface, and the same application builds for Qt WebAssembly. Browser gameplay is a desired delivery outcome for now because Arch Linux is unavailable for testing. The core stack through PR #17 adds deterministic orbital debris, bounded propellant storage with tank-backed mass accounting, caller-configured fuel-backed lateral propulsion, continuous burn-sequence execution, and wall-clock paced transfer execution.
 
 ## What exists
 
@@ -16,7 +16,7 @@ Orbit Janitor has a working technical foundation, not yet a playable salvage gam
 - **Orbital diagnostics:** specific energy, angular momentum, eccentricity, periapsis, apoapsis, and orbital period where bound.
 - **Runtime coordinator:** connects fixed-step scheduling to the orbital simulation and safely faults if integration fails.
 - **Transfer pacing:** maps physical transfer duration to configurable real time, capped at 120 seconds.
-- **Transfer execution:** executes caller-authored burn segments continuously, one fixed simulation step at a time. It recalculates mass as fuel is consumed and supports cancellation and fuel-exhaustion aborts. It does not calculate routes or waypoints.
+- **Transfer execution:** executes caller-authored burn segments continuously, one fixed simulation step at a time. It recalculates mass as fuel is consumed and supports cancellation and fuel-exhaustion aborts. Paced transfer execution connects those steps to measured wall-clock time. It does not calculate final routes or waypoints.
 - **Thrust physics:** converts caller-supplied force and total mass into acceleration using Newton's second law.
 - **Flight-command controller:** stores left/right/neutral steering intent, resolves it against current orbital velocity, and can apply caller-supplied force and mass to the runtime.
 - **Keyboard input:** reusable QML FlightKeyboardHandler maps A/D and H/L to left/right intent. Key-down/up, opposing keys, auto-repeat suppression, and focus-loss clearing are handled. Steering is currently intent-only; it does not apply thrust because force, mass composition, and fuel rules are not yet defined.
@@ -45,16 +45,15 @@ The Chrome check confirms Qt startup and rendering-host creation. It does not pr
 
 ## Next implementation
 
-1. Complete PR #16's transfer burn-sequence validation.
-2. Build the prototype navigation layer that supplies explicit transfer plans, while keeping final manual waypoint mapping and route geometry open.
-3. Add salvage collection, cargo, docking, and the smallest repeatable expedition loop.
-4. Follow the staged milestones in [ROADMAP.md](ROADMAP.md); the current estimate is nine gameplay PRs after #11.
+1. Build PR #18: a small prototype navigation layer that supplies explicit transfer burn sequences and a player-facing select/commit flow, while keeping final manual waypoint mapping and route geometry open.
+2. Add salvage collection, cargo, docking, and the smallest repeatable expedition loop.
+3. Follow the staged milestones in [ROADMAP.md](ROADMAP.md); the current estimate is nine gameplay PRs after #11, targeting PR #21.
 
 ## Browser preview
 
-The WebAssembly target reuses the Qt Quick/C++ application rather than maintaining a separate JavaScript frontend. Headless Chrome startup is validated, but interactive browser input, sustained rendering, background-tab timing, and storage still need device-level testing.
+Browser gameplay is a desired delivery outcome for now because Arch Linux is unavailable for testing. The WebAssembly target reuses the Qt Quick/C++ application rather than maintaining a separate JavaScript frontend. Headless Chrome startup is validated, but interactive browser input, sustained rendering, background-tab timing, and storage still need device-level testing.
 
-The GitHub Pages workflow is manual-only and has not been deployed. Public publishing is separate from CI.
+The GitHub Pages workflow in [docs/BROWSER_PREVIEW.md](docs/BROWSER_PREVIEW.md) is manual-only and has not been deployed. Public publishing is separate from CI and needs explicit approval.
 
 ## Development roadmap
 
@@ -62,12 +61,12 @@ The first playable browser prototype is currently estimated at approximately nin
 
 ## Pull requests
 
-PR [#11](https://github.com/grepm/orbit/pull/11) is the single cumulative core/browser-validation review against `main`. PRs #1–#10 were closed as superseded; their branches and commits remain. PR #12 remains separate for manual-only Pages deployment. No merge or public deployment has been performed.
+The core and browser stack through PR #17, plus the manual-only Pages workflow files from PR #12, is consolidated into `main` after CI validation. Earlier stacked branches are superseded. No public deployment has been performed; the Pages workflow still needs explicit approval and Pages configuration.
 
 ## Important limits
 
 - The project is not yet the first playable salvage loop.
-- Core debris-world, fuel, and transfer-execution primitives now exist in draft PRs #13–#17. Collision/docking/capture, cargo, base upkeep, campaign save, and narrative progression are not yet implemented in the playable application.
+- Core debris-world, fuel, propulsion, and transfer-execution primitives now exist in the stack through PR #17. Collision/docking/capture, cargo, base upkeep, campaign save, and narrative progression are not yet implemented in the playable application.
 - Installed components contribute mass, but do not yet derive thrust, power, CPU, scoop, or other performance.
 - The core can now apply caller-configured fuel-backed lateral thrust. The Qt application still exposes steering intent rather than selecting final force, mass-flow, and mass values.
 - Do not invent unresolved gameplay rules to accelerate implementation; DESIGN.md remains authoritative.

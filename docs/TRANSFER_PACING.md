@@ -43,11 +43,15 @@ how much simulation time to advance per real second during an active transfer.
 
 ## Implementation boundary
 
-The current code calculates pacing and the required simulation rate. It does
-not yet start/stop a transfer, execute a route, update QML progress, or connect
-the rate to SimulationController. Those responsibilities belong to the
-transfer-execution layer, which must be designed after the trajectory solver.
+The pacing utility calculates pacing and the required simulation rate.
+PacedTransferExecution connects that rate to a caller-authored burn sequence,
+executes whole fixed simulation steps through OrbitalRuntime, keeps fractional
+step credit, and exposes progress, completion, and cancellation. It does not
+calculate a route or final waypoints. The prototype navigation layer supplies
+the explicit burn plans; final manual trajectory plotting remains deferred.
 
 The pacing utility is Qt-independent and validates its inputs/settings. Its
 tests verify monotonicity, the two-minute ceiling, custom settings, rate
-consistency, and invalid-input rejection.
+consistency, and invalid-input rejection. Paced-transfer tests verify exact
+fixed-step pacing, fractional credit, invalid deltas, cancellation, replacement,
+and fuel-failure aborts.

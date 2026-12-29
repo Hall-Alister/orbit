@@ -1,6 +1,6 @@
 # Orbit Janitor
 
-A standalone, keyboard-first orbital salvage and maintenance game for Linux.
+A keyboard-first orbital salvage and maintenance game. The primary product is a standalone Linux desktop game. A playable browser build is also a desired delivery outcome for now because Arch Linux is not available for testing.
 
 The current plain-language project dashboard is [STATUS.md](STATUS.md). The canonical gameplay specification and decision register is in [DESIGN.md](DESIGN.md). The technical architecture is documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and the current implementation handoff is in [docs/DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md).
 
@@ -10,7 +10,7 @@ The current plain-language project dashboard is [STATUS.md](STATUS.md). The cano
 
 The repository currently contains a live orbital simulation preview, a Qt-independent orbital dynamics core, orbital diagnostics, transfer-time pacing primitives, a core flight-command controller, bounded propellant storage, fuel-backed lateral propulsion, caller-authored continuous transfer burn execution, a satellite component assembly with inventory transfers, and explicit satellite mass accounting. The native Qt application builds and has automated startup and test coverage. A separate Qt WebAssembly build is working in CI, including a headless Chrome startup check, so the same application can be tested in a browser on devices such as Chromebooks.
 
-The browser build is experimental. CI checks the complete Qt runtime package and has now passed a headless Chrome startup smoke test. Interactive testing on a real Chrome/Chromebook device is still required before browser support can be claimed.
+Browser gameplay is a desired delivery outcome for now. CI checks the complete Qt runtime package and has passed a headless Chrome startup smoke test. Interactive testing on a real Chrome/Chromebook device is still required before browser gameplay can be claimed complete. A manual-only Pages workflow is prepared in [docs/BROWSER_PREVIEW.md](docs/BROWSER_PREVIEW.md); it has not been deployed.
 
 ## Current technology
 
@@ -18,7 +18,7 @@ The browser build is experimental. CI checks the complete Qt runtime package and
 - QML presentation and keyboard-driven interface
 - C++20 simulation core, independent of Qt
 - CMake build system
-- GitHub Actions for native and experimental WebAssembly build validation
+- GitHub Actions for native and WebAssembly build validation
 
 The standalone desktop application does not depend on Quickshell or Omarchy. Optional Omarchy integration may be considered later. The core is kept separate from presentation and platform code so another client can be evaluated without rewriting simulation rules.
 
@@ -41,7 +41,7 @@ The standalone desktop application does not depend on Quickshell or Omarchy. Opt
 - A satellite mass calculation that combines caller-supplied non-component dry mass, installed component mass, and propellant mass, feeding the Newton's-second-law thrust conversion. It defines no hull or fuel values.
 - Read-only live orbital telemetry for eccentricity, periapsis, apoapsis, and orbital period, derived from the existing C++ orbital-elements core.
 - Deterministic core tests and Qt application-layer tests, run through CTest.
-- A separate CI experiment that attempts to build the Qt Quick application for single-threaded WebAssembly.
+- A CI job that builds the same Qt Quick application for single-threaded WebAssembly and runs a headless Chrome startup check.
 
 The preview deploys a deterministic 7,000 km circular Earth-orbit test scenario and displays the satellite, orbit, orbital radius, speed, simulation time, and step count. This is a technical test scenario, not a confirmed campaign starting orbit.
 
@@ -70,12 +70,14 @@ ctest --test-dir build --output-on-failure
 ./build/orbit-janitor
 ```
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for dependency boundaries, performance rules, and the current WebAssembly experiment.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for dependency boundaries, performance rules, and the WebAssembly delivery details.
 
 ## Browser direction
 
-The browser experiment uses Qt for WebAssembly to reuse the existing Qt Quick interface and C++ application layer. It is not a separate web implementation and is not yet a supported release target. CI packages the generated HTML, JavaScript, WebAssembly binary, Qt loader, and Qt splash asset as one artifact, then runs a headless Chrome startup check. The latest full run passed. That check is not a substitute for interactive testing of rendering, keyboard focus/input, and simulation behaviour when the tab is backgrounded on a real Chromebook.
+Browser gameplay is a desired delivery outcome for now because Arch Linux is not available for testing. The browser build uses Qt for WebAssembly and reuses the existing Qt Quick interface and C++ application layer; it is not a separate web implementation. The standalone Linux desktop remains the primary product.
+
+CI packages the generated HTML, JavaScript, WebAssembly binary, Qt loader, and Qt splash asset as one artifact, then runs a headless Chrome startup check. That check is not a substitute for interactive testing of rendering, keyboard focus/input, and simulation behaviour when the tab is backgrounded on a real Chromebook. See [docs/BROWSER_PREVIEW.md](docs/BROWSER_PREVIEW.md) for the manual Pages preview workflow. Public hosting is separate from CI and requires explicit approval.
 
 ## Contributing and design changes
 
-Check [DESIGN.md](DESIGN.md) before changing gameplay rules. Keep core simulation code independent of Qt, keep QML out of authoritative physics, and use draft pull requests for review. Do not merge the current stacked pull requests without explicit project-owner approval.
+Check [DESIGN.md](DESIGN.md) before changing gameplay rules. Keep core simulation code independent of Qt and keep QML out of authoritative physics. Do not publish a public browser build without explicit project-owner approval.

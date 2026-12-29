@@ -71,7 +71,7 @@ The QML interaction test suite exercises the actual reusable handler component w
 6. Profile before adding threads, object pools, SIMD, or other complexity.
 7. Keep deterministic calculations deterministic. Randomness should later be supplied through an explicit seeded source, not hidden global state.
 
-The core contains the SimulationClock, OrbitalSimulation, OrbitalRuntime, OrbitalElements, TransferPacing, LateralSteering, ThrustPhysics, FlightCommandController, PropellantTank, PropulsionController, TransferBurnSequence, ComponentState, ComponentInventory, SatelliteAssembly, and SatelliteMass. These provide fixed-step orbital motion, derived two-body diagnostics, caller-supplied lateral thrust conversion, bounded propellant storage, fuel-backed lateral thrust, explicit caller-authored transfer burn execution, component ownership and mass accounting, and configurable presentation-time pacing. TransferBurnSequence does not calculate trajectories, waypoints, or routes.
+The core contains the SimulationClock, OrbitalSimulation, OrbitalDebris, OrbitalRuntime, OrbitalElements, TransferPacing, LateralSteering, ThrustPhysics, FlightCommandController, PropellantTank, PropulsionController, TransferBurnSequence, PacedTransferExecution, ComponentState, ComponentInventory, SatelliteAssembly, and SatelliteMass. These provide fixed-step orbital motion, deterministic debris models, derived two-body diagnostics, caller-supplied lateral thrust conversion, bounded propellant storage, fuel-backed lateral thrust, explicit caller-authored transfer burn execution, paced execution, component ownership and mass accounting, and configurable presentation-time pacing. TransferBurnSequence does not calculate trajectories, waypoints, or routes.
 
 ## Testing
 
@@ -108,13 +108,13 @@ Implementation patterns were checked against Qt 6.8 documentation. The project m
 
 ## Browser delivery: Qt for WebAssembly
 
-The confirmed product direction remains a standalone Linux desktop application. A browser edition is being evaluated as an additional way to make the game playable on devices such as Chromebooks; it does not replace the desktop target or make browser delivery a confirmed release requirement.
+The primary product remains a standalone Linux desktop application. Browser gameplay is a desired delivery outcome for now because Arch Linux is not available for testing. The browser build lets the game be played on devices such as Chromebooks and shares the same Qt Quick/C++ application and core. It does not replace the desktop target.
 
 The browser target compiles the same Qt Quick interface and C++ application adapter to WebAssembly. CI uses the single-threaded `wasm_singlethread` kit. Qt 6.8's WebAssembly binaries are paired with Emscripten 3.1.56. The browser job checks the generated HTML, JavaScript, Wasm binary, Qt loader, and referenced logo before uploading the complete runtime.
 
 Headless Chrome serves the generated files and checks that Qt hides its loading spinner, reveals the application screen, and creates its rendering shadow host. This verifies startup and rendering-host creation, not full gameplay, keyboard input, sustained rendering, browser storage, or background-tab timing.
 
-Remaining browser device checks include keyboard focus and key handling, rendering/backend compatibility, simulation timing while a tab is backgrounded, startup/download size, and browser storage.
+Remaining browser device checks include keyboard focus and key handling, rendering/backend compatibility, simulation timing while a tab is backgrounded, startup/download size, and browser storage. The manual-only GitHub Pages workflow is documented in [BROWSER_PREVIEW.md](BROWSER_PREVIEW.md); public deployment still needs explicit approval.
 
 ## Deliberately deferred
 
@@ -126,7 +126,7 @@ Remaining browser device checks include keyboard focus and key handling, renderi
 - Resource and asset pipeline.
 - Theme file discovery and Omarchy palette adapter.
 - AUR packaging and optional Quickshell integration.
-- Browser deployment and storage adapter.
+- Public browser deployment and storage adapter.
 
 ## Orbital runtime integration
 
