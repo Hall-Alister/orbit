@@ -41,6 +41,29 @@ Preserve existing architecture and reuse working systems. Do not introduce a new
 
 The current foundation includes fixed-step orbital simulation, orbital diagnostics, a runtime coordinator, caller-configured propulsion and fuel, continuous caller-authored transfer execution, prototype navigation, component inventory/assembly, and a Qt Quick preview. Consult the code and architecture document for exact current behaviour. Do not mistake prototypes or engineering placeholders for completed gameplay.
 
+## Multi-agent debate and actions
+
+Use Herdr's multi-agent workflow for substantive design, architecture, or implementation proposals when the required agents and CLI are available.
+
+- **Partner agent:** if you are `architect`, your partner is `critic`; if you are `critic`, your partner is `architect`.
+- **Send a proposal or counter-argument:**
+  ```sh
+  herdr agent prompt <partner> "<msg>" --wait
+  ```
+- **Read the partner's latest unwrapped response:**
+  ```sh
+  herdr agent read <partner> --source recent-unwrapped --lines 100
+  ```
+- **Invoke an available workspace plugin action:**
+  ```sh
+  herdr plugin action invoke <plugin.action_id>
+  ```
+- **Debate limit:** complete no more than three rounds. A round consists of one proposal/counter-argument exchange and review of the partner's response. Do not continue debating indefinitely.
+- **Before editing files:** stop the debate after at most three rounds and write a concise summary of the proposal, strongest objections, resolved disagreements, remaining uncertainty, and consensus. Only then begin implementation.
+- **No false consensus:** if the agents still disagree after three rounds, record the disagreement and ask the project owner when it affects design, architecture, scope, or another owner-controlled decision. Do not resolve a gameplay ambiguity by majority vote.
+- **Unavailable tools:** if Herdr, either partner agent, or a required plugin action is unavailable, do not pretend it ran. State the limitation and proceed only with independent work that does not require the missing capability.
+- **Owner authority:** agent consensus is advisory. It cannot override `DESIGN.md`, project-owner decisions, security requirements, or the approval gates elsewhere in this file.
+
 ## Implementation approach
 
 - Work toward the next meaningful **vertical gameplay milestone**, using the exit criteria in `ROADMAP.md`. Avoid stopping after isolated classes, disconnected abstractions, or a successful compile when the milestone remains incomplete.
