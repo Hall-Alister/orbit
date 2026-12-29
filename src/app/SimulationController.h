@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/CargoHold.h"
 #include "core/FlightCommandController.h"
 #include "core/ManualFlightController.h"
 #include "core/OrbitalElements.h"
@@ -8,6 +9,8 @@
 #include "core/PacedTransferExecution.h"
 #include "core/PropellantTank.h"
 #include "core/PrototypeNavigation.h"
+#include "core/PrototypeSalvage.h"
+#include "core/SalvageField.h"
 
 #include <QElapsedTimer>
 #include <QObject>
@@ -56,6 +59,17 @@ class SimulationController : public QObject {
     Q_PROPERTY(bool hasOrbitalPeriod READ hasOrbitalPeriod NOTIFY telemetryChanged)
     Q_PROPERTY(double propellantMassKg READ propellantMassKg NOTIFY telemetryChanged)
     Q_PROPERTY(double propellantCapacityKg READ propellantCapacityKg NOTIFY telemetryChanged)
+    Q_PROPERTY(double captureRadiusKm READ captureRadiusKm CONSTANT)
+    Q_PROPERTY(double cargoCapacityKg READ cargoCapacityKg CONSTANT)
+    Q_PROPERTY(double cargoMassKg READ cargoMassKg NOTIFY salvageChanged)
+    Q_PROPERTY(double cargoRemainingKg READ cargoRemainingKg NOTIFY salvageChanged)
+    Q_PROPERTY(double totalSatelliteMassKg READ totalSatelliteMassKg NOTIFY telemetryChanged)
+    Q_PROPERTY(QVariantList debrisContacts READ debrisContacts NOTIFY salvageChanged)
+    Q_PROPERTY(QVariantList cargoMaterialEntries READ cargoMaterialEntries NOTIFY salvageChanged)
+    Q_PROPERTY(QVariantList cargoComponentEntries READ cargoComponentEntries NOTIFY salvageChanged)
+    Q_PROPERTY(QString nearestDebrisName READ nearestDebrisName NOTIFY salvageChanged)
+    Q_PROPERTY(double nearestDebrisDistanceKm READ nearestDebrisDistanceKm NOTIFY salvageChanged)
+    Q_PROPERTY(QString nearestDebrisDetail READ nearestDebrisDetail NOTIFY salvageChanged)
     Q_PROPERTY(QVariantList currentOrbitPathKm READ currentOrbitPathKm NOTIFY visualizationChanged)
     Q_PROPERTY(QVariantList selectedTransferArcKm READ selectedTransferArcKm NOTIFY visualizationChanged)
     Q_PROPERTY(QVariantList selectedTransferOrbitKm READ selectedTransferOrbitKm NOTIFY visualizationChanged)
@@ -111,6 +125,17 @@ public:
     [[nodiscard]] bool hasOrbitalPeriod() const noexcept;
     [[nodiscard]] double propellantMassKg() const noexcept;
     [[nodiscard]] double propellantCapacityKg() const noexcept;
+    [[nodiscard]] double captureRadiusKm() const noexcept;
+    [[nodiscard]] double cargoCapacityKg() const noexcept;
+    [[nodiscard]] double cargoMassKg() const noexcept;
+    [[nodiscard]] double cargoRemainingKg() const noexcept;
+    [[nodiscard]] double totalSatelliteMassKg() const noexcept;
+    [[nodiscard]] QVariantList debrisContacts() const;
+    [[nodiscard]] QVariantList cargoMaterialEntries() const;
+    [[nodiscard]] QVariantList cargoComponentEntries() const;
+    [[nodiscard]] QString nearestDebrisName() const;
+    [[nodiscard]] double nearestDebrisDistanceKm() const noexcept;
+    [[nodiscard]] QString nearestDebrisDetail() const;
     [[nodiscard]] QVariantList currentOrbitPathKm() const;
     [[nodiscard]] QVariantList selectedTransferArcKm() const;
     [[nodiscard]] QVariantList selectedTransferOrbitKm() const;
@@ -156,6 +181,7 @@ signals:
     void flightComputerMessageChanged();
     void navigationChanged();
     void visualizationChanged();
+    void salvageChanged();
 
 private:
     enum class State { Stowed, Running, Paused };
@@ -165,10 +191,13 @@ private:
     [[nodiscard]] static QVariantList toPointList(
         const std::vector<core::Vector2> &points);
     [[nodiscard]] core::PrototypeTransferPlan selectedTransferPlan() const noexcept;
-    void resetPrototypeNavigationState() noexcept;
+    [[nodiscard]] core::PrototypeNavigationSettings flightNavigationSettings() const noexcept;
+    void resetPrototypeNavigationState();
     void resetTrail() noexcept;
     void appendTrailPoint();
     void refreshVisualization();
+    void updateSalvagePresentation();
+    void handleSalvageEvents(const std::vector<core::SalvageEvent> &events);
     void setFlightComputerMessage(const QString &message);
     void setSteering(core::LateralSteeringDirection direction);
     void onTimerTick();
@@ -180,6 +209,9 @@ private:
     core::FlightCommandController flightCommands_;
     core::PrototypeNavigationSettings navigationSettings_;
     core::TransferPacingSettings pacingSettings_;
+    core::PrototypeSalvageSettings salvageSettings_;
+    core::CargoHold cargoHold_;
+    core::SalvageField salvageField_;
     core::TransferTrajectoryPreview activeTransferPreview_;
     bool hasActiveTransferPreview_ = false;
     QVariantList currentOrbitPathKm_;
@@ -188,6 +220,14 @@ private:
     QVariantList otherTransferArcKm_;
     QVariantList otherTransferOrbitKm_;
     QVariantList flightTrailKm_;
+    QVariantList debrisContacts_;
+    QVariantList cargoMaterialEntries_;
+    QVariantList cargoComponentEntries_;
+    QString nearestDebrisName_;
+    QString nearestDebrisDetail_;
+    double nearestDebrisDistanceKm_ = 0.0;
+    double salvagePresentationAccumulatorSeconds_ = 0.0;
+    double salvageNotifyAccumulatorSeconds_ = 0.0;
     bool hasSelectedTransferPreview_ = false;
     double selectedTransferPostEccentricity_ = 0.0;
     double selectedTransferPostPeriapsisKm_ = 0.0;

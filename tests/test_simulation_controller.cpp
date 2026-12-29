@@ -1,4 +1,5 @@
 #include "app/SimulationController.h"
+#include "core/ThrustPhysics.h"
 
 #include <QtTest/QtTest>
 
@@ -24,6 +25,16 @@ private slots:
         QVERIFY(!controller.flightComputerMessage().isEmpty());
         QVERIFY(!controller.currentOrbitPathKm().isEmpty());
         QVERIFY(controller.flightTrailKm().isEmpty());
+        QCOMPARE(controller.captureRadiusKm(), 400.0);
+        QCOMPARE(controller.cargoCapacityKg(), 20.0);
+        QCOMPARE(controller.cargoMassKg(), 0.0);
+        QCOMPARE(controller.cargoRemainingKg(), 20.0);
+        QVERIFY(std::abs(controller.totalSatelliteMassKg() - 110.0) < 1e-12);
+        QCOMPARE(controller.debrisContacts().size(), 4);
+        QVERIFY(!controller.nearestDebrisName().isEmpty());
+        QVERIFY(!controller.nearestDebrisDetail().isEmpty());
+        QVERIFY(controller.cargoMaterialEntries().isEmpty());
+        QVERIFY(controller.cargoComponentEntries().isEmpty());
     }
 
     void translatesSteeringIntent()
@@ -91,6 +102,74 @@ private slots:
         QCOMPARE(controller.state(), QStringLiteral("RUNNING"));
         controller.stopSimulation();
         QCOMPARE(controller.state(), QStringLiteral("STOWED"));
+    }
+
+    void capturesInitialSalvageAndTracksCargoMass()
+    {
+        orbit::app::SimulationController controller;
+        controller.deploySatellite();
+        QTRY_VERIFY_WITH_TIMEOUT(controller.cargoMassKg() > 0.0, 1000);
+        QVERIFY(std::abs(controller.cargoMassKg() - 3.5) < 1e-9);
+        QCOMPARE(controller.cargoMaterialEntries().size(), 2);
+        QVERIFY(controller.cargoComponentEntries().isEmpty());
+        QCOMPARE(controller.debrisContacts().size(), 3);
+        QVERIFY(std::abs(
+                    controller.cargoRemainingKg()
+                    - (controller.cargoCapacityKg() - controller.cargoMassKg()))
+                < 1e-9);
+        QVERIFY(std::abs(
+                    controller.totalSatelliteMassKg()
+                    - (100.0 + controller.cargoMassKg()
+                       + controller.propellantMassKg()))
+                < 1e-9);
+        QVERIFY(controller.totalSatelliteMassKg() > 113.0);
+        QVERIFY(controller.flightComputerMessage().contains(
+            QStringLiteral("SALVAGE")));
+        QVERIFY(controller.nearestDebrisName() != QStringLiteral("Solar Panel Shard"));
+
+        const QVariantList before = controller.debrisContacts();
+        QVERIFY(before.size() == 3);
+        const double beforeX = before[0].toMap().value(QStringLiteral("xKm")).toDouble();
+        const double beforeY = before[0].toMap().value(QStringLiteral("yKm")).toDouble();
+        QTest::qWait(150);
+        const QVariantList after = controller.debrisContacts();
+        QVERIFY(after.size() == 3);
+        const double afterX = after[0].toMap().value(QStringLiteral("xKm")).toDouble();
+        const double afterY = after[0].toMap().value(QStringLiteral("yKm")).toDouble();
+        QVERIFY(beforeX != afterX || beforeY != afterY);
+
+        controller.stopSimulation();
+        QCOMPARE(controller.cargoMassKg(), 0.0);
+        QVERIFY(controller.cargoMaterialEntries().isEmpty());
+        QVERIFY(controller.cargoComponentEntries().isEmpty());
+        QCOMPARE(controller.debrisContacts().size(), 4);
+    }
+
+    void cargoMassReducesManualThrustAcceleration()
+    {
+        orbit::app::SimulationController controller;
+        controller.deploySatellite();
+        QTRY_VERIFY_WITH_TIMEOUT(controller.cargoMassKg() > 0.0, 1000);
+        controller.setSteeringLeft();
+        QTRY_VERIFY_WITH_TIMEOUT(
+            std::hypot(controller.thrustAccelerationXKmPerSecondSquared(),
+                       controller.thrustAccelerationYKmPerSecondSquared()) > 0.0,
+            1000);
+        const double magnitude = std::hypot(
+            controller.thrustAccelerationXKmPerSecondSquared(),
+            controller.thrustAccelerationYKmPerSecondSquared());
+        const double totalMassKg = controller.totalSatelliteMassKg();
+        const auto expected =
+            orbit::core::calculateThrustAccelerationMagnitudeKmPerSecondSquared(
+                100.0, totalMassKg);
+        const auto cargoFree =
+            orbit::core::calculateThrustAccelerationMagnitudeKmPerSecondSquared(
+                100.0, 110.0);
+        QVERIFY(expected.has_value() && cargoFree.has_value());
+        QVERIFY(std::abs(magnitude - *expected) < 1e-6);
+        QVERIFY(magnitude < *cargoFree);
+        QVERIFY(totalMassKg > 113.0);
+        controller.stopSimulation();
     }
 
     void manualThrustConsumesFuelAndChangesOrbit()
