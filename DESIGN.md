@@ -532,11 +532,19 @@ The owner supplied the following expanded component and system families. The fam
 | Structure and protection | Structural frame, metal sheeting, insulation, impact shielding | Frame is the foundation; frames could differ in mass, mounting capacity, and durability. Metal sheeting is a structural material and repair/fabrication/reinforcement resource. Insulation protects components from environmental and temperature damage. Impact shielding trades extra mass for reduced collision damage. |
 | Connections and infrastructure | Cables, junction boxes, radiators | Cables carry power or data; damaged connections could disable functional equipment. Junction boxes connect and distribute systems and could provide construction connection points. Radiators remove excess heat, potentially important for powerful CPUs and energy-intensive equipment. |
 
-**UNRESOLVED — installed component versus consumable classification**
+**CONFIRMED — 29 December 2026 (Stage 1 answers)**
 
-The owner's component list places cables, insulation, and metal sheeting in system families. The owner's development instructions also classify cables, metal sheeting, and insulation as consumable resources used up in repair and fabrication, and state that they must not be classified as installed components. Metal sheeting is explicitly described as a structural and repair/fabrication resource. Cables and insulation are also described as installed systems that can be damaged or protect equipment. Their exact classification as installed component, consumable resource, or both must be resolved before construction or repair recipes are implemented.
+- Cables and insulation have a dual role. They can exist as installed systems with condition that can be damaged or protect equipment. They can also be consumed as resources in repair and fabrication recipes.
+- Metal sheeting is a consumable resource only. It is used in repair and fabrication and is not classified as an installed component.
+- Mounting uses typed slots. Each slot accepts only the compatible type. Frame recipes define their slots.
+- The flight controller is a separate installed component and an optional upgrade. The CPU remains the primary computing component.
+- The first-version functional set is core flight plus power dependency. Deferred members of the listed families remain planned. Hard mode remains planned as selectable from the start once it is implemented.
+- The starting state after New Run is one basic satellite in the hangar. Its exact component list remains open.
 
-The exact number of component slots, mounting rules, and whether every satellite must contain at least one of each type are not decided.
+**DETAILS OPEN**
+- Exact number and layout of typed slots per frame, and whether every satellite must contain at least one of each type.
+- Exact member list in the first-version functional set and which members are deferred.
+- Component statistics, mass, quality levels, and rarity categories.
 
 ## 8.2 Rarity, quality, and condition
 
@@ -590,7 +598,7 @@ The user also described the flight computer identifying a route to find the mate
 - Whether all component types can be repaired.
 - Whether a component can be repaired while installed.
 - Exact upgrade/replacement interface.
-- Whether cables, insulation, and metal sheeting are installed components, consumables, or both (see 8.1.1).
+- Cables and insulation can be both installed systems and consumables; metal sheeting is consumable only (see 8.1.1). Resolved 29 December 2026.
 
 ## 8.5 Satellite construction and hangar
 
@@ -602,6 +610,7 @@ The user also described the flight computer identifying a route to find the mate
 - Only one expedition/run is active at a time.
 - Launch is a simple pop-up window with a launch action. The interface must remain keyboard-accessible; "click launch" does not remove the keyboard-only rule.
 - Construction uses fixed recipes. A recipe can require several units of materials or components, and available recipes depend on what is currently in the player's inventory.
+- **Construction model (confirmed 29 December 2026):** Construction combines a fixed frame/chassis recipe with player choice of compatible parts mounted in typed slots. Several crafting recipes exist, including alternative material variants for the same frame. For example, a chassis can use scrap metal and ordinary metal instead of ordinary metal alone. The chosen material variant affects how easily the frame loses condition (durability). The owner clarified that "several yk" meant several crafting recipes, not a unit.
 
 The user selected the hangar approach for additional satellites, with fleet-style independent operations left as a possible future expansion or something that might make sense at larger scale or on another planet.
 
@@ -609,11 +618,10 @@ The user selected the hangar approach for additional satellites, with fleet-styl
 The user was interested in fleet expansion later, but did not confirm independent satellites performing autonomous salvage operations as a launch requirement.
 
 **UNRESOLVED**
-- Exact contents and amounts of each fixed construction recipe, and what the owner's "several yk" unit means.
-- Whether construction combines a fixed frame recipe with free choice of compatible components, a fully fixed bill of materials, or another model.
-- Component slots, mounting capacity, size classes, and compatibility rules.
-- Which component families and optional members are required in the first playable satellite and which are later upgrades.
-- Whether the flight controller is a separate installed component from the CPU.
+- Exact contents, material variants, amounts, and units of each fixed construction recipe.
+- Exact number and layout of typed slots per frame, and which parts fit each slot.
+- Exact member list of the first-version functional set and the components of the New Run basic satellite.
+- Exact durability effect of frame material variants.
 - Whether satellites can be dismantled.
 - Whether multiple satellites can be deployed in later campaign stages.
 
@@ -720,6 +728,7 @@ Quitting from the station menu is a normal application-exit action and is not it
 - Launch is a simple pop-up window with a launch action. All core interactions must remain keyboard-accessible; "click launch" in the owner's description does not remove the keyboard-only requirement.
 - New Expedition sends the satellite/player out again for another pass without erasing campaign progress.
 - New Run is a factory reset. It erases storyline progress, recovered-component progress, all satellites, and all other campaign progress.
+- The starting state after New Run is one basic satellite in the hangar. Confirmed 29 December 2026; the basic satellite's exact components are open.
 
 **DETAILS OPEN**
 - The exact arrival radius or condition that triggers automatic docking.
@@ -1049,6 +1058,12 @@ This section is the short-form authority for the current design baseline.
 | D-087 | CPU recovery estimates: low gives the last seen position; medium gives a potential search grid; high uses factors including last thrust and last position to map likely locations. Drift applies. Confirmed direction 29 December 2026; thresholds and accuracy values open. |
 | D-088 | Station menu is a normal menu. The top bar has Settings and Save, Quit, and New Run buttons, and a menu button can group save/quit/runs. A hangar bar accesses other satellites; a construction shop handles building and repair; launch uses a simple pop-up window. Confirmed direction 29 December 2026. |
 | D-089 | Owner feedback: prototype time progression feels too slow and faster time acceleration is desired. Confirmed direction 29 December 2026; final pacing values open. |
+| D-090 | Construction combines a fixed frame/chassis recipe with player choice of compatible parts in typed slots. Several crafting recipes exist, including alternative material variants for the same frame (for example, a chassis can use scrap metal and ordinary metal instead of ordinary metal alone). The chosen material variant affects how easily the frame loses condition. The owner's "several yk" note meant several crafting recipes, not a unit. Confirmed 29 December 2026. |
+| D-091 | Component mounting uses typed slots; each slot accepts only the compatible type, and frame recipes define their slots. Confirmed 29 December 2026; slot counts and compatibility details open. |
+| D-092 | Cables and insulation have a dual role as installed systems and as consumable resources. Metal sheeting is a consumable resource only and is not an installed component. Confirmed 29 December 2026. |
+| D-093 | The flight controller is a separate installed component and an optional upgrade, not part of the CPU. Confirmed 29 December 2026. |
+| D-094 | The first-version functional component scope is core flight plus power dependency. Deferred family members remain planned. Hard mode remains planned as selectable from the start once implemented. Confirmed 29 December 2026; exact member list open. |
+| D-095 | The starting state after New Run is one basic satellite in the hangar. Confirmed 29 December 2026; the basic satellite's components are open. |
 
 ---
 
@@ -1144,15 +1159,13 @@ These questions are intentionally left open. They should be answered collaborati
 - How are salvage risks and rewards calculated?
 
 ## 17.5 Components and construction
-- Are cables, insulation, and metal sheeting installed components, consumable resources, or both?
-- How are components mounted: typed slots, universal slots, size classes, or mass limits?
-- How do fixed construction recipes combine with player choice of components?
-- What does the owner's "several yk" recipe amount mean?
+- What exact contents, material variants, amounts, and units does each construction and repair recipe use?
+- How many typed slots does each frame have, and which component types fit each slot?
+- What are the durability effects of frame material variants such as scrap metal versus ordinary metal?
 - What are the quality levels, rarity categories, and component statistics?
-- Which component families and optional members are required in the first playable version?
-- Is the flight controller a separate installed component from the CPU?
+- Which exact members are in the first-version functional set (core flight plus power dependency), and which members are deferred?
+- Which parts make up the New Run basic satellite?
 - Which repairs can be done in flight?
-- What exact materials and amounts are needed for each repair and construction recipe?
 - Can a satellite be dismantled?
 - What is the relationship between fuel-bank size, fuel mass, and total satellite mass?
 
@@ -1229,6 +1242,12 @@ For future design and implementation work:
 ---
 
 # 20. Change log
+
+## 29 December 2026 — Stage 1 first answers
+
+- Recorded owner answers to the first Stage 1 batch (D-090 to D-095): framed recipe with chosen parts and material variants whose material affects durability; typed slots; dual role for cables and insulation with metal sheeting consumable-only; flight controller as a separate optional upgrade; first-version scope of core flight plus power dependency; one basic satellite in the hangar after New Run.
+- Clarified that "several yk" meant several crafting recipes, not a unit.
+- Updated sections 8.1.1, 8.4, 8.5, 9.5, 17.5, and the decision register.
 
 ## 29 December 2026 — Milestone C decisions, component families, and Stage 1 interview
 
