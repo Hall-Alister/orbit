@@ -569,12 +569,25 @@ The owner supplied the following expanded component and system families. The fam
 - Quality has three provisional levels (low, standard, high). Rarity has three provisional levels (common, uncommon, rare). Names and thresholds can change later.
 - The starter frame has two material variants: standard metal and scrap mix. The scrap mix is cheaper and loses condition faster.
 
+**CONFIRMED — 29 December 2026 (Stage 1 fifth batch)**
+
+- Construction recipe contents and amounts use provisional, realistic values for the first playable slice. They are clearly labelled as not final, like the component statistics.
+- The scrap-mix frame variant has both effects: a lower maximum condition and higher condition loss per impact than the standard metal frame.
+- Emergency in-flight repair applies to any installed part except the frame, including installed cables and insulation. It uses loose stock of the same material.
+- The base stays safe in the first playable slice. Base power, upkeep, and failure are not simulated yet; the confirmed base-maintenance direction remains planned.
+- The first version has one automatic save plus one backup snapshot.
+- Base storage access uses a larger approach radius than the docking radius. Inside the approach radius, base storage is accessible. At the docking radius, docking happens automatically.
+
 **DETAILS OPEN**
 - Whether every satellite must contain at least one of each slot type.
-- Final component statistics, quality names and thresholds, and rarity categories (provisional placeholder values are confirmed for now).
-- Exact contents and amounts of the starter frame recipe and its two material variants, and the exact durability difference between the two variants.
-- Exact base kit and per-slot charge of the preparation kit.
-- Exact amounts of each repair material and the condition increase for a small or a large repair, and whether installed cables and insulation can receive emergency in-flight repair.
+- Final component statistics and final construction recipe contents and amounts (provisional realistic values are confirmed for now).
+- Final quality names and thresholds, and final rarity categories.
+- Exact size of the scrap-mix frame effects (lower maximum condition and higher condition loss per impact).
+- Exact base kit goods and per-slot extra charge of the preparation kit.
+- Exact amounts of each repair material and the condition increase for a small or a large repair.
+- The exact docking radius and storage approach radius, and how the approach radius is shown to the player.
+- Base power, upkeep, and failure rules.
+- Whether repairs consume time or power, and whether satellites can be dismantled.
 
 ## 8.2 Rarity, quality, and condition
 
@@ -621,15 +634,14 @@ The user also described the flight computer identifying a route to find the mate
 - Stored base goods are required for repairs and preparation. A certain amount of stored goods is needed to prepare an expedition.
 - Repairs can consume smaller amounts of goods for smaller condition increases.
 - Repairs are performed at the station. A limited emergency in-flight repair is also available.
-- Emergency in-flight repair is limited to one repair per component per flight. It gives a small condition increase and uses only loose stock carried on board. The frame cannot be repaired in flight.
+- Emergency in-flight repair is limited to one repair per component per flight. It gives a small condition increase and uses loose stock of the same material carried on board. Any installed part except the frame can receive it, including installed cables and insulation. The frame cannot be repaired in flight.
 - Each repair material has a clear repair use: metal sheeting repairs frame/structure damage; scrap or ordinary metal repairs general components; loose cables repair installed cables; loose insulation repairs installed insulation.
 - A repair is small or large. The player chooses the size, and the repair uses the right material in proportion to the condition it restores.
 
 **UNRESOLVED**
 - Exact repair amounts and the condition increase for a small or a large repair.
-- Whether installed cables and insulation can receive emergency in-flight repair.
 - Whether repairs consume time or power.
-- Whether all component types can be repaired.
+- Whether all component types can be repaired at the station.
 - Whether a component can be repaired while installed.
 - Exact upgrade/replacement interface.
 - Cables and insulation can be both installed systems and consumables; metal sheeting is consumable only (see 8.1.1). Resolved 29 December 2026.
@@ -652,6 +664,8 @@ The user also described the flight computer identifying a route to find the mate
 - The starter frame includes a fixed PDU fitting. The PDU does not use a slot and cannot be swapped in the first version.
 - The starter frame has two material variants: standard metal and scrap mix. The scrap mix is cheaper and loses condition faster.
 - New Run starts with a ready-to-fly basic satellite: every slot filled with the lowest-quality part of the core first-version set.
+- Construction recipe contents and amounts use provisional, realistic values for the first playable slice, labelled as not final.
+- The scrap-mix frame variant has both effects: a lower maximum condition and higher condition loss per impact than the standard metal variant.
 
 The user selected the hangar approach for additional satellites, with fleet-style independent operations left as a possible future expansion or something that might make sense at larger scale or on another planet.
 
@@ -659,10 +673,11 @@ The user selected the hangar approach for additional satellites, with fleet-styl
 The user was interested in fleet expansion later, but did not confirm independent satellites performing autonomous salvage operations as a launch requirement.
 
 **UNRESOLVED**
-- Exact contents, amounts, and units of each fixed construction recipe, including the two starter-frame material variants.
+- Final contents, amounts, and units of each fixed construction recipe, including the two starter-frame material variants (provisional realistic values are confirmed for now).
 - Final values and units of the minimal role-based component statistics, quality names, and rarity categories (provisional placeholders are confirmed for now).
-- Exact durability difference between the standard metal and scrap mix frame variants.
+- Exact size of the scrap-mix frame effects (lower maximum condition and higher condition loss per impact).
 - Whether satellites can be dismantled.
+- Whether repairs consume time or power.
 - Whether multiple satellites can be deployed in later campaign stages.
 
 ## 8.6 Base storage and cargo unloading
@@ -673,9 +688,10 @@ The user was interested in fleet expansion later, but did not confirm independen
 - Base storage is unlimited.
 - The player can use stored goods to repair satellites and prepare for an expedition; a certain amount of stored goods is required to prepare.
 - The player can access base storage while inside an owner-decided radius of the station. Outside that radius, only the satellite's limited onboard storage is available.
+- Base storage access uses a larger approach radius than the docking radius (fifth batch). Inside the approach radius, base storage is accessible. At the docking radius, docking happens automatically.
 
 **DETAILS OPEN**
-- The station storage-access radius and how it is shown to the player.
+- The exact docking radius and storage approach radius, and how the approach radius is shown to the player.
 - Whether storage access inside the radius is automatic or requires an action, and what can be transferred.
 - The preparation kit is a base kit plus an extra charge per filled slot (fourth batch).
 - The exact base kit goods and amounts, the per-slot extra charge, and the exact stored goods required for each repair action remain open.
@@ -769,11 +785,12 @@ Quitting from the station menu is a normal application-exit action and is not it
 - Launch is a simple pop-up window with a launch action. All core interactions must remain keyboard-accessible; "click launch" in the owner's description does not remove the keyboard-only requirement.
 - New Expedition sends the satellite/player out again for another pass without erasing campaign progress.
 - New Run is a factory reset. It erases storyline progress, recovered-component progress, all satellites, and all other campaign progress.
-- The starting state after New Run is one basic satellite in the hangar. Confirmed 29 December 2026; the basic satellite's exact components are open.
+- The starting state after New Run is one basic satellite in the hangar, built ready to fly from the lowest-quality core parts and the starter frame.
+- The first version has one automatic save plus one backup snapshot.
 
 **DETAILS OPEN**
 - The exact arrival radius or condition that triggers automatic docking.
-- The number of save slots, whether the backup snapshot is per slot or campaign-wide, and the save format and migration rules.
+- The save format and migration rules.
 - Exact menu hierarchy and where Achievements, Easter eggs, and Settings live.
 - Which construction-shop actions are repair and which are new construction.
 
@@ -785,12 +802,13 @@ The user selected persistent progression with elements of a larger campaign narr
 
 - Returning to the station preserves campaign progress through automatic saving on arrival.
 - Save slots overwrite; the previous save becomes one backup snapshot.
+- The first version has one automatic save plus one backup snapshot.
 - New Expedition relaunches the satellite/player on another pass without wiping campaign progress.
 - New Expedition launch consumes a preparation kit of stored goods that depends on the launched satellite (a base kit plus an extra charge per filled slot), shown in the launch pop-up.
 - New Run is a factory reset that erases storyline progress, recovered-component progress, all satellites, and all other campaign progress.
 
 **UNRESOLVED**
-The exact preparation kit contents and amounts, save format, number of save slots, backup-snapshot scope, and save migration rules remain unresolved.
+The exact preparation kit contents and amounts, save format, and save migration rules remain unresolved.
 
 ---
 
@@ -815,6 +833,8 @@ The player must maintain the orbital base's power and essential infrastructure. 
 The base's solar panels are important to its continued power supply.
 
 **STATUS — 29 December 2026:** The owner supplied the component/system family list in section 8.1.1, but did not resolve base power storage, base consumers, degradation, time while away or closed, warning/failure thresholds, emergency recovery, or base repair/expansion. These remain unresolved and block only the base-upkeep parts of Milestone C.
+
+**CONFIRMED — 29 December 2026 (Stage 1 fifth batch):** The base stays safe in the first playable slice. Base power, upkeep, and failure are not simulated yet. The confirmed base-maintenance direction remains planned and must not be invented.
 
 **UNRESOLVED**
 The conversation does not define:
@@ -1124,6 +1144,12 @@ This section is the short-form authority for the current design baseline.
 | D-111 | Component statistics use provisional, realistic placeholder values chosen during implementation. The owner confirmed that these values are not final and can be replaced. |
 | D-112 | Quality has three provisional levels (low, standard, high) and rarity has three provisional levels (common, uncommon, rare) for the first version. Names and thresholds can change later. Confirmed 29 December 2026. |
 | D-113 | The starter frame has two material variants: standard metal and scrap mix. The scrap mix is cheaper and loses condition faster. Confirmed 29 December 2026; exact costs and durability effect open. |
+| D-114 | Construction recipe contents and amounts use provisional, realistic values for the first playable slice, clearly labelled as not final. Confirmed by the owner 29 December 2026. |
+| D-115 | The scrap-mix frame variant has both effects: a lower maximum condition and higher condition loss per impact than the standard metal variant. Confirmed 29 December 2026; exact size of the effects open. |
+| D-116 | Emergency in-flight repair applies to any installed part except the frame, including installed cables and insulation, using loose stock of the same material. Confirmed 29 December 2026. |
+| D-117 | The base stays safe in the first playable slice. Base power, upkeep, and failure are not simulated yet and remain planned. Confirmed 29 December 2026; base rules still open. |
+| D-118 | The first version has one automatic save plus one backup snapshot. Confirmed 29 December 2026; save format and migration rules open. |
+| D-119 | Base storage access uses a larger approach radius than the docking radius: inside the approach radius base storage is accessible, and at the docking radius automatic docking occurs. Confirmed 29 December 2026; exact radii open. |
 
 ---
 
@@ -1302,6 +1328,11 @@ For future design and implementation work:
 ---
 
 # 20. Change log
+
+## 29 December 2026 — Stage 1 fifth answers
+
+- Recorded owner answers to the fifth batch (D-114 to D-119): provisional realistic construction recipe amounts; scrap-mix frame has both lower maximum condition and higher condition loss per impact; emergency in-flight repair applies to any installed part except the frame; the base stays safe in the first playable slice; one automatic save plus one backup snapshot; larger storage approach radius than the docking radius.
+- Updated sections 8.1.1, 8.4, 8.5, 8.6, 9.5, 9.6, 10.2, and the decision register.
 
 ## 29 December 2026 — Stage 1 fourth answers
 
