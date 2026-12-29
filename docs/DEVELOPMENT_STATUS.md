@@ -50,7 +50,7 @@
 
 ## Latest successful validation
 
-- PR #20 (Milestone B salvage and cargo, branch `feature/milestone-b-salvage`, stacked on PR #19) passed Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly, including native/QML tests, WebAssembly packaging, DOM checks, headless Chrome startup, and the real-browser keyboard interaction check in [run 52476392359](https://github.com/grepm/orbit/actions/runs/52476392359): [PR #20](https://github.com/grepm/orbit/pull/20). Browser screenshots were downloaded and reviewed: after deploy the flight-computer message reports salvaging the Solar Panel Shard, the viewport shows the satellite with capture envelope and remaining debris, the cargo panel shows 3.50 / 20 KG with Scrap Metal 2.50 KG and Electronics 1.00 KG, the contact list shows three remaining objects, and stowing restores cargo 0.00 / 20 KG and four contacts. PR #20 is open and not merged.
+- PR #20 (Milestone B salvage and cargo, branch `feature/milestone-b-salvage`, stacked on PR #19) passed both Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly jobs on final commit `345b6d5` in push [run 52477115027](https://github.com/grepm/orbit/actions/runs/52477115027) and pull-request [run 52477120457](https://github.com/grepm/orbit/actions/runs/52477120457): [PR #20](https://github.com/grepm/orbit/pull/20). These runs include native/QML tests, WebAssembly packaging, DOM checks, headless Chrome startup, the real-browser keyboard interaction check, and artifact upload. Code commit `1230ff9` passed the same checks in [run 52476392359](https://github.com/grepm/orbit/actions/runs/52476392359); downloaded browser screenshots from that run were reviewed: after deploy the flight-computer message reports salvaging the Solar Panel Shard, the viewport shows the satellite with capture envelope and remaining debris, the cargo panel shows 3.50 / 20 KG with Scrap Metal 2.50 KG and Electronics 1.00 KG, the contact list shows three remaining objects, and stowing restores cargo 0.00 / 20 KG and four contacts. Final commit `345b6d5` changes documentation only. PR #20 is open and not merged.
 - PR #19 (Milestone A flight slice) passed Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly, including native/QML tests, WebAssembly packaging, DOM checks, headless Chrome startup, and the real-browser keyboard interaction smoke check with uploaded screenshots: [PR #19](https://github.com/grepm/orbit/pull/19).
 
 The consolidated `main` commit at `6338188` passed Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly in [run 52465524454](https://github.com/grepm/orbit/actions/runs/52465524454):
@@ -63,13 +63,13 @@ The Chrome startup smoke test checks that Qt hides its loading spinner, reveals 
 
 ## Next implementation boundaries
 
-1. Complete Milestone B validation on Linux, QML tests, WebAssembly packaging, and browser interaction, then review the stacked PR. Real-device interactive Chromebook validation is still required.
-2. Start Milestone C (orbital base and docking) only after owner decisions on docking interaction, cargo securing/unloading, base power/upkeep/failure rules, and expedition recovery. Do not invent those rules.
+1. Review and merge Milestone B after Milestone A. Automated validation is complete on final commit `345b6d5`; real-device Chromebook validation is still required.
+2. Start Milestone C (orbital base and docking) only after owner decisions on docking and saving, cargo securing and storage, base power/upkeep/failure, hangar/satellites/condition/construction, lost-satellite recovery, and station-menu scope. See [Owner decisions needed before Milestone C](../ROADMAP.md#owner-decisions-needed-before-milestone-c). Do not invent those rules.
 3. Follow the Milestone A–G plan and exit criteria in [ROADMAP.md](../ROADMAP.md). Keep the prototype arc catalog, 30x coast scale, 400 km capture radius, 20 kg cargo limit, three-pass large-debris count, four-object field, yields, component quality/condition, and engineering values replaceable; they do not fix final capture geometry, manual waypoint mapping, pacing, balance, or route geometry.
 
 ## First playable estimate
 
-Milestone A (first playable flight slice) is implemented and validated in automated CI. Milestone B (salvage and cargo) is implemented on its stacked branch and awaiting CI/browser validation. The first complete browser prototype remains a narrow end-to-end salvage expedition, not the full campaign; docking and cargo securing are next. Browser gameplay is desired for now because Arch Linux testing is unavailable. Precision manual trajectory mapping, generated route recommendations, and advanced CPU prediction are later milestones. See [ROADMAP.md](../ROADMAP.md).
+Milestone A (first playable flight slice) is implemented and validated in automated CI. Milestone B (salvage and cargo) is implemented on its stacked branch and validated in automated Linux, QML, and browser CI on final commit `345b6d5`. The first complete browser prototype remains a narrow end-to-end salvage expedition, not the full campaign; docking and cargo securing are next. Browser gameplay is desired for now because Arch Linux testing is unavailable. Precision manual trajectory mapping, generated route recommendations, and advanced CPU prediction are later milestones. See [ROADMAP.md](../ROADMAP.md).
 
 ## Browser publishing
 
@@ -77,7 +77,7 @@ Browser gameplay is a desired delivery outcome for now, not just an experiment. 
 
 ## Pull request consolidation
 
-PRs #11–#18 and the manual-only Pages workflow files from PR #12 are consolidated into `main` after CI validation. The work of the earlier stacked branches is preserved in that consolidated history, and their old remote branches were removed. The PR #18 feature branch is removed after merge. PR #19 on `feature/milestone-a-flight` contains Milestone A and awaits review; `feature/milestone-b-salvage` stacks Milestone B on top of it. Neither is merged. No public deployment has been performed; Pages still needs to be enabled and the deploy workflow manually dispatched only after explicit approval.
+PRs #11–#18 and the manual-only Pages workflow files from PR #12 are consolidated into `main` after CI validation. The work of the earlier stacked branches is preserved in that consolidated history, and their old remote branches were removed. The PR #18 feature branch is removed after merge. PR #19 on `feature/milestone-a-flight` contains Milestone A and awaits review; `feature/milestone-b-salvage` stacks Milestone B on top of it. Neither is merged. Recommended merge order: merge PR #19 into `main` first, then retarget PR #20 to `main` and merge it. No public deployment has been performed; Pages still needs to be enabled and the deploy workflow manually dispatched only after explicit approval.
 
 ## References
 
