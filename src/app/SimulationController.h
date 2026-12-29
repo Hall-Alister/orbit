@@ -216,7 +216,7 @@ public:
     Q_INVOKABLE void loadSavedCampaign();
     Q_INVOKABLE void quitApplication();
 
-signals:
+Q_SIGNALS:
     void telemetryChanged();
     void stateChanged();
     void steeringIntentChanged();

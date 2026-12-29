@@ -791,6 +791,114 @@ void testLostSatelliteSalvageAndDegradation()
     require(!campaign.removeLostSatellite(0), "removing a missing lost record fails");
 }
 
+void testLostSatelliteSaveRoundTrip()
+{
+    BaseCampaign campaign;
+    std::string error;
+    require(campaign.storage().addMaterial(CargoMaterial::OrdinaryMetal, 60.0),
+            "ordinary metal is stored for the loss save test");
+    require(campaign.storage().addMaterial(CargoMaterial::ScrapMetal, 30.0),
+            "scrap metal is stored for the loss save test");
+    const auto built = campaign.buildSatellite(FrameVariant::ScrapMix, "SPARE", &error);
+    require(built.has_value(), "a second satellite is built for the loss save test");
+    campaign.setActiveSatellite(0);
+    require(campaign.activeSatellite()->id == createStarterSatellite().id,
+            "the starter satellite is active before the loss");
+
+    HangarSatellite &active = *campaign.activeSatellite();
+    active.slots[2]->condition = 0.80; // CPU
+    active.slots[3]->condition = 0.90; // solar panel
+    active.slots[5].reset();           // empty utility slot
+    active.pdu.reset();                // destroyed PDU
+    const double mu =
+        OrbitalSimulation::EarthGravitationalParameterKm3PerSecond2;
+    const OrbitalState lastState{{7000.0, 0.0}, {0.0, std::sqrt(mu / 7000.0)}};
+    campaign.advanceTime(500.0);
+    require(campaign.loseActiveSatellite(lastState),
+            "the active satellite is lost before saving");
+    require(campaign.hangar().size() == 1 && campaign.hangar()[0].name == "SPARE",
+            "the second satellite stays in the hangar");
+    campaign.advanceTime(3600.0);
+
+    const std::string text = serializeCampaign(campaign);
+    require(text.find("LOSSSAT ") != std::string::npos,
+            "the save stores lost-satellite records");
+    require(text.find("TIME ") != std::string::npos, "the save stores campaign time");
+
+    BaseCampaign loaded;
+    require(deserializeCampaign(text, loaded), "a save with lost-satellite debris loads");
+    require(serializeCampaign(loaded) == text,
+            "a lost-satellite save round trip is stable");
+    require(loaded.hangar().size() == 1 && loaded.hangar()[0].name == "SPARE",
+            "the remaining hangar satellite is restored");
+    require(near(loaded.timeSeconds(), campaign.timeSeconds(), 1e-6),
+            "campaign time is restored");
+    require(loaded.lostSatellites().size() == 1,
+            "the lost-satellite record is restored");
+
+    const LostSatelliteRecord &before = campaign.lostSatellites()[0];
+    const LostSatelliteRecord &after = loaded.lostSatellites()[0];
+    require(after.originalId == before.originalId && after.name == before.name,
+            "the lost satellite identity is restored");
+    require(after.frameVariant == before.frameVariant,
+            "the lost frame variant is restored");
+    require(near(after.frameCondition, before.frameCondition),
+            "the lost frame condition is restored");
+    require(near(after.lostAtTimeSeconds, before.lostAtTimeSeconds),
+            "the loss time is restored");
+    require(near(after.lastState.positionKm.x, before.lastState.positionKm.x, 1e-6)
+                && near(after.lastState.positionKm.y, before.lastState.positionKm.y, 1e-6)
+                && near(after.lastState.velocityKmPerSecond.x,
+                        before.lastState.velocityKmPerSecond.x, 1e-6)
+                && near(after.lastState.velocityKmPerSecond.y,
+                        before.lastState.velocityKmPerSecond.y, 1e-6),
+            "the lost orbit state is restored");
+    require(!after.pdu.has_value(),
+            "a destroyed PDU stays missing on the lost record");
+    require(!after.slots[5].has_value(), "an empty lost slot stays empty");
+    require(after.slots[2].has_value() && near(after.slots[2]->condition, 0.80, 1e-6),
+            "the lost CPU keeps its condition");
+    require(after.slots[3].has_value() && near(after.slots[3]->condition, 0.90, 1e-6),
+            "the lost solar panel keeps its condition");
+
+    // The restored record produces the same delayed debris as the original.
+    const double recoveryTime = loaded.timeSeconds() + 2.0 * 3600.0;
+    const auto fromSave = lostSatelliteSalvageObjects(after, recoveryTime);
+    const auto fromOriginal = lostSatelliteSalvageObjects(before, recoveryTime);
+    require(fromSave.size() == fromOriginal.size() && !fromSave.empty(),
+            "the restored record makes the same debris pieces");
+    require(near(fromSave[2].state.positionKm.x, fromOriginal[2].state.positionKm.x, 1e-6)
+                && near(fromSave[2].state.positionKm.y, fromOriginal[2].state.positionKm.y, 1e-6),
+            "the restored debris orbit matches the original");
+    require(near(fromSave[2].passYields[0].component->condition,
+                 fromOriginal[2].passYields[0].component->condition, 1e-6),
+            "the restored debris keeps the same delayed degradation");
+
+    // Damaged lost records are rejected, and the target stays unchanged.
+    BaseCampaign untouched;
+    const std::size_t statePos = text.find("LOSTSTATE ");
+    require(statePos != std::string::npos, "the save has a lost orbit line");
+    require(!deserializeCampaign(text.substr(0, statePos), untouched),
+            "a truncated lost record is rejected");
+    std::string badState = text;
+    badState.insert(statePos + 10, "abc ");
+    require(!deserializeCampaign(badState, untouched),
+            "a lost record with a bad orbit state is rejected");
+    std::string badSlot = text;
+    const std::size_t slotPos = badSlot.find("LOSTSLOT 2 ");
+    require(slotPos != std::string::npos, "the save has the lost CPU slot line");
+    badSlot.replace(slotPos, 10, "LOSTSLOT 0 ");
+    require(!deserializeCampaign(badSlot, untouched),
+            "a lost part in an incompatible slot is rejected");
+    std::string badTime = text;
+    const std::size_t timePos = badTime.find("TIME ");
+    badTime.replace(timePos, 5, "TIME -5 ");
+    require(!deserializeCampaign(badTime, untouched),
+            "a negative campaign time is rejected");
+    require(untouched.hangar().size() == 1 && untouched.lostSatellites().empty(),
+            "rejected lost-record saves leave the campaign unchanged");
+}
+
 } // namespace
 
 int main()
@@ -808,6 +916,7 @@ int main()
     testSparePduReplacement();
     testStationOrbitAndDockingTiming();
     testLostSatelliteSalvageAndDegradation();
+    testLostSatelliteSaveRoundTrip();
 
     std::cout << "All Orbit Janitor base campaign tests passed.\n";
     return EXIT_SUCCESS;

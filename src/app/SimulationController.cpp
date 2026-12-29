@@ -16,10 +16,6 @@
 
 #include <Qt>
 
-// Qt defines `slots` as a macro. The core satellite struct has a member named
-// `slots`, so remove the macro here; this file uses no `slots:` sections.
-#undef slots
-
 namespace orbit::app {
 
 namespace {
@@ -288,8 +284,8 @@ void SimulationController::setSteering(core::LateralSteeringDirection direction)
     }
 
     if (steeringIntent() != before) {
-        emit steeringIntentChanged();
-        emit flightStatusChanged();
+        Q_EMIT steeringIntentChanged();
+        Q_EMIT flightStatusChanged();
     }
 }
 
@@ -637,7 +633,7 @@ void SimulationController::setFlightComputerMessage(const QString &message)
         return;
     }
     flightComputerMessage_ = message;
-    emit flightComputerMessageChanged();
+    Q_EMIT flightComputerMessageChanged();
 }
 
 void SimulationController::selectPreviousTransfer()
@@ -658,7 +654,7 @@ void SimulationController::selectPreviousTransfer()
                 .arg(selectedTransferName()));
     }
     refreshVisualization();
-    emit navigationChanged();
+    Q_EMIT navigationChanged();
 }
 
 void SimulationController::selectNextTransfer()
@@ -679,7 +675,7 @@ void SimulationController::selectNextTransfer()
                 .arg(selectedTransferName()));
     }
     refreshVisualization();
-    emit navigationChanged();
+    Q_EMIT navigationChanged();
 }
 
 void SimulationController::commitSelectedTransfer()
@@ -702,7 +698,7 @@ void SimulationController::commitSelectedTransfer()
 
     clearSteering();
     if (!transfer_.start(plan.burns, runtime_, propellantTank_, pacingSettings_)) {
-        emit navigationChanged();
+        Q_EMIT navigationChanged();
         return;
     }
 
@@ -713,8 +709,8 @@ void SimulationController::commitSelectedTransfer()
     setFlightComputerMessage(
         QStringLiteral("TRANSFER BURN RUNNING. MANUAL STEERING LOCKED UNTIL IT ENDS."));
     refreshVisualization();
-    emit navigationChanged();
-    emit flightStatusChanged();
+    Q_EMIT navigationChanged();
+    Q_EMIT flightStatusChanged();
 }
 
 void SimulationController::cancelTransfer()
@@ -730,8 +726,8 @@ void SimulationController::cancelTransfer()
     setFlightComputerMessage(
         QStringLiteral("BURN ABORTED. REMAINING PROPELLANT PRESERVED."));
     refreshVisualization();
-    emit navigationChanged();
-    emit flightStatusChanged();
+    Q_EMIT navigationChanged();
+    Q_EMIT flightStatusChanged();
 }
 
 core::PrototypeNavigationSettings
@@ -874,7 +870,7 @@ void SimulationController::refreshVisualization()
         }
     }
 
-    emit visualizationChanged();
+    Q_EMIT visualizationChanged();
 }
 
 void SimulationController::updateSalvagePresentation()
@@ -1034,11 +1030,11 @@ void SimulationController::deploySatellite()
         QStringLiteral("ORBIT NOMINAL. A/D OR H/L BURNS. [ ] SELECTS A PROTOTYPE ARC. R EMERGENCY REPAIR. FLY THROUGH DEBRIS TO SALVAGE; LARGE WRECKS NEED MULTIPLE PASSES. RETURN TO THE BASE STATION TO DOCK."));
     refreshVisualization();
     updateSalvagePresentation();
-    emit stateChanged();
-    emit telemetryChanged();
-    emit navigationChanged();
-    emit flightStatusChanged();
-    emit salvageChanged();
+    Q_EMIT stateChanged();
+    Q_EMIT telemetryChanged();
+    Q_EMIT navigationChanged();
+    Q_EMIT flightStatusChanged();
+    Q_EMIT salvageChanged();
 }
 
 void SimulationController::startSimulation()
@@ -1057,8 +1053,8 @@ void SimulationController::pauseSimulation()
     state_ = State::Paused;
     setFlightComputerMessage(
         QStringLiteral("SIMULATION PAUSED. PRESS SPACE TO RESUME."));
-    emit stateChanged();
-    emit flightStatusChanged();
+    Q_EMIT stateChanged();
+    Q_EMIT flightStatusChanged();
 }
 
 void SimulationController::resumeSimulation()
@@ -1072,8 +1068,8 @@ void SimulationController::resumeSimulation()
     timer_.start();
     setFlightComputerMessage(
         QStringLiteral("SIMULATION RESUMED. THE ORBIT DID NOT WAIT FOR YOU."));
-    emit stateChanged();
-    emit flightStatusChanged();
+    Q_EMIT stateChanged();
+    Q_EMIT flightStatusChanged();
 }
 
 void SimulationController::stopSimulation()
@@ -1095,11 +1091,11 @@ void SimulationController::stopSimulation()
         QStringLiteral("EXPEDITION STOWED. PRESS SPACE TO DEPLOY AGAIN."));
     refreshVisualization();
     updateSalvagePresentation();
-    emit stateChanged();
-    emit telemetryChanged();
-    emit navigationChanged();
-    emit flightStatusChanged();
-    emit salvageChanged();
+    Q_EMIT stateChanged();
+    Q_EMIT telemetryChanged();
+    Q_EMIT navigationChanged();
+    Q_EMIT flightStatusChanged();
+    Q_EMIT salvageChanged();
 }
 
 void SimulationController::onTimerTick()
@@ -1222,12 +1218,12 @@ void SimulationController::onTimerTick()
                         while (!campaign_.lostSatellites().empty()) {
                             (void)campaign_.removeLostSatellite(0);
                         }
-                        emit campaignChanged();
+                        Q_EMIT campaignChanged();
                     }
                 }
                 salvagePresentationAccumulatorSeconds_ = 0.0;
                 salvageNotifyAccumulatorSeconds_ = 0.0;
-                emit salvageChanged();
+                Q_EMIT salvageChanged();
                 telemetryDirty = true;
                 refreshVisualization();
                 previewRefreshed = true;
@@ -1243,7 +1239,7 @@ void SimulationController::onTimerTick()
         }
         if (salvageNotifyAccumulatorSeconds_ >= SalvageNotifyIntervalSeconds) {
             salvageNotifyAccumulatorSeconds_ = 0.0;
-            emit salvageChanged();
+            Q_EMIT salvageChanged();
         }
     }
 
@@ -1275,11 +1271,11 @@ void SimulationController::onTimerTick()
             QStringLiteral("ORBITAL INTEGRATION FAULT. EXPEDITION STOWED."));
         refreshVisualization();
         updateSalvagePresentation();
-        emit stateChanged();
-        emit telemetryChanged();
-        emit navigationChanged();
-        emit flightStatusChanged();
-        emit salvageChanged();
+        Q_EMIT stateChanged();
+        Q_EMIT telemetryChanged();
+        Q_EMIT navigationChanged();
+        Q_EMIT flightStatusChanged();
+        Q_EMIT salvageChanged();
         return;
     }
 
@@ -1293,13 +1289,13 @@ void SimulationController::onTimerTick()
     }
 
     if (navigationDirty) {
-        emit navigationChanged();
+        Q_EMIT navigationChanged();
     }
     if (telemetryDirty) {
-        emit telemetryChanged();
+        Q_EMIT telemetryChanged();
     }
     if (flightStatusDirty) {
-        emit flightStatusChanged();
+        Q_EMIT flightStatusChanged();
     }
 }
 
@@ -1383,7 +1379,7 @@ void SimulationController::updateBasePowerPresentation()
     }
     if (text != basePowerText_) {
         basePowerText_ = text;
-        emit basePowerChanged();
+        Q_EMIT basePowerChanged();
     }
     if (power.isWarning() && !basePowerWarningAnnounced_) {
         basePowerWarningAnnounced_ = true;
@@ -1424,7 +1420,7 @@ void SimulationController::saveGame()
 {
     const bool saved = writeSaveFile();
     refreshStationMenu();
-    emit stationMenuChanged();
+    Q_EMIT stationMenuChanged();
     setFlightComputerMessage(saved
         ? QStringLiteral("CAMPAIGN SAVED. THE PREVIOUS SAVE IS KEPT AS ONE BACKUP SNAPSHOT.")
         : QStringLiteral("SAVE FAILED: STORAGE IS NOT AVAILABLE."));
@@ -1447,8 +1443,8 @@ void SimulationController::loadSavedCampaign()
     updateBasePowerPresentation();
     setFlightComputerMessage(
         QStringLiteral("CAMPAIGN LOADED. PRESS SPACE TO LAUNCH, OR PRESS M FOR THE STATION MENU."));
-    emit stationMenuChanged();
-    emit campaignChanged();
+    Q_EMIT stationMenuChanged();
+    Q_EMIT campaignChanged();
 }
 
 void SimulationController::quitApplication()
@@ -1476,15 +1472,15 @@ void SimulationController::launchExpedition()
         setFlightComputerMessage(
             QStringLiteral("LAUNCH REFUSED: NOT ENOUGH STORED GOODS FOR THE PREPARATION KIT."));
         refreshStationMenu();
-        emit stationMenuChanged();
+        Q_EMIT stationMenuChanged();
         return;
     }
     stationScreen_ = StationScreen::Root;
     stationMenuIndex_ = 0;
     deploySatellite();
     refreshStationMenu();
-    emit stationMenuChanged();
-    emit campaignChanged();
+    Q_EMIT stationMenuChanged();
+    Q_EMIT campaignChanged();
 }
 
 void SimulationController::openStationMenu()
@@ -1499,9 +1495,9 @@ void SimulationController::openStationMenu()
     updateBasePowerPresentation();
     setFlightComputerMessage(
         QStringLiteral("STATION MENU. UP/DOWN OR W/S SELECT. ENTER ACTIVATES. ESC OR BACKSPACE GOES BACK. M CLOSES AT THE MAIN MENU."));
-    emit stateChanged();
-    emit stationMenuChanged();
-    emit flightStatusChanged();
+    Q_EMIT stateChanged();
+    Q_EMIT stationMenuChanged();
+    Q_EMIT flightStatusChanged();
 }
 
 void SimulationController::toggleStationMenu()
@@ -1520,7 +1516,7 @@ void SimulationController::menuUp()
     }
     const int count = static_cast<int>(currentMenu_.size());
     stationMenuIndex_ = (stationMenuIndex_ + count - 1) % count;
-    emit stationMenuChanged();
+    Q_EMIT stationMenuChanged();
 }
 
 void SimulationController::menuDown()
@@ -1530,7 +1526,7 @@ void SimulationController::menuDown()
     }
     const int count = static_cast<int>(currentMenu_.size());
     stationMenuIndex_ = (stationMenuIndex_ + 1) % count;
-    emit stationMenuChanged();
+    Q_EMIT stationMenuChanged();
 }
 
 void SimulationController::menuBack()
@@ -1548,9 +1544,9 @@ void SimulationController::menuBack()
         refreshStationMenu();
         setFlightComputerMessage(
             QStringLiteral("STATION MENU CLOSED. PRESS SPACE TO LAUNCH OR M FOR THE MENU."));
-        emit stateChanged();
-        emit stationMenuChanged();
-        emit flightStatusChanged();
+        Q_EMIT stateChanged();
+        Q_EMIT stationMenuChanged();
+        Q_EMIT flightStatusChanged();
         return;
     }
     setStationScreen(StationScreen::Root);
@@ -1561,8 +1557,8 @@ void SimulationController::setStationScreen(StationScreen screen)
     stationScreen_ = screen;
     stationMenuIndex_ = 0;
     refreshStationMenu();
-    emit stationMenuChanged();
-    emit campaignChanged();
+    Q_EMIT stationMenuChanged();
+    Q_EMIT campaignChanged();
 }
 
 void SimulationController::menuActivate()
@@ -1607,8 +1603,8 @@ void SimulationController::menuActivate()
                     .arg(QString::fromStdString(error).toUpper()));
         }
         refreshStationMenu();
-        emit stationMenuChanged();
-        emit campaignChanged();
+        Q_EMIT stationMenuChanged();
+        Q_EMIT campaignChanged();
     } else if (id.startsWith(QStringLiteral("removeSlot:"))) {
         bool converted = false;
         const int slot = id.mid(11).toInt(&converted);
@@ -1627,8 +1623,8 @@ void SimulationController::menuActivate()
                     .arg(QString::fromStdString(error).toUpper()));
         }
         refreshStationMenu();
-        emit stationMenuChanged();
-        emit campaignChanged();
+        Q_EMIT stationMenuChanged();
+        Q_EMIT campaignChanged();
     } else if (id == QStringLiteral("shop")) {
         setStationScreen(StationScreen::Shop);
     } else if (id == QStringLiteral("launch")) {
@@ -1662,8 +1658,8 @@ void SimulationController::menuActivate()
                     .arg(QString::fromStdString(active != nullptr ? active->name : std::string())));
         }
         refreshStationMenu();
-        emit stationMenuChanged();
-        emit campaignChanged();
+        Q_EMIT stationMenuChanged();
+        Q_EMIT campaignChanged();
     } else if (id == QStringLiteral("build:standard")
                || id == QStringLiteral("build:scrap")) {
         const core::FrameVariant variant = id == QStringLiteral("build:scrap")
@@ -1680,8 +1676,8 @@ void SimulationController::menuActivate()
                     .arg(QString::fromStdString(error).toUpper()));
         }
         refreshStationMenu();
-        emit stationMenuChanged();
-        emit campaignChanged();
+        Q_EMIT stationMenuChanged();
+        Q_EMIT campaignChanged();
     } else if (id == QStringLiteral("dismantle")) {
         if (campaign_.hangar().empty()) {
             setFlightComputerMessage(QStringLiteral("DISMANTLE FAILED: NO SATELLITE."));
@@ -1695,8 +1691,8 @@ void SimulationController::menuActivate()
                     .arg(QString::fromStdString(error).toUpper()));
         }
         refreshStationMenu();
-        emit stationMenuChanged();
-        emit campaignChanged();
+        Q_EMIT stationMenuChanged();
+        Q_EMIT campaignChanged();
     } else if (id == QStringLiteral("buildPdu")) {
         if (campaign_.buildSparePdu(&error)) {
             setFlightComputerMessage(
@@ -1707,8 +1703,8 @@ void SimulationController::menuActivate()
                     .arg(QString::fromStdString(error).toUpper()));
         }
         refreshStationMenu();
-        emit stationMenuChanged();
-        emit campaignChanged();
+        Q_EMIT stationMenuChanged();
+        Q_EMIT campaignChanged();
     } else if (id == QStringLiteral("installPdu")) {
         if (!campaign_.hangar().empty()
             && campaign_.installReplacementPdu(
@@ -1721,8 +1717,8 @@ void SimulationController::menuActivate()
                     .arg(QString::fromStdString(error.empty() ? std::string("NO SATELLITE") : error).toUpper()));
         }
         refreshStationMenu();
-        emit stationMenuChanged();
-        emit campaignChanged();
+        Q_EMIT stationMenuChanged();
+        Q_EMIT campaignChanged();
     } else if (id.startsWith(QStringLiteral("repairTarget:"))) {
         setRepairTarget(id.mid(13));
     } else if (id.startsWith(QStringLiteral("doRepair:"))) {
@@ -1795,8 +1791,8 @@ void SimulationController::applyRepair(core::RepairSize size)
         error = "No repair target selected.";
     }
     refreshStationMenu();
-    emit stationMenuChanged();
-    emit campaignChanged();
+    Q_EMIT stationMenuChanged();
+    Q_EMIT campaignChanged();
     setFlightComputerMessage(repaired
         ? QStringLiteral("REPAIR COMPLETE. CONDITION RESTORED; QUALITY UNCHANGED.")
         : QStringLiteral("REPAIR FAILED: %1")
@@ -2147,14 +2143,14 @@ void SimulationController::dockAtStation()
     // Set the state last so observers never see DOCKED before the unload,
     // menu, and save work is complete.
     state_ = State::Docked;
-    emit stateChanged();
-    emit telemetryChanged();
-    emit navigationChanged();
-    emit flightStatusChanged();
-    emit salvageChanged();
-    emit stationMenuChanged();
-    emit campaignChanged();
-    emit basePowerChanged();
+    Q_EMIT stateChanged();
+    Q_EMIT telemetryChanged();
+    Q_EMIT navigationChanged();
+    Q_EMIT flightStatusChanged();
+    Q_EMIT salvageChanged();
+    Q_EMIT stationMenuChanged();
+    Q_EMIT campaignChanged();
+    Q_EMIT basePowerChanged();
 }
 
 void SimulationController::loseActiveSatellite()
@@ -2184,14 +2180,14 @@ void SimulationController::loseActiveSatellite()
     updateSalvagePresentation();
     setFlightComputerMessage(
         QStringLiteral("SIGNAL LOST. THE SATELLITE IS NOW DEBRIS. ITS PARTS CAN BE RECOVERED ON A LATER SALVAGE PASS."));
-    emit stateChanged();
-    emit telemetryChanged();
-    emit navigationChanged();
-    emit flightStatusChanged();
-    emit salvageChanged();
-    emit stationMenuChanged();
-    emit campaignChanged();
-    emit basePowerChanged();
+    Q_EMIT stateChanged();
+    Q_EMIT telemetryChanged();
+    Q_EMIT navigationChanged();
+    Q_EMIT flightStatusChanged();
+    Q_EMIT salvageChanged();
+    Q_EMIT stationMenuChanged();
+    Q_EMIT campaignChanged();
+    Q_EMIT basePowerChanged();
 }
 
 void SimulationController::handleCollisionCheck()
@@ -2219,7 +2215,7 @@ void SimulationController::handleCollisionCheck()
                     QStringLiteral("IMPACT: %1. FRAME CONDITION -%2%.")
                         .arg(QString::fromStdString(contact.name))
                         .arg(loss * 100.0, 0, 'f', 1));
-                emit campaignChanged();
+                Q_EMIT campaignChanged();
             }
             if (!(active->frameCondition > 0.0)) {
                 loseActiveSatellite();
@@ -2287,8 +2283,8 @@ void SimulationController::emergencyRepair()
     }
     if (repaired) {
         updateSalvagePresentation();
-        emit campaignChanged();
-        emit salvageChanged();
+        Q_EMIT campaignChanged();
+        Q_EMIT salvageChanged();
     } else {
         setFlightComputerMessage(
             QStringLiteral("EMERGENCY REPAIR UNAVAILABLE: %1")
@@ -2307,9 +2303,9 @@ void SimulationController::requestNewRun()
     refreshStationMenu();
     setFlightComputerMessage(
         QStringLiteral("NEW RUN ERASES ALL PROGRESS. ENTER CONFIRMS. ESC CANCELS."));
-    emit stateChanged();
-    emit stationMenuChanged();
-    emit flightStatusChanged();
+    Q_EMIT stateChanged();
+    Q_EMIT stationMenuChanged();
+    Q_EMIT flightStatusChanged();
 }
 
 void SimulationController::newRun()
@@ -2339,14 +2335,14 @@ void SimulationController::newRun()
     (void)writeSaveFile();
     setFlightComputerMessage(
         QStringLiteral("NEW RUN. ALL PROGRESS ERASED. ONE BASIC SATELLITE IS IN THE HANGAR. PRESS SPACE TO LAUNCH OR M FOR THE STATION MENU."));
-    emit stateChanged();
-    emit telemetryChanged();
-    emit navigationChanged();
-    emit flightStatusChanged();
-    emit salvageChanged();
-    emit stationMenuChanged();
-    emit campaignChanged();
-    emit basePowerChanged();
+    Q_EMIT stateChanged();
+    Q_EMIT telemetryChanged();
+    Q_EMIT navigationChanged();
+    Q_EMIT flightStatusChanged();
+    Q_EMIT salvageChanged();
+    Q_EMIT stationMenuChanged();
+    Q_EMIT campaignChanged();
+    Q_EMIT basePowerChanged();
 }
 
 } // namespace orbit::app

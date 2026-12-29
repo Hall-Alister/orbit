@@ -1120,6 +1120,7 @@ std::string serializeCampaign(const BaseCampaign &campaign)
     out << "NEXT_ID " << campaign.nextSatelliteNumber_ << '\n';
     out << "POWER " << campaign.basePower_.chargeUnits << '\n';
     out << "ACTIVE " << campaign.activeSatelliteIndex_ << '\n';
+    out << "TIME " << campaign.campaignTimeSeconds_ << '\n';
 
     constexpr std::array<CargoMaterial, CargoMaterialCount> orderedMaterials{{
         CargoMaterial::ScrapMetal,
@@ -1162,6 +1163,32 @@ std::string serializeCampaign(const BaseCampaign &campaign)
         }
         out << "END_SATELLITE\n";
     }
+    for (const LostSatelliteRecord &record : campaign.lostSatellites_) {
+        out << "LOSSSAT " << std::quoted(record.originalId) << ' '
+            << std::quoted(record.name) << ' '
+            << static_cast<int>(record.frameVariant) << ' '
+            << record.frameCondition << ' '
+            << record.lostAtTimeSeconds << '\n';
+        out << "LOSTSTATE " << record.lastState.positionKm.x << ' '
+            << record.lastState.positionKm.y << ' '
+            << record.lastState.velocityKmPerSecond.x << ' '
+            << record.lastState.velocityKmPerSecond.y << '\n';
+        out << "LOSTPDU " << (record.pdu.has_value() ? 1 : 0);
+        if (record.pdu.has_value()) {
+            out << ' ';
+            writeComponent(out, *record.pdu);
+        }
+        out << '\n';
+        for (std::size_t index = 0; index < record.slots.size(); ++index) {
+            if (!record.slots[index].has_value()) {
+                continue;
+            }
+            out << "LOSTSLOT " << index << ' ';
+            writeComponent(out, *record.slots[index]);
+            out << '\n';
+        }
+        out << "END_LOSSSAT\n";
+    }
     return out.str();
 }
 
@@ -1184,6 +1211,8 @@ bool deserializeCampaign(const std::string &text, BaseCampaign &campaign) noexce
         bool sawPower = false;
         bool inSatellite = false;
         HangarSatellite current;
+        bool inLostSatellite = false;
+        LostSatelliteRecord currentLost;
 
         while (std::getline(in, line)) {
             if (line.empty()) {
@@ -1200,6 +1229,13 @@ bool deserializeCampaign(const std::string &text, BaseCampaign &campaign) noexce
                 sawPower = !row.fail();
             } else if (tag == "ACTIVE") {
                 row >> parsed.activeSatelliteIndex_;
+            } else if (tag == "TIME") {
+                double timeSeconds = 0.0;
+                if (!(row >> timeSeconds) || !std::isfinite(timeSeconds)
+                    || timeSeconds < 0.0) {
+                    return false;
+                }
+                parsed.campaignTimeSeconds_ = timeSeconds;
             } else if (tag == "MAT") {
                 int material = 0;
                 double massKg = 0.0;
@@ -1217,7 +1253,7 @@ bool deserializeCampaign(const std::string &text, BaseCampaign &campaign) noexce
                     return false;
                 }
             } else if (tag == "SATELLITE") {
-                if (inSatellite) {
+                if (inSatellite || inLostSatellite) {
                     return false;
                 }
                 std::string id;
@@ -1276,10 +1312,90 @@ bool deserializeCampaign(const std::string &text, BaseCampaign &campaign) noexce
                 parsed.hangar_.push_back(std::move(current));
                 current = HangarSatellite{};
                 inSatellite = false;
+            } else if (tag == "LOSSSAT") {
+                if (inSatellite || inLostSatellite) {
+                    return false;
+                }
+                int variant = 0;
+                if (!(row >> std::quoted(currentLost.originalId)
+                          >> std::quoted(currentLost.name)
+                          >> variant
+                          >> currentLost.frameCondition
+                          >> currentLost.lostAtTimeSeconds)) {
+                    return false;
+                }
+                if (variant < static_cast<int>(FrameVariant::StandardMetal)
+                    || variant > static_cast<int>(FrameVariant::ScrapMix)) {
+                    return false;
+                }
+                currentLost.frameVariant = static_cast<FrameVariant>(variant);
+                inLostSatellite = true;
+            } else if (tag == "LOSTSTATE") {
+                if (!inLostSatellite) {
+                    return false;
+                }
+                if (!(row >> currentLost.lastState.positionKm.x
+                          >> currentLost.lastState.positionKm.y
+                          >> currentLost.lastState.velocityKmPerSecond.x
+                          >> currentLost.lastState.velocityKmPerSecond.y)) {
+                    return false;
+                }
+            } else if (tag == "LOSTPDU") {
+                if (!inLostSatellite) {
+                    return false;
+                }
+                int hasPdu = 0;
+                if (!(row >> hasPdu) || (hasPdu != 0 && hasPdu != 1)) {
+                    return false;
+                }
+                if (hasPdu == 1) {
+                    ComponentState component;
+                    if (!readComponent(row, component)
+                        || component.family != ComponentFamily::Pdu) {
+                        return false;
+                    }
+                    currentLost.pdu = component;
+                } else {
+                    currentLost.pdu.reset();
+                }
+            } else if (tag == "LOSTSLOT") {
+                if (!inLostSatellite) {
+                    return false;
+                }
+                std::size_t index = 0;
+                if (!(row >> index) || index >= StarterFrameSlotCount) {
+                    return false;
+                }
+                ComponentState component;
+                if (!readComponent(row, component)
+                    || !isSlotCompatible(
+                        component.family, starterFrameSlots()[index])) {
+                    return false;
+                }
+                currentLost.slots[index] = component;
+            } else if (tag == "END_LOSSSAT") {
+                if (!inLostSatellite) {
+                    return false;
+                }
+                const HangarSatellite probe = createEmptySatellite(
+                    currentLost.frameVariant,
+                    currentLost.originalId,
+                    currentLost.name);
+                if (!std::isfinite(currentLost.frameCondition)
+                    || currentLost.frameCondition < 0.0
+                    || currentLost.frameCondition
+                        > probe.frameMaxCondition() + ComparisonTolerance
+                    || !currentLost.lastState.isFinite()
+                    || !std::isfinite(currentLost.lostAtTimeSeconds)) {
+                    return false;
+                }
+                parsed.lostSatellites_.push_back(std::move(currentLost));
+                currentLost = LostSatelliteRecord{};
+                inLostSatellite = false;
             }
         }
 
-        if (inSatellite || !sawNextId || !sawPower) {
+        if (inSatellite || inLostSatellite || !sawNextId || !sawPower) {
             return false;
         }
         for (const HangarSatellite &satellite : parsed.hangar_) {

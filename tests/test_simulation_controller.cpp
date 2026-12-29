@@ -50,7 +50,7 @@ QByteArray readWholeFile(const QString &path)
 class SimulationControllerTests final : public QObject {
     Q_OBJECT
 
-private slots:
+private Q_SLOTS:
     void startsStowed()
     {
         orbit::app::SimulationController controller;
