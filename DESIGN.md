@@ -548,14 +548,25 @@ The owner supplied the following expanded component and system families. The fam
 - Cables and insulation exist as installed instances with their own condition, plus loose consumable stock.
 - First-version components use minimal role-based statistics: mass, condition, quality, one main role statistic, and power draw where relevant.
 - Repairs are performed at the station. A limited emergency in-flight repair is also available.
-- Launching an expedition consumes a fixed preparation kit of stored goods. The launch pop-up shows the kit.
+- Launching an expedition consumes a preparation kit of stored goods. The launch pop-up shows the kit. The kit depends on the launched satellite (third batch).
+
+**CONFIRMED — 29 December 2026 (Stage 1 third batch)**
+
+- First-version component set (core flight and power): structural frame, CPU, thruster, fuel bank, solar panel, battery, power distribution unit (PDU), cables (installed), insulation (installed), and collection scoop.
+- Deferred from the first version: flight controller (optional upgrade), RAM, storage, reaction wheels, junction boxes, radiators, impact shielding, active collection claw, and manipulator arm.
+- New Run starts with one ready-to-fly basic satellite: the starter frame with every slot filled by the lowest-quality core part, including fitted cables and insulation.
+- The first version has one frame recipe: the starter frame, with eight typed slots: 1 propulsion, 1 fuel, 1 computing, 2 power (solar panel and battery), 1 utility (collection scoop), 1 connection (cables), and 1 protection (insulation).
+- PDU mounting is open: the chosen eight-slot layout has no dedicated PDU slot (see DETAILS OPEN).
+- Emergency in-flight repair is limited to one repair per component per flight. It restores a small condition amount and uses only loose stock carried on board. The frame cannot be repaired in flight.
+- Each repair material has a clear repair use: metal sheeting repairs frame/structure damage; scrap or ordinary metal repairs general components; loose cables repair installed cables; loose insulation repairs installed insulation. Smaller amounts give smaller condition increases.
+- The preparation kit depends on the launched satellite: a heavier or larger satellite needs a larger kit. The exact scaling rule and amounts are open.
 
 **DETAILS OPEN**
-- Exact number and layout of typed slots for each first-version frame, and whether every satellite must contain at least one of each type.
-- Exact member list in the first-version functional set and which members are deferred.
-- Exact values and units of the component statistics, quality levels, and rarity categories.
-- Exact contents and amounts of the fixed preparation kit.
-- What "limited" means for emergency in-flight repair: materials, amount, cooldown, or other restrictions.
+- How the PDU mounts given the eight-slot starter layout (fixed frame fitting, ninth slot, or deferred), and whether every satellite must contain at least one of each type.
+- Exact values and units of the minimal role-based component statistics, quality levels, and rarity categories.
+- Exact contents, material variants, amounts, and units of the starter frame recipe and the material sub-choice variants.
+- Exact scaling rule and amounts of the satellite-dependent preparation kit.
+- Exact amounts of each repair material and the condition increase per unit, and whether installed cables and insulation can receive emergency in-flight repair.
 
 ## 8.2 Rarity, quality, and condition
 
@@ -602,10 +613,12 @@ The user also described the flight computer identifying a route to find the mate
 - Stored base goods are required for repairs and preparation. A certain amount of stored goods is needed to prepare an expedition.
 - Repairs can consume smaller amounts of goods for smaller condition increases.
 - Repairs are performed at the station. A limited emergency in-flight repair is also available.
+- Emergency in-flight repair is limited to one repair per component per flight. It gives a small condition increase and uses only loose stock carried on board. The frame cannot be repaired in flight.
+- Each repair material has a clear repair use: metal sheeting repairs frame/structure damage; scrap or ordinary metal repairs general components; loose cables repair installed cables; loose insulation repairs installed insulation.
 
 **UNRESOLVED**
-- Exact repair materials and quantities.
-- What limits emergency in-flight repair.
+- Exact repair materials and quantities, and the condition increase per unit.
+- Whether installed cables and insulation can receive emergency in-flight repair.
 - Whether repairs consume time or power.
 - Whether all component types can be repaired.
 - Whether a component can be repaired while installed.
@@ -626,6 +639,8 @@ The user also described the flight computer identifying a route to find the mate
 - Each frame recipe defines its own typed slots (number and layout).
 - The construction shop presents one frame recipe with a material sub-choice.
 - First-version components use minimal role-based statistics: mass, condition, quality, one main role statistic, and power draw where relevant.
+- The first version has one starter frame recipe with eight typed slots (1 propulsion, 1 fuel, 1 computing, 2 power, 1 utility, 1 connection, 1 protection).
+- New Run starts with a ready-to-fly basic satellite: every slot filled with the lowest-quality part of the core first-version set.
 
 The user selected the hangar approach for additional satellites, with fleet-style independent operations left as a possible future expansion or something that might make sense at larger scale or on another planet.
 
@@ -634,9 +649,8 @@ The user was interested in fleet expansion later, but did not confirm independen
 
 **UNRESOLVED**
 - Exact contents, material variants, amounts, and units of each fixed construction recipe.
-- Exact number and layout of typed slots for each frame, and which parts fit each slot.
-- Exact values and units of the minimal role-based component statistics.
-- Exact member list of the first-version functional set and the components of the New Run basic satellite.
+- How the PDU mounts within the eight-slot starter frame layout.
+- Exact values and units of the minimal role-based component statistics, quality levels, and rarity categories.
 - Exact durability effect of frame material variants.
 - Whether satellites can be dismantled.
 - Whether multiple satellites can be deployed in later campaign stages.
@@ -653,7 +667,7 @@ The user was interested in fleet expansion later, but did not confirm independen
 **DETAILS OPEN**
 - The station storage-access radius and how it is shown to the player.
 - Whether storage access inside the radius is automatic or requires an action, and what can be transferred.
-- The exact contents and amounts of the fixed preparation kit consumed on launch.
+- The exact contents and amounts of the preparation kit consumed on launch, and its scaling rule per satellite.
 - The exact stored goods required for each repair action and how they are chosen and consumed.
 
 ---
@@ -762,7 +776,7 @@ The user selected persistent progression with elements of a larger campaign narr
 - Returning to the station preserves campaign progress through automatic saving on arrival.
 - Save slots overwrite; the previous save becomes one backup snapshot.
 - New Expedition relaunches the satellite/player on another pass without wiping campaign progress.
-- New Expedition launch consumes a fixed preparation kit of stored goods, shown in the launch pop-up.
+- New Expedition launch consumes a preparation kit of stored goods that depends on the launched satellite, shown in the launch pop-up.
 - New Run is a factory reset that erases storyline progress, recovered-component progress, all satellites, and all other campaign progress.
 
 **UNRESOLVED**
@@ -1087,7 +1101,13 @@ This section is the short-form authority for the current design baseline.
 | D-098 | Cables and insulation exist as installed instances with their own condition, plus loose consumable stock. Confirmed 29 December 2026. |
 | D-099 | First-version components use minimal role-based statistics: mass, condition, quality, one main role statistic, and power draw where relevant. Confirmed 29 December 2026; exact values, units, quality levels, and rarity categories remain open. |
 | D-100 | Repairs are performed at the station. A limited emergency in-flight repair is also available. Confirmed 29 December 2026; the limits and costs remain open. |
-| D-101 | Launching an expedition consumes a fixed preparation kit of stored goods, shown in the launch pop-up. Confirmed 29 December 2026; the kit contents and amounts remain open. |
+| D-101 | Launching an expedition consumes a fixed preparation kit of stored goods, shown in the launch pop-up. Confirmed 29 December 2026; the kit contents and amounts remain open. Refined by D-106: the kit depends on the launched satellite. |
+| D-102 | First-version component set (core flight and power): structural frame, CPU, thruster, fuel bank, solar panel, battery, power distribution unit (PDU), installed cables, installed insulation, and collection scoop. Deferred: flight controller (optional upgrade), RAM, storage, reaction wheels, junction boxes, radiators, impact shielding, active collection claw, and manipulator arm. Confirmed 29 December 2026. |
+| D-103 | New Run starts with a ready-to-fly basic satellite: the starter frame with every slot filled by the lowest-quality part of the core set, including fitted cables and insulation. Confirmed 29 December 2026. |
+| D-104 | The first version has one starter frame recipe with eight typed slots: 1 propulsion, 1 fuel, 1 computing, 2 power, 1 utility (collection scoop), 1 connection (cables), and 1 protection (insulation). Confirmed 29 December 2026; PDU mounting is open because this layout has no dedicated PDU slot. |
+| D-105 | Emergency in-flight repair is limited to one repair per component per flight, gives a small condition increase, and uses only loose stock carried on board. The frame cannot be repaired in flight. Confirmed 29 December 2026; exact amounts open. |
+| D-106 | The preparation kit consumed on launch depends on the launched satellite: a heavier or larger satellite needs a larger kit. Confirmed 29 December 2026; exact scaling rule and amounts open. |
+| D-107 | Each repair material has a clear repair use: metal sheeting for frame/structure damage, scrap or ordinary metal for general components, loose cables for installed cables, and loose insulation for installed insulation. Smaller amounts give smaller condition increases. Confirmed 29 December 2026; exact amounts open. |
 
 ---
 
@@ -1266,6 +1286,12 @@ For future design and implementation work:
 ---
 
 # 20. Change log
+
+## 29 December 2026 — Stage 1 third answers
+
+- Recorded owner answers to the third Stage 1 batch (D-102 to D-107): core flight and power first-version component set; ready-to-fly basic satellite with lowest-quality parts; one starter frame with eight typed slots; emergency in-flight repair limited to one repair per component per flight with a small gain and onboard stock only; satellite-dependent preparation kit; clear repair use per material.
+- Noted that the chosen eight-slot layout has no dedicated PDU slot; recorded PDU mounting as open.
+- Updated sections 8.1.1, 8.4, 8.5, 8.6, 9.6, and the decision register.
 
 ## 29 December 2026 — Stage 1 second answers
 
