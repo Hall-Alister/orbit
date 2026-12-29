@@ -17,9 +17,9 @@ ApplicationWindow {
         id: simulationController
     }
 
-    // A/D and H/L record steering intent. [ and ] select a prototype transfer,
-    // Enter commits it, and Backspace aborts it. Transfer plans use the core's
-    // explicit burn-sequence and paced execution path.
+    // Keyboard-only flight controls: Space deploys/pauses/resumes, A/D or H/L
+    // applies manual thrust, X stows, [ and ] select a prototype transfer,
+    // Enter commits it, and Backspace aborts it.
     FlightKeyboardHandler {
         controller: simulationController
     }
@@ -98,9 +98,10 @@ ApplicationWindow {
             anchors.fill: parent
             anchors.leftMargin: 14
             verticalAlignment: Text.AlignVCenter
-            text: "ORBITAL RUNTIME LINKED     /     FIXED STEP 120 HZ     /     STEERING INTENT: "
-                  + simulationController.steeringIntent
-                  + "     /     TRANSFER: " + simulationController.transferState
+            text: "SIM 120 HZ  /  COAST RATE "
+                  + simulationController.coastTimeScale.toFixed(0)
+                  + "X (PROTOTYPE)  /  THRUST: " + simulationController.thrustState
+                  + "  /  TRANSFER: " + simulationController.transferState
             color: Theme.textMuted
             font.family: Theme.fontFamily
             font.pixelSize: 10

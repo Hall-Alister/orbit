@@ -1,8 +1,9 @@
 import QtQuick
 
-// Keyboard-only flight and prototype-navigation input adapter. Manual
-// steering remains intent only; Enter commits an explicit prototype transfer
-// plan through the controller, which drives the existing paced executor.
+// Keyboard-only flight and prototype-navigation input adapter. A/D and H/L
+// drive manual lateral thrust while Space toggles deploy/pause/resume, X stows
+// the expedition, and the transfer keys select, commit, or abort a prototype
+// arc plan through the controller.
 Item {
     id: root
 
@@ -62,6 +63,14 @@ Item {
         case Qt.Key_L:
             lHeld = true
             break
+        case Qt.Key_Space:
+            controller.toggleSimulation()
+            event.accepted = true
+            return
+        case Qt.Key_X:
+            controller.stopSimulation()
+            event.accepted = true
+            return
         case Qt.Key_BracketLeft:
             controller.selectPreviousTransfer()
             event.accepted = true

@@ -1,8 +1,10 @@
 #pragma once
 
 #include "core/FlightCommandController.h"
+#include "core/ManualFlightController.h"
 #include "core/OrbitalElements.h"
 #include "core/OrbitalRuntime.h"
+#include "core/OrbitalTrajectory.h"
 #include "core/PacedTransferExecution.h"
 #include "core/PropellantTank.h"
 #include "core/PrototypeNavigation.h"
@@ -11,17 +13,22 @@
 #include <QObject>
 #include <QString>
 #include <QTimer>
+#include <QVariant>
 #include <QtQml/qqmlregistration.h>
+
+#include <vector>
 
 namespace orbit::app {
 
 // Qt-facing adapter for the headless orbital runtime. It owns event-loop
-// scheduling, publishes telemetry, and translates application input into
-// core flight-command intent and prototype transfer selection.
+// scheduling, publishes telemetry and presentation paths, and translates
+// application input into core flight-command intent, manual thrust, and
+// prototype transfer selection.
 class SimulationController : public QObject {
     Q_OBJECT
     QML_ELEMENT
     Q_PROPERTY(double fixedStepHz READ fixedStepHz CONSTANT)
+    Q_PROPERTY(double coastTimeScale READ coastTimeScale CONSTANT)
     Q_PROPERTY(double simulationTimeSeconds READ simulationTimeSeconds NOTIFY telemetryChanged)
     Q_PROPERTY(qulonglong totalSteps READ totalSteps NOTIFY telemetryChanged)
     Q_PROPERTY(QString state READ state NOTIFY stateChanged)
@@ -29,8 +36,16 @@ class SimulationController : public QObject {
     Q_PROPERTY(bool isPaused READ isPaused NOTIFY stateChanged)
     Q_PROPERTY(bool isDeployed READ isDeployed NOTIFY stateChanged)
     Q_PROPERTY(QString steeringIntent READ steeringIntent NOTIFY steeringIntentChanged)
+    Q_PROPERTY(QString thrustState READ thrustState NOTIFY flightStatusChanged)
+    Q_PROPERTY(bool isManualBurnActive READ isManualBurnActive NOTIFY flightStatusChanged)
+    Q_PROPERTY(bool isManualFuelExhausted READ isManualFuelExhausted NOTIFY flightStatusChanged)
+    Q_PROPERTY(QString flightComputerMessage READ flightComputerMessage NOTIFY flightComputerMessageChanged)
+    Q_PROPERTY(double thrustAccelerationXKmPerSecondSquared READ thrustAccelerationXKmPerSecondSquared NOTIFY telemetryChanged)
+    Q_PROPERTY(double thrustAccelerationYKmPerSecondSquared READ thrustAccelerationYKmPerSecondSquared NOTIFY telemetryChanged)
     Q_PROPERTY(double satelliteXKm READ satelliteXKm NOTIFY telemetryChanged)
     Q_PROPERTY(double satelliteYKm READ satelliteYKm NOTIFY telemetryChanged)
+    Q_PROPERTY(double satelliteVelocityXKmPerSecond READ satelliteVelocityXKmPerSecond NOTIFY telemetryChanged)
+    Q_PROPERTY(double satelliteVelocityYKmPerSecond READ satelliteVelocityYKmPerSecond NOTIFY telemetryChanged)
     Q_PROPERTY(double orbitalRadiusKm READ orbitalRadiusKm NOTIFY telemetryChanged)
     Q_PROPERTY(double speedKmPerSecond READ speedKmPerSecond NOTIFY telemetryChanged)
     Q_PROPERTY(double eccentricity READ eccentricity NOTIFY telemetryChanged)
@@ -39,6 +54,19 @@ class SimulationController : public QObject {
     Q_PROPERTY(bool hasApoapsis READ hasApoapsis NOTIFY telemetryChanged)
     Q_PROPERTY(double orbitalPeriodSeconds READ orbitalPeriodSeconds NOTIFY telemetryChanged)
     Q_PROPERTY(bool hasOrbitalPeriod READ hasOrbitalPeriod NOTIFY telemetryChanged)
+    Q_PROPERTY(double propellantMassKg READ propellantMassKg NOTIFY telemetryChanged)
+    Q_PROPERTY(double propellantCapacityKg READ propellantCapacityKg NOTIFY telemetryChanged)
+    Q_PROPERTY(QVariantList currentOrbitPathKm READ currentOrbitPathKm NOTIFY visualizationChanged)
+    Q_PROPERTY(QVariantList selectedTransferArcKm READ selectedTransferArcKm NOTIFY visualizationChanged)
+    Q_PROPERTY(QVariantList selectedTransferOrbitKm READ selectedTransferOrbitKm NOTIFY visualizationChanged)
+    Q_PROPERTY(QVariantList otherTransferArcKm READ otherTransferArcKm NOTIFY visualizationChanged)
+    Q_PROPERTY(QVariantList otherTransferOrbitKm READ otherTransferOrbitKm NOTIFY visualizationChanged)
+    Q_PROPERTY(QVariantList flightTrailKm READ flightTrailKm NOTIFY visualizationChanged)
+    Q_PROPERTY(bool hasSelectedTransferPreview READ hasSelectedTransferPreview NOTIFY visualizationChanged)
+    Q_PROPERTY(double selectedTransferPostEccentricity READ selectedTransferPostEccentricity NOTIFY visualizationChanged)
+    Q_PROPERTY(double selectedTransferPostPeriapsisKm READ selectedTransferPostPeriapsisKm NOTIFY visualizationChanged)
+    Q_PROPERTY(double selectedTransferPostApoapsisKm READ selectedTransferPostApoapsisKm NOTIFY visualizationChanged)
+    Q_PROPERTY(bool hasSelectedTransferPostApoapsis READ hasSelectedTransferPostApoapsis NOTIFY visualizationChanged)
     Q_PROPERTY(QString selectedTransferName READ selectedTransferName NOTIFY navigationChanged)
     Q_PROPERTY(QString selectedTransferDescription READ selectedTransferDescription NOTIFY navigationChanged)
     Q_PROPERTY(QString selectedTransferDirection READ selectedTransferDirection NOTIFY navigationChanged)
@@ -50,13 +78,12 @@ class SimulationController : public QObject {
     Q_PROPERTY(bool isTransferActive READ isTransferActive NOTIFY navigationChanged)
     Q_PROPERTY(QString transferState READ transferState NOTIFY navigationChanged)
     Q_PROPERTY(double transferProgress READ transferProgress NOTIFY navigationChanged)
-    Q_PROPERTY(double propellantMassKg READ propellantMassKg NOTIFY navigationChanged)
-    Q_PROPERTY(double propellantCapacityKg READ propellantCapacityKg NOTIFY navigationChanged)
 
 public:
     explicit SimulationController(QObject *parent = nullptr);
 
     [[nodiscard]] double fixedStepHz() const noexcept;
+    [[nodiscard]] double coastTimeScale() const noexcept;
     [[nodiscard]] double simulationTimeSeconds() const noexcept;
     [[nodiscard]] qulonglong totalSteps() const noexcept;
     [[nodiscard]] QString state() const;
@@ -64,8 +91,16 @@ public:
     [[nodiscard]] bool isPaused() const noexcept;
     [[nodiscard]] bool isDeployed() const noexcept;
     [[nodiscard]] QString steeringIntent() const;
+    [[nodiscard]] QString thrustState() const;
+    [[nodiscard]] bool isManualBurnActive() const noexcept;
+    [[nodiscard]] bool isManualFuelExhausted() const noexcept;
+    [[nodiscard]] QString flightComputerMessage() const;
+    [[nodiscard]] double thrustAccelerationXKmPerSecondSquared() const noexcept;
+    [[nodiscard]] double thrustAccelerationYKmPerSecondSquared() const noexcept;
     [[nodiscard]] double satelliteXKm() const noexcept;
     [[nodiscard]] double satelliteYKm() const noexcept;
+    [[nodiscard]] double satelliteVelocityXKmPerSecond() const noexcept;
+    [[nodiscard]] double satelliteVelocityYKmPerSecond() const noexcept;
     [[nodiscard]] double orbitalRadiusKm() const noexcept;
     [[nodiscard]] double speedKmPerSecond() const noexcept;
     [[nodiscard]] double eccentricity() const noexcept;
@@ -74,6 +109,19 @@ public:
     [[nodiscard]] bool hasApoapsis() const noexcept;
     [[nodiscard]] double orbitalPeriodSeconds() const noexcept;
     [[nodiscard]] bool hasOrbitalPeriod() const noexcept;
+    [[nodiscard]] double propellantMassKg() const noexcept;
+    [[nodiscard]] double propellantCapacityKg() const noexcept;
+    [[nodiscard]] QVariantList currentOrbitPathKm() const;
+    [[nodiscard]] QVariantList selectedTransferArcKm() const;
+    [[nodiscard]] QVariantList selectedTransferOrbitKm() const;
+    [[nodiscard]] QVariantList otherTransferArcKm() const;
+    [[nodiscard]] QVariantList otherTransferOrbitKm() const;
+    [[nodiscard]] QVariantList flightTrailKm() const;
+    [[nodiscard]] bool hasSelectedTransferPreview() const noexcept;
+    [[nodiscard]] double selectedTransferPostEccentricity() const noexcept;
+    [[nodiscard]] double selectedTransferPostPeriapsisKm() const noexcept;
+    [[nodiscard]] double selectedTransferPostApoapsisKm() const noexcept;
+    [[nodiscard]] bool hasSelectedTransferPostApoapsis() const noexcept;
     [[nodiscard]] QString selectedTransferName() const;
     [[nodiscard]] QString selectedTransferDescription() const;
     [[nodiscard]] QString selectedTransferDirection() const;
@@ -85,12 +133,11 @@ public:
     [[nodiscard]] bool isTransferActive() const noexcept;
     [[nodiscard]] QString transferState() const;
     [[nodiscard]] double transferProgress() const noexcept;
-    [[nodiscard]] double propellantMassKg() const noexcept;
-    [[nodiscard]] double propellantCapacityKg() const noexcept;
 
     Q_INVOKABLE void setSteeringLeft();
     Q_INVOKABLE void setSteeringRight();
     Q_INVOKABLE void clearSteering();
+    Q_INVOKABLE void toggleSimulation();
     Q_INVOKABLE void selectPreviousTransfer();
     Q_INVOKABLE void selectNextTransfer();
     Q_INVOKABLE void commitSelectedTransfer();
@@ -105,28 +152,55 @@ signals:
     void telemetryChanged();
     void stateChanged();
     void steeringIntentChanged();
+    void flightStatusChanged();
+    void flightComputerMessageChanged();
     void navigationChanged();
+    void visualizationChanged();
 
 private:
     enum class State { Stowed, Running, Paused };
     [[nodiscard]] static core::OrbitalState initialOrbit() noexcept;
     [[nodiscard]] static QString transferStateName(
         core::PacedTransferExecution::Status status);
+    [[nodiscard]] static QVariantList toPointList(
+        const std::vector<core::Vector2> &points);
     [[nodiscard]] core::PrototypeTransferPlan selectedTransferPlan() const noexcept;
     void resetPrototypeNavigationState() noexcept;
+    void resetTrail() noexcept;
+    void appendTrailPoint();
+    void refreshVisualization();
+    void setFlightComputerMessage(const QString &message);
     void setSteering(core::LateralSteeringDirection direction);
     void onTimerTick();
 
     core::OrbitalRuntime runtime_;
     core::PropellantTank propellantTank_;
     core::PacedTransferExecution transfer_;
+    core::ManualFlightController manualFlight_;
     core::FlightCommandController flightCommands_;
     core::PrototypeNavigationSettings navigationSettings_;
     core::TransferPacingSettings pacingSettings_;
+    core::TransferTrajectoryPreview activeTransferPreview_;
+    bool hasActiveTransferPreview_ = false;
+    QVariantList currentOrbitPathKm_;
+    QVariantList selectedTransferArcKm_;
+    QVariantList selectedTransferOrbitKm_;
+    QVariantList otherTransferArcKm_;
+    QVariantList otherTransferOrbitKm_;
+    QVariantList flightTrailKm_;
+    bool hasSelectedTransferPreview_ = false;
+    double selectedTransferPostEccentricity_ = 0.0;
+    double selectedTransferPostPeriapsisKm_ = 0.0;
+    double selectedTransferPostApoapsisKm_ = 0.0;
+    bool hasSelectedTransferPostApoapsis_ = false;
+    QString flightComputerMessage_;
     QTimer timer_;
     QElapsedTimer elapsedTimer_;
     State state_ = State::Stowed;
     int selectedTransferIndex_ = 0;
+    bool hasLastTrailPoint_ = false;
+    core::Vector2 lastTrailPointKm_{};
+    double previewRefreshAccumulatorSeconds_ = 0.0;
 };
 
 } // namespace orbit::app

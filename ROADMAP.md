@@ -7,93 +7,67 @@
 **Current project status:** [STATUS.md](STATUS.md)  
 **Architecture:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
-## Goal: first playable browser prototype
+## Goal: complete, playable orbital salvage and maintenance game
 
-Browser gameplay is a desired delivery outcome for now because Arch Linux is not available for testing. The first playable milestone is a small, end-to-end orbital salvage expedition that can be launched and played in a browser. It is not the complete campaign or the final simulation. The standalone Linux desktop remains the primary product and shares the same core.
+Browser gameplay is a desired delivery outcome for now because Arch Linux is not available for testing. The standalone Linux desktop remains the primary product and shares the same core and application layer with the WebAssembly build. The project is developed as large vertical milestones that produce playable, integrated functionality rather than isolated abstractions.
 
-The prototype should let a player:
-1. Deploy and control a maintenance satellite in a continuous Earth-centred orbit.
-2. Manoeuvre using working propulsion with fuel use represented.
-3. Encounter and collect at least one class of orbital debris.
-4. Carry salvage as cargo and recover useful material or components.
-5. Return to and dock with the orbital base.
-6. Repair, refuel, or otherwise prepare for another expedition using the implemented subset of station systems.
-7. Complete a repeatable expedition loop with progress retained for the current play session; durable save/load can be added if it is required for the first browser hand-off.
+## Active milestone plan
 
-The exact prototype content and balance will be deliberately narrow. This milestone is about proving that the core loop is enjoyable and technically reliable, not filling out every planned system.
+`DESIGN.md` is authoritative. Features that depend on unresolved decisions in `DESIGN.md` wait for the project owner's decision before implementation.
 
-## Pull-request plan
-
-PR numbers after #11 are provisional sequencing targets. A milestone may be split if its scope or test surface becomes too large. PR #12 is the separate manual-only GitHub Pages workflow and is not a gameplay milestone. PRs #13–#18 are consolidated into `main`; #19–#21 remain.
-
-| Planned PR | Milestone | Intended result | Exit criteria |
+| Milestone | Scope | Exit criteria | Current status |
 |---|---|---|---|
-| #13 | Orbital world and debris | Model debris as independent orbital objects; deterministic world state; encounter/proximity queries; testable scenario setup. | Debris state advances consistently with the satellite and can be detected without relying on visual overlap. |
-| #14 | Propellant storage and mass | Add bounded tank capacity, explicit consume/refill operations, and tank-backed satellite mass accounting without inventing fuel rates or tank component rules. | Valid/invalid tank states and mass accounting are covered by tests. |
-| #15 | Fuel-backed propulsion | Connect caller-supplied thrust force, propellant mass flow, total mass, and frame duration to lateral steering and the orbital runtime. | Valid thrust changes the orbit and consumes the expected fuel; invalid inputs leave fuel and thrust unchanged; insufficient fuel does not consume propellant and clears runtime thrust. |
-| #16 | Transfer execution foundation | Execute explicit caller-authored burn segments through fixed-step orbital simulation, fuel accounting, and changing satellite mass. | Burn sequences advance continuously, track progress, complete/cancel safely, and abort cleanly on fuel or integration failure. |
-| #17 | Paced transfer execution | Connect caller-authored burn sequences to measured wall-clock pacing and expose deterministic progress/completion/cancellation. | A paced transfer executes every fixed step through the orbital runtime, preserves fractional step timing, and completes/cancels safely. |
-| #18 | Prototype navigation | Add a small prototype navigation layer that supplies valid transfer burn sequences; keep final manual waypoint mapping deferred. | A selected transfer changes the orbit continuously, can be inspected/committed, and never teleports the satellite. |
-| #19 | Salvage and cargo | Implement one debris collection path, cargo ownership, and a useful recovery result. | Player can encounter, collect, retain, and recover salvage with tests for invalid and capacity/ownership cases based on approved rules. |
-| #20 | Base and expedition loop | Implement the minimum docking, station interaction, refuel/repair or replacement flow needed to turn salvage into another expedition. | Player can return, dock, resolve cargo, prepare, and launch again. |
-| #21 | First playable browser prototype | Integrate the vertical slice, add session progress, improve onboarding and feedback, and validate the complete browser loop. | A new player can start, complete a salvage expedition, return to base, and begin another without developer intervention. |
+| **A — First playable flight** | Dynamic orbital viewport with visible satellite motion, sustained keyboard-only manual thrust, transfer previews, fuel and flight telemetry, flight-computer guidance, selection/commit/progress/cancel/stow, browser build. | A player can deploy, observe, control, and navigate a satellite through a complete, understandable flight session. | Implemented in the Milestone A flight slice; validation tracked below. |
+| **B — Salvage and cargo** | Visible orbital debris, passive scoop collection, collection pass interaction, recovered components/materials, cargo tracking, multi-pass large debris, flight-computer guidance. | A player can encounter debris, recover something useful, and see it reflected in available resources. | Next, but blocked on owner decisions: scoop geometry/capture, cargo capacity/ownership, salvage contents/quantities, and multi-pass rules. |
+| **C — Orbital base and docking** | Docking interaction, end flight session, keyboard-accessible station interface, owned satellites/condition, component inventory and satellite assembly, power/infrastructure foundation, expedition recovery. | A player can return to base, dock, inspect and manage the satellite, and prepare another expedition. | Planned; electrical/upkeep/failure rules require owner decisions. |
+| **D — Repeatable expedition and progression** | Preparation, deployment, navigation, salvage, fuel/component management, risk/recovery choices, docking, securing progress, reinvestment. | A repeatable campaign loop exists rather than isolated features. | Planned. |
+| **E — Complete navigation system** | Generated route recommendations, alternative orbital paths, selection, manual trajectory plotting with P/A/D/W/Enter, waypoint editing, fuel reserve estimates, risk/salvage estimates, CPU prediction quality, continuous simulated transfers. | Both navigation methods are usable and integrated with the orbital simulation. | Planned; cursor-to-orbit mapping and route-generation rules require owner decisions. |
+| **F — Campaign systems and world building** | Persistent base infrastructure, power/solar panels, component condition/maintenance, satellite ownership/recovery, discoveries and environmental storytelling, flight-computer dialogue, CPU scanning, destinations, narrative transmission progression, Titan endgame foundations. | Meaningful longer-term progression and a coherent narrative framework exist. | Planned; humanity's disappearance and exact Titan ending remain undecided. |
+| **G — Polish, validation, distribution** | Keyboard-only audit, interface clarity, audio/feedback where appropriate, save/load reliability, performance/stability, Linux packaging/Arch/AUR preparation, browser reliability, real browser interaction testing, regression coverage, player documentation. | Stable, usable game with documented limitations; browser deployment remains manual and approval-gated. | Planned. |
 
-**Planning estimate:** the plan from PR #13 through PR #21 is nine gameplay PRs after PR #11. PRs #13–#18 are consolidated into `main`; #19–#21 remain. PR #21 is the current target for the first playable browser prototype. This is a planning estimate, not a fixed commitment. It may change as the canonical design is translated into tested systems.
+## Milestone A — implemented flight slice
+
+The implemented slice turns the previous technical preview into a complete flight session:
+
+- The controller advances ordinary flight with a fixed-step manual-flight accumulator using a **provisional 30x coast time scale** (an engineering placeholder for session visibility, not final pacing).
+- Holding A/D or H/L applies sustained prototype lateral thrust through the existing propulsion controller, consuming propellant and changing the orbit continuously. Releasing steering coasts; empty propellant disables manual thrust.
+- Space deploys, pauses, and resumes. X stows and resets. Manual steering is locked during active automatic transfers.
+- The viewport uses Canvas with dynamic zoom to fit the satellite, current orbit, trail, and previews. It draws a stylized Earth, solid teal current orbit, thick amber selected transfer arc and predicted orbit, muted dotted alternative plan, green flight trail, oriented satellite, and thrust marker. A legend and keyboard hint explain the view.
+- Transfer previews simulate private copies of state, tank, and burn sequence; they never change the live flight. The controller throttles preview refresh during coasting and refreshes immediately on selection, commit, abort, and completion.
+- The telemetry panel shows flight-computer messages, mission/thrust state, propellant in kilograms with a gauge, selected plan details, predicted post-burn orbit, transfer state and progress, commit/abort controls, and orbital diagnostics.
+- The keyboard handler covers all controls, and panel buttons use `Qt.NoFocus` so they do not steal flight input.
+
+Prototype engineering placeholders in this slice remain replaceable: 20 kg tank capacity, 10 kg initial propellant, 100 N thrust, 0.02 kg/s flow, 100 kg non-propellant mass, 24,000 steps per transfer, two lateral-arc plans, and the 30x coast time scale. They are not final balance, destinations, route geometry, or pacing decisions.
+
+## Historical PR baseline (through PR #18)
+
+The earlier stacked-PR plan (#13–#21) is superseded by the Milestone A–G plan above. Its completed foundations remain in `main`:
+
+- PR #18 added the prototype navigation slice with two fixed arc plans and selection/commit/abort controls; it passed Linux and WebAssembly CI in [run 52467415960](https://github.com/grepm/orbit/actions/runs/52467415960).
+- Earlier PRs delivered the fixed-step orbital core, diagnostics, debris world, propellant tank and mass accounting, fuel-backed propulsion, explicit transfer burn execution, paced execution, component inventory/assembly, and browser packaging. The consolidated baseline passed CI in [run 52465524454](https://github.com/grepm/orbit/actions/runs/52465524454).
+- Final route solving, manual waypoint plotting, base power, cargo, and campaign persistence were not part of that baseline.
 
 ## Trajectory mapping: prototype versus later development
 
-The first prototype needs continuous, physically simulated transfers, but it does **not** need the final precision of manual trajectory plotting.
-
-For the prototype:
-- Use a deliberately small, testable set of transfer options. The prototype navigation slice currently uses two fixed lateral-arc plans with placeholder values, not final destinations.
-- Keep trajectory execution continuous through the existing orbital runtime.
-- Make the chosen transfer understandable and observable to the player.
-- Do not teleport between orbits or fake a transfer by assigning a new altitude.
-- Keep the transfer solver and target representation explicit and replaceable. Do not present a provisional prototype mechanism as the final manual plotting system.
-
-After the first playable prototype:
-- Finalise the mapping from manual plotting cursor coordinates and waypoints to orbital states and manoeuvre constraints.
-- Decide the final route geometry/curve and waypoint editing behaviour.
-- Add the full manual plotting workflow described in DESIGN.md (P to plot, W/A/D cursor movement, Enter to place points, Enter twice to commit).
-- Refine generated route recommendations, prediction confidence, feasibility handling, and CPU-dependent planning limits.
-- Validate precision, edge cases, and fuel estimates against the final gameplay rules.
-
-This separates the minimum transfer capability needed to prove the game loop from the more involved trajectory-authoring interface. The confirmed requirement that transfers are continuous remains in force in both phases.
-
-## Later milestones beyond the first prototype
-
-These are intentionally outside the #13–#21 estimate and may require another 3–5 or more PRs depending on scope:
-
-- Final manual trajectory plotting and high-precision waypoint-to-orbit mapping.
-- Computer-generated route recommendations and CPU-dependent prediction quality.
-- Expanded debris classes, capture tools, salvage quality, and component variety.
-- Component condition, wear, repair, power, and performance relationships.
-- Orbital-base power generation, solar panels, upkeep, and failure/campaign consequences.
-- Durable campaign persistence, progression, discoveries, and narrative delivery.
-- More complete browser interaction, accessibility, performance, and device testing.
-- Linux packaging, Arch/AUR distribution work, and optional Omarchy/Quickshell integration.
-
-## Developer workflow and build tooling
-
-A later engineering phase should review a convenient repository bootstrap/build workflow. The idea to discuss is a documented command sequence (potentially a small script) that obtains the repository, checks or installs prerequisites where appropriate, configures the build, compiles the project, and starts the application or browser preview.
-
-The exact meaning and desired behaviour of the proposed curl-based setup should be confirmed before implementation. Any remote-install script must be inspectable, avoid silently running untrusted downloaded code, make dependencies and permissions clear, and support a safe manual path. This is developer tooling, not a prerequisite for the first gameplay systems.
+The current prototype uses two fixed lateral-arc plans with placeholder values, not final destinations. It keeps trajectory execution continuous through the orbital runtime and never teleports the satellite. The solver and target representation remain explicit and replaceable. Milestone E will settle manual waypoint-to-orbital-state mapping, route geometry/editing, generated recommendations, prediction confidence, and CPU-dependent planning limits. The confirmed requirement that transfers are continuously simulated remains in force.
 
 ## Engineering rules
 
 - [DESIGN.md](DESIGN.md) is authoritative for confirmed gameplay decisions and unresolved design details.
-- Do not turn an assistant proposal or a convenient implementation shortcut into an approved game rule.
+- Do not turn an assistant proposal or convenient shortcut into an approved game rule. Stop and ask when a dependent decision is unresolved; batch related questions into one check-in.
+- Temporary placeholders are allowed only when genuinely needed for a prototype and must be labelled, isolated, documented, and replaceable.
 - Keep authoritative physics and gameplay state in the C++ core; QML is presentation and input.
 - Preserve the same application/core for Linux and WebAssembly unless evidence justifies a change.
-- Add deterministic automated tests with each system and keep Linux and WebAssembly CI green.
-- Prefer small vertical slices that can be played and evaluated over large collections of disconnected abstractions.
-- Do not publish a public browser build without explicit approval.
+- Add deterministic automated tests for new core functionality and keep Linux and WebAssembly CI passing.
+- Verify CI against the actual latest commit. A startup smoke test is not proof of full interactive browser gameplay.
+- Do not merge pull requests without explicit approval. Do not deploy or publish without explicit approval.
+- Keep changes in coherent, reviewable batches and keep this roadmap accurate.
 
 ## Current baseline
 
 As of 29 December 2026:
-- PRs #13–#17 and the manual-only Pages workflow from PR #12 are consolidated into `main` at `6338188`. The old stacked branches were removed after consolidation.
-- The consolidated `main` passed Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly, including native tests, WebAssembly packaging, DOM checks, and headless Chrome startup, in [run 52465524454](https://github.com/grepm/orbit/actions/runs/52465524454).
-- PR #18 adds the prototype navigation slice: two inspectable fixed arc plans with explicit burn, pacing, and fuel details, plus keyboard-only selection, commit, progress, and abort controls. It passed Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly, including native/QML tests, WebAssembly packaging, DOM checks, and headless Chrome startup, in [run 52467415960](https://github.com/grepm/orbit/actions/runs/52467415960). Final route solving and manual waypoint plotting remain deferred.
-- Browser gameplay is a desired delivery outcome for now because Arch Linux testing is unavailable. The manual-only Pages workflow has not been dispatched and public deployment still needs explicit approval.
-- The current application is still a technical orbital preview, not a playable salvage loop.
+
+- `main` is at `0af1698` (PR #18 merge) and passed Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly with native/QML tests, packaging, DOM checks, and headless Chrome startup.
+- Branch `feature/milestone-a-flight` adds Milestone A manual flight, trajectory previews, dynamic Canvas viewport, flight-computer/telemetry interface, updated keyboard controls, tests, and documentation. MILESTONE_A_ROADMAP_VALIDATION_PLACEHOLDER
+- Milestone B is blocked on owner decisions for scoop capture behaviour/geometry, cargo capacity/ownership, salvage contents/quantities, and multi-pass large-debris handling. Do not invent those rules.
+- Browser gameplay remains a desired delivery outcome. The manual-only Pages workflow has not been dispatched, and public deployment still needs explicit approval.
