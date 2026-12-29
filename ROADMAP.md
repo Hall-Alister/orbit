@@ -68,6 +68,6 @@ The current prototype uses two fixed lateral-arc plans with placeholder values, 
 As of 29 December 2026:
 
 - `main` is at `0af1698` (PR #18 merge) and passed Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly with native/QML tests, packaging, DOM checks, and headless Chrome startup.
-- Branch `feature/milestone-a-flight` adds Milestone A manual flight, trajectory previews, dynamic Canvas viewport, flight-computer/telemetry interface, updated keyboard controls, tests, and documentation. MILESTONE_A_ROADMAP_VALIDATION_PLACEHOLDER
+- PR #19 on branch `feature/milestone-a-flight` adds Milestone A manual flight, trajectory previews, dynamic Canvas viewport, flight-computer/telemetry interface, updated keyboard controls, tests, and documentation. It passed Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly, including native/QML tests, packaging, DOM checks, headless Chrome startup, and a real-browser keyboard interaction smoke check with screenshot review: [PR #19](https://github.com/grepm/orbit/pull/19).
 - Milestone B is blocked on owner decisions for scoop capture behaviour/geometry, cargo capacity/ownership, salvage contents/quantities, and multi-pass large-debris handling. Do not invent those rules.
 - Browser gameplay remains a desired delivery outcome. The manual-only Pages workflow has not been dispatched, and public deployment still needs explicit approval.

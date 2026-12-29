@@ -46,7 +46,7 @@
 
 ## Latest successful validation
 
-- MILESTONE_A_VALIDATION_PLACEHOLDER
+- PR #19 (Milestone A flight slice) passed Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly, including native/QML tests, WebAssembly packaging, DOM checks, headless Chrome startup, and the real-browser keyboard interaction smoke check with uploaded screenshots: [PR #19](https://github.com/grepm/orbit/pull/19).
 
 The consolidated `main` commit at `6338188` passed Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly in [run 52465524454](https://github.com/grepm/orbit/actions/runs/52465524454):
 - Linux / Qt 6.8: configure, build, application startup smoke test, and CTest.
@@ -54,7 +54,7 @@ The consolidated `main` commit at `6338188` passed Linux / Qt 6.8 and Browser / 
 
 The suite covers the QML keyboard handler, including the Space/X flight shortcuts and prototype transfer shortcuts; complete elliptical-orbit integration at the 120 Hz fixed step; and the core application lifecycle. PR #18 added direct tests for prototype plan validity, explicit burn sequences, continuous paced commit, propellant use, abort, paused transfer, selection, and reset in [run 52467415960](https://github.com/grepm/orbit/actions/runs/52467415960).
 
-The Chrome smoke test checks that Qt hides its loading spinner, reveals the application screen, and creates its rendering shadow host. It does not validate interactive browser input, sustained rendering, storage, or background-tab timing.
+The Chrome startup smoke test checks that Qt hides its loading spinner, reveals the application screen, and creates its rendering shadow host. The separate Chrome DevTools interaction smoke test sends live key events to the served app and checks visible screenshot changes for deploy, sustained coasting, held manual thrust, pause stability, plan selection, paused commit, resumed transfer progress, abort, post-abort coasting, and stow. Screenshots are uploaded as CI diagnostics. This covers substantial interactive browser behaviour, but not real Chromebook device feel, storage, or background-tab timing.
 
 ## Next implementation boundaries
 

@@ -30,20 +30,20 @@ Orbit Janitor has completed the implementation of **Milestone A — the first pl
 - **Fuel-backed propulsion:** applies left/right lateral thrust to the orbital runtime and consumes caller-supplied propellant mass flow for a caller-supplied frame duration. Invalid commands are rejected without mutation; if fuel is insufficient, thrust is cleared so the runtime cannot continue applying an unfunded burn.
 - **Qt application adapter:** deploy, pause, resume, stow, live telemetry, manual flight scheduling, propellant state, flight-computer messages, flight trail, orbit and transfer preview paths, post-burn orbit estimates, transfer selection, commit/abort, and paced progress.
 - **Qt Quick interface:** dynamic Canvas orbital viewport with moving satellite, current orbit, highlighted selected transfer arc and predicted orbit, muted alternative plan, flight trail, thrust indicator, legend, and keyboard hint; telemetry panel with flight-computer message strip, propellant gauge, manual/transfer status, predicted post-burn orbit, plan inspection, progress, commit/abort controls, and orbital diagnostics. Panel buttons use `Qt.NoFocus` so keyboard control stays reliable.
-- **Automated validation:** native Qt build, app startup smoke test, CTest, QML keyboard tests, WebAssembly build/package checks, and headless Chrome startup smoke test. The QML keyboard tests and full-ellipse orbital validation both pass in CI.
+- **Automated validation:** native Qt build, app startup smoke test, CTest, QML keyboard tests, WebAssembly build/package checks, headless Chrome startup smoke test, and a real-browser keyboard interaction check through Chrome DevTools. The interaction check verifies deploy, sustained motion, held manual thrust, pause stability, plan selection, commit, progress, abort, and stow via rendered screenshot changes and uploads screenshots as CI diagnostics.
 
 The preview's 7,000 km circular orbit is a deterministic engineering test scenario, not a confirmed campaign starting orbit.
 
 ## Latest validation
 
-- MILESTONE_A_VALIDATION_PLACEHOLDER
+- PR #19 (Milestone A flight slice, branch `feature/milestone-a-flight`) passed Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly, including native/QML tests, WebAssembly packaging, DOM checks, headless Chrome startup, and the new real-browser keyboard interaction smoke check with uploaded screenshots: [PR #19](https://github.com/grepm/orbit/pull/19).
 - Consolidated `main` at `6338188` passed Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly, including native tests, WebAssembly packaging, DOM checks, and headless Chrome startup: [run 52465524454](https://github.com/grepm/orbit/actions/runs/52465524454).
 - PR #18 passed the same Linux and browser checks, including native/QML tests, WebAssembly packaging, DOM checks, and headless Chrome startup: [run 52467415960](https://github.com/grepm/orbit/actions/runs/52467415960).
-- The QML keyboard handler has direct key-event tests for both steering layouts, opposing keys, releases, auto-repeat handling, focus loss, and the prototype transfer shortcuts.
-- The application-layer tests cover prototype plan selection, commit, paced progress, abort, pause behavior, fuel consumption, and reset. The core tests cover plan validity, explicit burn sequences, and continuous orbit changes without teleporting.
+- The QML keyboard handler has direct key-event tests for both steering layouts, opposing keys, releases, auto-repeat handling, focus loss, the Space/X flight shortcuts, and the prototype transfer shortcuts.
+- The application-layer tests cover manual-thrust fuel use and orbit change, steering lock during transfer, preview paths, flight trail, flight-computer messages, prototype plan selection, commit, paced progress, abort, pause behavior, and reset. The core tests cover manual flight catch-up/fuel/thrust, private trajectory previews, plan validity, explicit burn sequences, and continuous orbit changes without teleporting.
 - Orbital integration has a full elliptical-orbit test at the 120 Hz fixed step, checking periapsis, apoapsis, energy drift, angular-momentum drift, and return-position error.
 
-The Chrome check confirms Qt startup and rendering-host creation. It does not prove interactive keyboard behaviour in Chrome or on a Chromebook.
+The Chrome startup check confirms Qt loading and rendering-host creation. The separate Chrome DevTools interaction check sends real key events and verifies visible state changes for the complete flight control loop, including pause stability and upload screenshots; it is strong automated browser evidence, but real Chromebook device testing is still recommended for input feel, performance, and background-tab behaviour.
 
 ## Next implementation
 
@@ -59,11 +59,11 @@ The GitHub Pages workflow in [docs/BROWSER_PREVIEW.md](docs/BROWSER_PREVIEW.md) 
 
 ## Development roadmap
 
-The project now follows the Milestone A–G plan in [ROADMAP.md](ROADMAP.md). Milestone A (first playable flight slice) is implemented and awaiting CI/browser validation. Milestone B (salvage and cargo) is next but depends on unresolved design decisions. Precision manual trajectory mapping, advanced route recommendations, base management, and the full campaign remain later work.
+The project now follows the Milestone A–G plan in [ROADMAP.md](ROADMAP.md). Milestone A (first playable flight slice) is implemented and validated in automated Linux, QML, and browser checks on PR #19, which is open for review and not merged. Milestone B (salvage and cargo) is next but depends on unresolved design decisions. Precision manual trajectory mapping, advanced route recommendations, base management, and the full campaign remain later work.
 
 ## Pull requests
 
-The core and browser stack through PR #18, plus the manual-only Pages workflow files from PR #12, is consolidated into `main` after CI validation. The old stacked branches and the PR #18 feature branch were removed after merge. No public deployment has been performed; the Pages workflow still needs explicit approval and Pages configuration.
+The core and browser stack through PR #18, plus the manual-only Pages workflow files from PR #12, is consolidated into `main` after CI validation. The old stacked branches and the PR #18 feature branch were removed after merge. PR #19 on `feature/milestone-a-flight` contains the Milestone A flight slice and awaits review; it has not been merged. No public deployment has been performed; the Pages workflow still needs explicit approval and Pages configuration.
 
 ## Important limits
 

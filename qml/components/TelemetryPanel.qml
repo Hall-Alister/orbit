@@ -211,12 +211,16 @@ Rectangle {
                 Button {
                     Layout.fillWidth: true
                     text: root.toggleButtonText
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 10
                     focusPolicy: Qt.NoFocus
                     onClicked: root.controller.toggleSimulation()
                 }
                 Button {
                     Layout.fillWidth: true
                     text: "STOW [X]"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 10
                     focusPolicy: Qt.NoFocus
                     enabled: root.controller ? root.controller.isDeployed : false
                     onClicked: root.controller.stopSimulation()
@@ -304,6 +308,8 @@ Rectangle {
                 Button {
                     Layout.fillWidth: true
                     text: "PREV ["
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 10
                     focusPolicy: Qt.NoFocus
                     enabled: root.controller
                         ? !root.controller.isTransferActive : false
@@ -312,6 +318,8 @@ Rectangle {
                 Button {
                     Layout.fillWidth: true
                     text: "NEXT ]"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 10
                     focusPolicy: Qt.NoFocus
                     enabled: root.controller
                         ? !root.controller.isTransferActive : false
@@ -345,11 +353,24 @@ Rectangle {
                     }
                 }
 
-                ProgressBar {
+                Rectangle {
                     Layout.fillWidth: true
-                    from: 0
-                    to: 1
-                    value: root.controller ? root.controller.transferProgress : 0
+                    height: 8
+                    color: Theme.background
+                    border.color: Theme.border
+                    border.width: 1
+                    radius: 2
+
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        width: Math.max(0, parent.width * (root.controller
+                            ? Math.max(0, Math.min(1, root.controller.transferProgress))
+                            : 0))
+                        radius: 2
+                        color: Theme.warning
+                    }
                 }
             }
 
@@ -359,6 +380,8 @@ Rectangle {
                 Button {
                     Layout.fillWidth: true
                     text: "COMMIT [ENTER]"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 10
                     focusPolicy: Qt.NoFocus
                     enabled: root.controller
                         ? root.controller.canCommitTransfer : false
@@ -367,6 +390,8 @@ Rectangle {
                 Button {
                     Layout.fillWidth: true
                     text: "ABORT [BKSP]"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 10
                     focusPolicy: Qt.NoFocus
                     enabled: root.controller
                         ? root.controller.isTransferActive : false

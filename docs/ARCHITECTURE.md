@@ -85,7 +85,7 @@ The CI workflow uses GitHub's Node.js 24-compatible checkout action (v7.0.1) and
 - Application tests use Qt Test with a headless QCoreApplication to check stowed/running/paused state, telemetry, lifecycle transitions, deploy/pause/resume toggle, manual thrust fuel consumption and orbit change, steering lock during transfer, flight trail and preview paths, post-burn orbit estimates, flight-computer messages, prototype transfer selection, paced commit, abort, pause behavior, propellant use, and reset.
 - QML tests use Qt Quick Test and an offscreen software backend to exercise actual keyboard events against FlightKeyboardHandler, including the Space and X flight shortcuts.
 - GitHub Actions smoke-tests application startup with Qt's offscreen platform plugin.
-- The browser job builds the same application for WebAssembly, checks all generated runtime files, verifies the DOM, and starts the app in headless Chrome.
+- The browser job builds the same application for WebAssembly, checks all generated runtime files, verifies the DOM, starts the app in headless Chrome, and drives a real-browser keyboard interaction smoke test through Chrome DevTools. That check uses a standard-library WebSocket client, sends live key events for deploy, sustained motion, held manual thrust, pause stability, plan selection, commit, progress, abort, and stow, compares rendered screenshots, and uploads the screenshots as diagnostics.
 
 ## Build
 
@@ -116,9 +116,9 @@ The primary product remains a standalone Linux desktop application. Browser game
 
 The browser target compiles the same Qt Quick interface and C++ application adapter to WebAssembly. CI uses the single-threaded `wasm_singlethread` kit. Qt 6.8's WebAssembly binaries are paired with Emscripten 3.1.56. The browser job checks the generated HTML, JavaScript, Wasm binary, Qt loader, and referenced logo before uploading the complete runtime.
 
-Headless Chrome serves the generated files and checks that Qt hides its loading spinner, reveals the application screen, and creates its rendering shadow host. This verifies startup and rendering-host creation, not full gameplay, keyboard input, sustained rendering, browser storage, or background-tab timing.
+Headless Chrome serves the generated files and checks that Qt hides its loading spinner, reveals the application screen, and creates its rendering shadow host. A second Chrome DevTools interaction check then sends real browser key events to the loaded Canvas application and verifies visible changes for deploy, sustained coasting, held manual thrust, pause stability, plan selection, paused commit, resumed progress, abort, post-abort coasting, pause again, and stow. It writes screenshots for visual review and fails if a control has no visible effect or if pausing fails to freeze the rendered state. This exercises the actual browser input path and sustained rendering, but still does not cover real Chromebook input feel, background-tab timing, browser storage, or every rendering backend.
 
-Remaining browser device checks include keyboard focus and key handling, rendering/backend compatibility, simulation timing while a tab is backgrounded, startup/download size, and browser storage. The manual-only GitHub Pages workflow is documented in [BROWSER_PREVIEW.md](BROWSER_PREVIEW.md); public deployment still needs explicit approval.
+Remaining browser device checks include keyboard focus/input feel on real devices, rendering/backend compatibility, simulation timing while a tab is backgrounded, startup/download size, and browser storage. The manual-only GitHub Pages workflow is documented in [BROWSER_PREVIEW.md](BROWSER_PREVIEW.md); public deployment still needs explicit approval.
 
 ## Deliberately deferred
 
