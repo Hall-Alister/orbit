@@ -136,6 +136,7 @@ ApplicationWindow {
                   + "X (PROTOTYPE)  /  THRUST: " + simulationController.thrustState
                   + "  /  TRANSFER: " + simulationController.transferState
                   + "  /  " + simulationController.basePowerText
+                  + "  /  " + simulationController.frameConditionText
             color: Theme.textMuted
             font.family: Theme.fontFamily
             font.pixelSize: 10

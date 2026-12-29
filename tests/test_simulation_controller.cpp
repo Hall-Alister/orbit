@@ -475,9 +475,9 @@ private slots:
         activateMenuItemById(controller, QStringLiteral("buildPdu"));
         QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("SPARE PDU BUILT")));
 
-        // The starter satellite already has a PDU, so install must refuse.
-        activateMenuItemById(controller, QStringLiteral("installPdu"));
-        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("PDU INSTALL FAILED")));
+        // The starter satellite already has its fixed PDU, so replacement install
+        // is not offered until a PDU is missing.
+        QCOMPARE(menuIndexOf(controller, QStringLiteral("installPdu")), -1);
 
         // Build a second satellite with a standard metal frame (30 kg ordinary metal).
         activateMenuItemById(controller, QStringLiteral("build:standard"));
@@ -600,9 +600,7 @@ private slots:
         }
         QCOMPARE(installed, 8);
 
-        // Install the recovered PDU, then the satellite reports ready to launch.
-        activateMenuItemById(controller, QStringLiteral("installPdu"));
-        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("REPLACEMENT PDU INSTALLED")));
+        // The rebuilt frame carries its own fixed PDU, so it reports ready to launch.
         activateMenuItemById(controller, QStringLiteral("back"));
         activateMenuItemById(controller, QStringLiteral("launch"));
         const int launchIndex = menuIndexOf(controller, QStringLiteral("launchNow"));

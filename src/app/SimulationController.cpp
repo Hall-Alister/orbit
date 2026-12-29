@@ -1351,6 +1351,24 @@ QString SimulationController::basePowerText() const
     return basePowerText_;
 }
 
+double SimulationController::frameConditionPercent() const noexcept
+{
+    const core::HangarSatellite *active = campaign_.activeSatellite();
+    return active != nullptr ? active->frameCondition * 100.0 : 0.0;
+}
+
+QString SimulationController::frameConditionText() const
+{
+    const core::HangarSatellite *active = campaign_.activeSatellite();
+    if (active == nullptr) {
+        return QStringLiteral("NO SATELLITE");
+    }
+    return QStringLiteral("FRAME %1% (%2)")
+        .arg(active->frameCondition * 100.0, 0, 'f', 1)
+        .arg(QString::fromStdString(
+            std::string(core::frameVariantName(active->frameVariant))));
+}
+
 void SimulationController::updateBasePowerPresentation()
 {
     const core::BasePowerState &power = campaign_.basePower();
@@ -1883,8 +1901,10 @@ void SimulationController::refreshStationMenu()
             QStringLiteral("RETURNS PARTS + 50% FRAME MATERIALS"));
         add(QStringLiteral("buildPdu"), QStringLiteral("BUILD SPARE PDU"),
             QStringLiteral("COSTS 4 KG ORDINARY METAL + 1 KG ELECTRONICS"));
-        add(QStringLiteral("installPdu"), QStringLiteral("INSTALL REPLACEMENT PDU"),
-            QStringLiteral("USES A SPARE PDU FROM STORAGE"));
+        if (active != nullptr && !active->pdu.has_value()) {
+            add(QStringLiteral("installPdu"), QStringLiteral("INSTALL REPLACEMENT PDU"),
+                QStringLiteral("USES A SPARE PDU FROM STORAGE"));
+        }
         if (active != nullptr) {
             const auto &storedParts = campaign_.storage().components().components();
             for (std::size_t slot = 0; slot < active->slots.size(); ++slot) {
@@ -2110,7 +2130,6 @@ void SimulationController::dockAtStation()
     emergencyTracker_.reset();
     hasActiveTransferPreview_ = false;
     activeTransferPreview_ = core::TransferTrajectoryPreview{};
-    state_ = State::Docked;
     stationScreen_ = StationScreen::Root;
     stationMenuIndex_ = 0;
     const bool saved = writeSaveFile();
@@ -2125,6 +2144,9 @@ void SimulationController::dockAtStation()
             .arg(saved
                     ? QStringLiteral("CAMPAIGN SAVED; PREVIOUS SAVE KEPT AS BACKUP.")
                     : QStringLiteral("SAVE FILE UNAVAILABLE.")));
+    // Set the state last so observers never see DOCKED before the unload,
+    // menu, and save work is complete.
+    state_ = State::Docked;
     emit stateChanged();
     emit telemetryChanged();
     emit navigationChanged();

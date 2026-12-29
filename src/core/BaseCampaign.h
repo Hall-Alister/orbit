@@ -21,7 +21,9 @@ namespace provisional {
 inline constexpr double StationOrbitRadiusKm = 7400.0;
 inline constexpr double StationInitialAngleRadians = 0.4655;
 inline constexpr double StationDockingRadiusKm = 450.0;
-inline constexpr double CollisionRadiusKm = 60.0;
+// Prototype field passes graze at about 86-250 km for the large wrecks, so
+// 120 km lets close passes register as collisions. Provisional, not final.
+inline constexpr double CollisionRadiusKm = 120.0;
 inline constexpr double BasePowerCapacityUnits = 100.0;
 inline constexpr double BasePowerDrainUnitsPerSimHour = 1.0;
 inline constexpr double BasePowerWarningFraction = 0.25;

@@ -107,6 +107,8 @@ class SimulationController : public QObject {
     Q_PROPERTY(double basePowerFraction READ basePowerFraction NOTIFY basePowerChanged)
     Q_PROPERTY(bool basePowerWarning READ basePowerWarning NOTIFY basePowerChanged)
     Q_PROPERTY(QString basePowerText READ basePowerText NOTIFY basePowerChanged)
+    Q_PROPERTY(QString frameConditionText READ frameConditionText NOTIFY campaignChanged)
+    Q_PROPERTY(double frameConditionPercent READ frameConditionPercent NOTIFY campaignChanged)
 
 public:
     explicit SimulationController(QObject *parent = nullptr);
@@ -182,6 +184,8 @@ public:
     [[nodiscard]] double basePowerFraction() const noexcept;
     [[nodiscard]] bool basePowerWarning() const noexcept;
     [[nodiscard]] QString basePowerText() const;
+    [[nodiscard]] QString frameConditionText() const;
+    [[nodiscard]] double frameConditionPercent() const noexcept;
 
     Q_INVOKABLE void setSteeringLeft();
     Q_INVOKABLE void setSteeringRight();
