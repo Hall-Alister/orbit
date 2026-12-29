@@ -57,9 +57,11 @@ The timer requests an 8 ms interval and uses Qt::PreciseTimer. Qt does not guara
 
 `FlightKeyboardHandler.qml` is a reusable QML input adapter. It maps the confirmed A/D and H/L layouts to left/right intent through the SimulationController. It tracks key-down and key-up state rather than applying repeated commands on key auto-repeat. If both directions are held, the result is neutral; releasing one key restores the still-held direction. Losing active focus clears all held state so a missed key-release event cannot leave steering stuck.
 
-The handler does not apply thrust. The core controller can resolve steering intent into acceleration when supplied with a force and total mass. PropulsionController additionally consumes a caller-supplied propellant mass flow over a caller-supplied frame duration before applying lateral acceleration. The project has not yet defined authoritative thruster output, fuel flow, or complete mass sources, so the application still reports steering intent rather than selecting balance values.
+The handler also maps `[` and `]` to previous/next prototype transfer selection, Enter to commit, and Backspace to abort. Commit asks the controller to start the selected explicit prototype burn plan through the paced executor. The handler never edits orbital state, and manual steering remains intent-only.
 
-The QML interaction test suite exercises the actual reusable handler component with simulated key events. It covers A/D, H/L, opposing-key resolution, release behaviour, and focus-loss clearing. This is distinct from the headless Chrome startup smoke test, which verifies application startup but does not synthesize browser keyboard events.
+The core controller can resolve steering intent into acceleration when supplied with a force and total mass. PropulsionController additionally consumes a caller-supplied propellant mass flow over a caller-supplied frame duration before applying lateral acceleration. The prototype navigation slice supplies labelled placeholder tank, force, mass-flow, and mass values for committed transfers; final thruster output, fuel flow, mass sources, and component performance remain undefined.
+
+The QML interaction test suite exercises the actual reusable handler component with simulated key events. It covers A/D, H/L, opposing-key resolution, release behaviour, focus-loss clearing, and prototype transfer shortcuts. This is distinct from the headless Chrome startup smoke test, which verifies application startup but does not synthesize browser keyboard events.
 
 ## Simulation performance rules
 
@@ -71,14 +73,14 @@ The QML interaction test suite exercises the actual reusable handler component w
 6. Profile before adding threads, object pools, SIMD, or other complexity.
 7. Keep deterministic calculations deterministic. Randomness should later be supplied through an explicit seeded source, not hidden global state.
 
-The core contains the SimulationClock, OrbitalSimulation, OrbitalDebris, OrbitalRuntime, OrbitalElements, TransferPacing, LateralSteering, ThrustPhysics, FlightCommandController, PropellantTank, PropulsionController, TransferBurnSequence, PacedTransferExecution, ComponentState, ComponentInventory, SatelliteAssembly, and SatelliteMass. These provide fixed-step orbital motion, deterministic debris models, derived two-body diagnostics, caller-supplied lateral thrust conversion, bounded propellant storage, fuel-backed lateral thrust, explicit caller-authored transfer burn execution, paced execution, component ownership and mass accounting, and configurable presentation-time pacing. TransferBurnSequence does not calculate trajectories, waypoints, or routes.
+The core contains the SimulationClock, OrbitalSimulation, OrbitalDebris, OrbitalRuntime, OrbitalElements, TransferPacing, LateralSteering, ThrustPhysics, FlightCommandController, PropellantTank, PropulsionController, TransferBurnSequence, PacedTransferExecution, PrototypeNavigation, ComponentState, ComponentInventory, SatelliteAssembly, and SatelliteMass. These provide fixed-step orbital motion, deterministic debris models, derived two-body diagnostics, caller-supplied lateral thrust conversion, bounded propellant storage, fuel-backed lateral thrust, explicit caller-authored transfer burn execution, paced execution, prototype arc-plan selection, component ownership and mass accounting, and configurable presentation-time pacing. TransferBurnSequence executes only caller-authored steps; PrototypeNavigation supplies fixed prototype arc plans from caller-supplied settings; neither calculates final routes or waypoints.
 
 ## Testing
 
 The CI workflow uses GitHub's Node.js 24-compatible checkout action (v7.0.1) and upload-artifact action (v7.0.2). A per-PR concurrency group cancels superseded runs.
 
-- Core tests are plain C++ and cover vector arithmetic, fixed-step clock behaviour, orbital integration/runtime behaviour, steering direction, transfer pacing and burn-sequence execution, component state/inventory, satellite assembly, mass accounting, and flight-command-to-runtime integration.
-- Application tests use Qt Test with a headless QCoreApplication to check stowed/running/paused state, telemetry, and lifecycle transitions.
+- Core tests are plain C++ and cover vector arithmetic, fixed-step clock behaviour, orbital integration/runtime behaviour, steering direction, transfer pacing, burn-sequence execution, prototype plan availability and pacing, component state/inventory, satellite assembly, mass accounting, and flight-command-to-runtime integration.
+- Application tests use Qt Test with a headless QCoreApplication to check stowed/running/paused state, telemetry, lifecycle transitions, prototype transfer selection, paced commit, abort, pause behavior, propellant use, and reset.
 - QML tests use Qt Quick Test and an offscreen software backend to exercise actual keyboard events against FlightKeyboardHandler.
 - GitHub Actions smoke-tests application startup with Qt's offscreen platform plugin.
 - The browser job builds the same application for WebAssembly, checks all generated runtime files, verifies the DOM, and starts the app in headless Chrome.
@@ -118,7 +120,7 @@ Remaining browser device checks include keyboard focus and key handling, renderi
 
 ## Deliberately deferred
 
-- Transfer trajectory calculation, route/waypoint mapping, navigation UI, and collision rules. TransferBurnSequence executes only caller-authored burn steps. PacedTransferExecution connects those steps to TransferPacing using measured wall-clock deltas, retaining fractional fixed-step credit. Neither class calculates routes, destinations, waypoints, or trajectory geometry.
+- Final transfer trajectory calculation, destination/route solving, manual waypoint mapping, plotting navigation UI, and collision rules. The prototype navigation catalog supplies only two fixed prototype arc burn plans for the current slice; it makes no final destination, balance, route-geometry, or waypoint decision. TransferBurnSequence executes only caller-authored burn steps. PacedTransferExecution connects those steps to TransferPacing using measured wall-clock deltas, retaining fractional fixed-step credit. Neither class calculates final routes, destinations, waypoints, or trajectory geometry.
 - Final thruster force curve, fuel mass-flow values, and component-derived propulsion performance. PropulsionController accepts caller-supplied force, mass flow, total mass, and frame duration; it does not define final game balance.
 - Actual values and sources for non-component dry mass and propellant mass, fuel capacity/consumption, component slots, compatibility, and derived system performance.
 - Manual plotting's waypoint-to-orbital-state mapping, route curve, solver, editing behaviour, and feasibility rules.
@@ -136,8 +138,10 @@ The runtime preserves the last valid orbital state if an integration step fails,
 
 ## Live orbital preview application adapter
 
-SimulationController owns an OrbitalRuntime configured with a deterministic 7,000 km circular Earth orbit. Deploy starts the runtime; pause/resume control wall-clock scheduling without advancing paused time; stow stops scheduling and restores the staged initial state.
+SimulationController owns an OrbitalRuntime configured with a deterministic 7,000 km circular Earth orbit, plus a prototype PropellantTank and PacedTransferExecution. Deploy starts the runtime and resets the prototype tank and transfer state; pause/resume control wall-clock scheduling without advancing paused time; stow stops scheduling and restores the staged initial state.
 
-The controller passes measured monotonic elapsed time to the runtime and publishes read-only orbital telemetry to QML. QML renders the Earth-centred orbit and current satellite position but does not calculate gravity or modify authoritative simulation state.
+The controller builds two prototype transfer plans from the current state, tank, fixed step, and prototype settings. The current engineering placeholders are a 20 kg tank capacity, 10 kg initial propellant, 100 N thrust, 0.02 kg/s mass flow, 100 kg non-propellant mass, and 24,000 fixed steps per plan. Selecting a plan inspects its direction, step count, fuel cost, paced duration, and availability. Commit starts the plan through PacedTransferExecution and consumes fuel continuously; abort cancels the burn while ordinary orbital flight continues. The controller never assigns a new orbital state directly. These values and arc labels are not final game balance or route decisions.
+
+The controller passes measured monotonic elapsed time to the active paced transfer or ordinary runtime and publishes read-only orbital telemetry, prototype plan details, propellant, and transfer progress to QML. QML renders the Earth-centred orbit, current satellite position, and prototype transfer controls but does not calculate gravity or modify authoritative simulation state.
 
 This is an application-integration preview, not yet the first playable salvage loop. The initial orbit is an engineering test scenario, not a campaign start-state decision.

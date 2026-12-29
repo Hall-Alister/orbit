@@ -1,8 +1,8 @@
 import QtQuick
 
-// Keyboard-only flight intent adapter. The component deliberately does not
-// apply thrust: propulsion force, fuel use, and mass sources are separate
-// gameplay rules that have not yet been defined.
+// Keyboard-only flight and prototype-navigation input adapter. Manual
+// steering remains intent only; Enter commits an explicit prototype transfer
+// plan through the controller, which drives the existing paced executor.
 Item {
     id: root
 
@@ -62,6 +62,23 @@ Item {
         case Qt.Key_L:
             lHeld = true
             break
+        case Qt.Key_BracketLeft:
+            controller.selectPreviousTransfer()
+            event.accepted = true
+            return
+        case Qt.Key_BracketRight:
+            controller.selectNextTransfer()
+            event.accepted = true
+            return
+        case Qt.Key_Return:
+        case Qt.Key_Enter:
+            controller.commitSelectedTransfer()
+            event.accepted = true
+            return
+        case Qt.Key_Backspace:
+            controller.cancelTransfer()
+            event.accepted = true
+            return
         default:
             return
         }

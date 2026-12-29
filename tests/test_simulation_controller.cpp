@@ -111,6 +111,95 @@ private slots:
         QCOMPARE(controller.satelliteYKm(), 0.0);
     }
 
+    void selectsAndCommitsPrototypeTransfer()
+    {
+        orbit::app::SimulationController controller;
+        QCOMPARE(controller.selectedTransferName(), QStringLiteral("OUTBOUND ARC"));
+        QCOMPARE(controller.selectedTransferDirection(), QStringLiteral("RIGHT"));
+        QCOMPARE(controller.selectedTransferSteps(), qulonglong(24000));
+        QVERIFY(std::abs(controller.selectedTransferPropellantKg() - 4.0) < 1e-9);
+        QVERIFY(controller.selectedTransferRealSeconds() > 5.0);
+        QVERIFY(controller.selectedTransferRealSeconds() < 6.0);
+        QVERIFY(controller.selectedTransferAvailable());
+        QVERIFY(!controller.canCommitTransfer());
+        QVERIFY(!controller.isTransferActive());
+        QCOMPARE(controller.transferState(), QStringLiteral("IDLE"));
+        QCOMPARE(controller.transferProgress(), 0.0);
+        QVERIFY(std::abs(controller.propellantMassKg() - 10.0) < 1e-12);
+        QVERIFY(std::abs(controller.propellantCapacityKg() - 20.0) < 1e-12);
+
+        controller.selectNextTransfer();
+        QCOMPARE(controller.selectedTransferName(), QStringLiteral("INBOUND ARC"));
+        QCOMPARE(controller.selectedTransferDirection(), QStringLiteral("LEFT"));
+        controller.selectNextTransfer();
+        QCOMPARE(controller.selectedTransferName(), QStringLiteral("OUTBOUND ARC"));
+        controller.selectPreviousTransfer();
+        QCOMPARE(controller.selectedTransferName(), QStringLiteral("INBOUND ARC"));
+
+        controller.commitSelectedTransfer();
+        QVERIFY(!controller.canCommitTransfer());
+        QVERIFY(!controller.isTransferActive());
+
+        controller.deploySatellite();
+        QCOMPARE(controller.selectedTransferName(), QStringLiteral("OUTBOUND ARC"));
+        QVERIFY(controller.canCommitTransfer());
+        const double beforeX = controller.satelliteXKm();
+        const double beforeY = controller.satelliteYKm();
+
+        controller.commitSelectedTransfer();
+        QVERIFY(controller.isTransferActive());
+        QCOMPARE(controller.transferState(), QStringLiteral("RUNNING"));
+        QVERIFY(!controller.canCommitTransfer());
+
+        controller.selectNextTransfer();
+        QCOMPARE(controller.selectedTransferName(), QStringLiteral("OUTBOUND ARC"));
+
+        QTRY_VERIFY_WITH_TIMEOUT(controller.transferProgress() > 0.0, 2000);
+        QTRY_VERIFY_WITH_TIMEOUT(controller.totalSteps() > 0, 1000);
+        QVERIFY(controller.propellantMassKg() < 10.0);
+        QVERIFY(controller.satelliteXKm() != beforeX || controller.satelliteYKm() != beforeY);
+
+        controller.cancelTransfer();
+        QCOMPARE(controller.transferState(), QStringLiteral("ABORTED"));
+        QVERIFY(!controller.isTransferActive());
+        const double fuelAfterCancel = controller.propellantMassKg();
+        const qulonglong stepsAfterCancel = controller.totalSteps();
+        QTRY_VERIFY_WITH_TIMEOUT(controller.totalSteps() > stepsAfterCancel, 1000);
+        QCOMPARE(controller.transferState(), QStringLiteral("ABORTED"));
+        QVERIFY(std::abs(controller.propellantMassKg() - fuelAfterCancel) < 1e-12);
+
+        controller.stopSimulation();
+        QCOMPARE(controller.state(), QStringLiteral("STOWED"));
+        QCOMPARE(controller.transferState(), QStringLiteral("IDLE"));
+        QCOMPARE(controller.transferProgress(), 0.0);
+        QCOMPARE(controller.selectedTransferName(), QStringLiteral("OUTBOUND ARC"));
+        QVERIFY(std::abs(controller.propellantMassKg() - 10.0) < 1e-12);
+        QVERIFY(!controller.canCommitTransfer());
+    }
+
+    void pausedTransferWaitsForResume()
+    {
+        orbit::app::SimulationController controller;
+        controller.deploySatellite();
+        QTRY_VERIFY_WITH_TIMEOUT(controller.totalSteps() > 0, 1000);
+        controller.pauseSimulation();
+
+        controller.commitSelectedTransfer();
+        QVERIFY(controller.isTransferActive());
+        const qulonglong pausedSteps = controller.totalSteps();
+        const double pausedFuel = controller.propellantMassKg();
+        QTest::qWait(40);
+        QCOMPARE(controller.totalSteps(), pausedSteps);
+        QCOMPARE(controller.propellantMassKg(), pausedFuel);
+        QCOMPARE(controller.transferProgress(), 0.0);
+
+        controller.resumeSimulation();
+        QTRY_VERIFY_WITH_TIMEOUT(controller.transferProgress() > 0.0, 2000);
+        QVERIFY(controller.totalSteps() > pausedSteps);
+        QVERIFY(controller.propellantMassKg() < pausedFuel);
+        controller.stopSimulation();
+    }
+
     void deployWhileRunningDoesNotResetOrbit()
     {
         orbit::app::SimulationController controller;

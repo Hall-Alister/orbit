@@ -8,7 +8,7 @@ The current plain-language project dashboard is [STATUS.md](STATUS.md). The cano
 
 **Early technical foundation. Not yet a playable salvage game.**
 
-The repository currently contains a live orbital simulation preview, a Qt-independent orbital dynamics core, orbital diagnostics, transfer-time pacing primitives, a core flight-command controller, bounded propellant storage, fuel-backed lateral propulsion, caller-authored continuous transfer burn execution, a satellite component assembly with inventory transfers, and explicit satellite mass accounting. The native Qt application builds and has automated startup and test coverage. A separate Qt WebAssembly build is working in CI, including a headless Chrome startup check, so the same application can be tested in a browser on devices such as Chromebooks.
+The repository currently contains a live orbital simulation preview, a Qt-independent orbital dynamics core, orbital diagnostics, transfer-time pacing primitives, a core flight-command controller, bounded propellant storage, fuel-backed lateral propulsion, caller-authored continuous transfer burn execution, a prototype navigation catalog with a player-facing transfer selection and commit flow, a satellite component assembly with inventory transfers, and explicit satellite mass accounting. The native Qt application builds and has automated startup and test coverage. A separate Qt WebAssembly build is working in CI, including a headless Chrome startup check, so the same application can be tested in a browser on devices such as Chromebooks.
 
 Browser gameplay is a desired delivery outcome for now. CI checks the complete Qt runtime package and has passed a headless Chrome startup smoke test. Interactive testing on a real Chrome/Chromebook device is still required before browser gameplay can be claimed complete. A manual-only Pages workflow is prepared in [docs/BROWSER_PREVIEW.md](docs/BROWSER_PREVIEW.md); it has not been deployed.
 
@@ -36,6 +36,7 @@ The standalone desktop application does not depend on Quickshell or Omarchy. Opt
 - A bounded propellant tank that validates capacity, consumption, and refill operations, plus tank-backed satellite mass accounting.
 - A fuel-backed propulsion controller that consumes caller-supplied propellant mass flow over a caller-supplied frame duration and applies lateral acceleration to the orbital runtime. It does not invent thruster output or fuel-use values.
 - A transfer burn-sequence executor that advances caller-authored manoeuvre segments one fixed simulation step at a time, recalculates mass from current tank contents, and supports cancellation and fuel-exhaustion aborts. A paced execution adapter connects those sequences to measured wall-clock time, retaining fractional step credit and exposing progress without calculating routes or waypoints.
+- A prototype navigation slice with two inspectable lateral-arc burn plans, explicit propellant and time estimates, and keyboard-only selection, commit, and abort controls. Committing a plan drives the existing paced burn executor continuously; it never assigns a new orbital state. The values and arc labels are engineering placeholders, not final balance, destinations, or route geometry.
 - A component inventory that tracks individual component instances and aggregate mass, plus a validated component-state value model that keeps rarity, inherent quality, condition, and physical mass separate.
 - A satellite assembly that transfers component instances between loose inventory and installed ownership, preserving component identity and aggregate mass.
 - A satellite mass calculation that combines caller-supplied non-component dry mass, installed component mass, and propellant mass, feeding the Newton's-second-law thrust conversion. It defines no hull or fuel values.
@@ -43,21 +44,30 @@ The standalone desktop application does not depend on Quickshell or Omarchy. Opt
 - Deterministic core tests and Qt application-layer tests, run through CTest.
 - A CI job that builds the same Qt Quick application for single-threaded WebAssembly and runs a headless Chrome startup check.
 
-The preview deploys a deterministic 7,000 km circular Earth-orbit test scenario and displays the satellite, orbit, orbital radius, speed, simulation time, and step count. This is a technical test scenario, not a confirmed campaign starting orbit.
+The preview deploys a deterministic 7,000 km circular Earth-orbit test scenario and displays the satellite, orbit, orbital radius, speed, simulation time, step count, and the prototype transfer selection and commit controls. This is a technical test scenario, not a confirmed campaign starting orbit.
 
 ## Not implemented yet
 
-The project is not yet a playable salvage loop. The core now has a fuel-backed lateral thrust path, but keyboard input is not yet wired through the application layer and the app has not selected authoritative thruster/fuel values. Component state, loose inventory, installed-component ownership, and inventory-to-assembly transfer now exist, but the following major gameplay systems remain outstanding:
+The project is not yet a playable salvage loop. The core has fuel-backed lateral thrust and a prototype transfer flow, and keyboard input drives transfer selection and commit, but final gameplay values and the following major systems remain outstanding:
 
-- Application-level propulsion configuration, thruster curves, and approved component-derived propulsion/performance relationships. The core tank and fuel-backed thrust primitives require caller-supplied values; the application has not selected final fuel capacity, mass flow, force, or component-performance values.
-- Transfer planning, route/waypoint generation, and the navigation UI. The core can execute an explicit burn sequence but does not yet calculate one.
+- Application-level final propulsion configuration, thruster curves, fuel capacity, mass flow, force, and approved component-derived propulsion/performance relationships. The prototype navigation slice uses clearly labelled placeholder values; it does not select final balance.
+- Final transfer planning, destination selection, route/waypoint generation, and manual navigation UI. The prototype navigation slice supplies only two fixed arc burn plans; it does not solve routes or calculate final geometry.
 - Computer-generated route recommendations and manual waypoint plotting.
 - Debris targets, interception, docking, and salvage collection.
-- Application-integrated fuel, thrust consumption, damage, and repairs.
+- Final fuel, mass, thrust consumption, damage, and repair rules integrated across the whole expedition.
 - Orbital-base maintenance, campaign progression, and saving.
 - Finished gameplay interface and interactive Chromebook/browser validation.
 
 These systems must follow the confirmed decisions in [DESIGN.md](DESIGN.md). Unresolved gameplay details must not be invented merely to make a prototype appear complete.
+
+## Controls
+
+- Hold `A` or `H` for left steering intent, and `D` or `L` for right steering intent. Manual steering is currently intent-only and does not apply thrust.
+- Press `[` or `]` to select the previous or next prototype transfer plan.
+- Press `Enter` to commit the selected prototype transfer after deploying the satellite.
+- Press `Backspace` to abort the active transfer.
+
+The prototype transfer plans are placeholders. They are not final destinations or route geometry, and manual waypoint plotting remains deferred.
 
 ## Build the native application
 
@@ -74,7 +84,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for dependency boundaries, perf
 
 ## Browser direction
 
-Browser gameplay is a desired delivery outcome for now because Arch Linux is not available for testing. The browser build uses Qt for WebAssembly and reuses the existing Qt Quick interface and C++ application layer; it is not a separate web implementation. The standalone Linux desktop remains the primary product.
+Browser gameplay is a desired delivery outcome for now because Arch Linux is not available for testing. The browser build uses Qt for WebAssembly and reuses the existing Qt Quick interface and C++ application layer, including the prototype transfer controls; it is not a separate web implementation. The standalone Linux desktop remains the primary product.
 
 CI packages the generated HTML, JavaScript, WebAssembly binary, Qt loader, and Qt splash asset as one artifact, then runs a headless Chrome startup check. That check is not a substitute for interactive testing of rendering, keyboard focus/input, and simulation behaviour when the tab is backgrounded on a real Chromebook. See [docs/BROWSER_PREVIEW.md](docs/BROWSER_PREVIEW.md) for the manual Pages preview workflow. Public hosting is separate from CI and requires explicit approval.
 

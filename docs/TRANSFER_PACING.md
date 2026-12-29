@@ -48,7 +48,8 @@ PacedTransferExecution connects that rate to a caller-authored burn sequence,
 executes whole fixed simulation steps through OrbitalRuntime, keeps fractional
 step credit, and exposes progress, completion, and cancellation. It does not
 calculate a route or final waypoints. The prototype navigation layer supplies
-the explicit burn plans; final manual trajectory plotting remains deferred.
+two fixed lateral-arc burn plans built from caller-supplied placeholder
+settings; final manual trajectory plotting remains deferred.
 
 The pacing utility is Qt-independent and validates its inputs/settings. Its
 tests verify monotonicity, the two-minute ceiling, custom settings, rate

@@ -20,7 +20,7 @@ The workflow builds the existing Qt Quick application for Qt 6.8 single-threaded
 
 It also adds `.nojekyll` and uploads only the staged runtime directory. It does not publish build-system files or native binaries.
 
-The preview is currently a technical orbital-simulation shell. It is **not yet the playable salvage game**.
+The preview is currently a technical orbital-simulation shell with prototype transfer selection and commit controls. It is **not yet the playable salvage game**.
 
 ## Publishing is deliberately manual
 
