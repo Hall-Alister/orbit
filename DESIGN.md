@@ -556,17 +556,25 @@ The owner supplied the following expanded component and system families. The fam
 - Deferred from the first version: flight controller (optional upgrade), RAM, storage, reaction wheels, junction boxes, radiators, impact shielding, active collection claw, and manipulator arm.
 - New Run starts with one ready-to-fly basic satellite: the starter frame with every slot filled by the lowest-quality core part, including fitted cables and insulation.
 - The first version has one frame recipe: the starter frame, with eight typed slots: 1 propulsion, 1 fuel, 1 computing, 2 power (solar panel and battery), 1 utility (collection scoop), 1 connection (cables), and 1 protection (insulation).
-- PDU mounting is open: the chosen eight-slot layout has no dedicated PDU slot (see DETAILS OPEN).
 - Emergency in-flight repair is limited to one repair per component per flight. It restores a small condition amount and uses only loose stock carried on board. The frame cannot be repaired in flight.
 - Each repair material has a clear repair use: metal sheeting repairs frame/structure damage; scrap or ordinary metal repairs general components; loose cables repair installed cables; loose insulation repairs installed insulation. Smaller amounts give smaller condition increases.
-- The preparation kit depends on the launched satellite: a heavier or larger satellite needs a larger kit. The exact scaling rule and amounts are open.
+- The preparation kit depends on the launched satellite: a heavier or larger satellite needs a larger kit.
+
+**CONFIRMED — 29 December 2026 (Stage 1 fourth batch)**
+
+- The PDU is a fixed fitting of the starter frame, not a swappable part. The frame keeps eight slots. The ready-to-fly satellite includes the PDU.
+- The preparation kit is a base kit plus an extra charge for each filled slot. The launch pop-up shows the base goods and the extra goods per filled slot.
+- For a repair, the player chooses a small or a large repair. Each uses the right material in proportion to the condition it restores.
+- Component statistics use provisional, realistic placeholder values chosen during implementation. They are clearly labelled as not final and are easy to replace.
+- Quality has three provisional levels (low, standard, high). Rarity has three provisional levels (common, uncommon, rare). Names and thresholds can change later.
+- The starter frame has two material variants: standard metal and scrap mix. The scrap mix is cheaper and loses condition faster.
 
 **DETAILS OPEN**
-- How the PDU mounts given the eight-slot starter layout (fixed frame fitting, ninth slot, or deferred), and whether every satellite must contain at least one of each type.
-- Exact values and units of the minimal role-based component statistics, quality levels, and rarity categories.
-- Exact contents, material variants, amounts, and units of the starter frame recipe and the material sub-choice variants.
-- Exact scaling rule and amounts of the satellite-dependent preparation kit.
-- Exact amounts of each repair material and the condition increase per unit, and whether installed cables and insulation can receive emergency in-flight repair.
+- Whether every satellite must contain at least one of each slot type.
+- Final component statistics, quality names and thresholds, and rarity categories (provisional placeholder values are confirmed for now).
+- Exact contents and amounts of the starter frame recipe and its two material variants, and the exact durability difference between the two variants.
+- Exact base kit and per-slot charge of the preparation kit.
+- Exact amounts of each repair material and the condition increase for a small or a large repair, and whether installed cables and insulation can receive emergency in-flight repair.
 
 ## 8.2 Rarity, quality, and condition
 
@@ -582,7 +590,7 @@ A rare component can be badly damaged. Repairing it restores condition; it does 
 
 Do not merge rarity, quality, and condition into one tier or one percentage.
 
-Exact rarity categories, quality scales, condition degradation, and repair curves remain unresolved.
+Three provisional quality levels (low, standard, high) and three provisional rarity levels (common, uncommon, rare) are confirmed for the first version (29 December 2026, Stage 1 fourth batch). Exact quality names, thresholds, final rarity categories, condition degradation, and repair curves remain open.
 
 ## 8.3 Mass and performance
 
@@ -615,9 +623,10 @@ The user also described the flight computer identifying a route to find the mate
 - Repairs are performed at the station. A limited emergency in-flight repair is also available.
 - Emergency in-flight repair is limited to one repair per component per flight. It gives a small condition increase and uses only loose stock carried on board. The frame cannot be repaired in flight.
 - Each repair material has a clear repair use: metal sheeting repairs frame/structure damage; scrap or ordinary metal repairs general components; loose cables repair installed cables; loose insulation repairs installed insulation.
+- A repair is small or large. The player chooses the size, and the repair uses the right material in proportion to the condition it restores.
 
 **UNRESOLVED**
-- Exact repair materials and quantities, and the condition increase per unit.
+- Exact repair amounts and the condition increase for a small or a large repair.
 - Whether installed cables and insulation can receive emergency in-flight repair.
 - Whether repairs consume time or power.
 - Whether all component types can be repaired.
@@ -640,6 +649,8 @@ The user also described the flight computer identifying a route to find the mate
 - The construction shop presents one frame recipe with a material sub-choice.
 - First-version components use minimal role-based statistics: mass, condition, quality, one main role statistic, and power draw where relevant.
 - The first version has one starter frame recipe with eight typed slots (1 propulsion, 1 fuel, 1 computing, 2 power, 1 utility, 1 connection, 1 protection).
+- The starter frame includes a fixed PDU fitting. The PDU does not use a slot and cannot be swapped in the first version.
+- The starter frame has two material variants: standard metal and scrap mix. The scrap mix is cheaper and loses condition faster.
 - New Run starts with a ready-to-fly basic satellite: every slot filled with the lowest-quality part of the core first-version set.
 
 The user selected the hangar approach for additional satellites, with fleet-style independent operations left as a possible future expansion or something that might make sense at larger scale or on another planet.
@@ -648,10 +659,9 @@ The user selected the hangar approach for additional satellites, with fleet-styl
 The user was interested in fleet expansion later, but did not confirm independent satellites performing autonomous salvage operations as a launch requirement.
 
 **UNRESOLVED**
-- Exact contents, material variants, amounts, and units of each fixed construction recipe.
-- How the PDU mounts within the eight-slot starter frame layout.
-- Exact values and units of the minimal role-based component statistics, quality levels, and rarity categories.
-- Exact durability effect of frame material variants.
+- Exact contents, amounts, and units of each fixed construction recipe, including the two starter-frame material variants.
+- Final values and units of the minimal role-based component statistics, quality names, and rarity categories (provisional placeholders are confirmed for now).
+- Exact durability difference between the standard metal and scrap mix frame variants.
 - Whether satellites can be dismantled.
 - Whether multiple satellites can be deployed in later campaign stages.
 
@@ -667,8 +677,8 @@ The user was interested in fleet expansion later, but did not confirm independen
 **DETAILS OPEN**
 - The station storage-access radius and how it is shown to the player.
 - Whether storage access inside the radius is automatic or requires an action, and what can be transferred.
-- The exact contents and amounts of the preparation kit consumed on launch, and its scaling rule per satellite.
-- The exact stored goods required for each repair action and how they are chosen and consumed.
+- The preparation kit is a base kit plus an extra charge per filled slot (fourth batch).
+- The exact base kit goods and amounts, the per-slot extra charge, and the exact stored goods required for each repair action remain open.
 
 ---
 
@@ -776,7 +786,7 @@ The user selected persistent progression with elements of a larger campaign narr
 - Returning to the station preserves campaign progress through automatic saving on arrival.
 - Save slots overwrite; the previous save becomes one backup snapshot.
 - New Expedition relaunches the satellite/player on another pass without wiping campaign progress.
-- New Expedition launch consumes a preparation kit of stored goods that depends on the launched satellite, shown in the launch pop-up.
+- New Expedition launch consumes a preparation kit of stored goods that depends on the launched satellite (a base kit plus an extra charge per filled slot), shown in the launch pop-up.
 - New Run is a factory reset that erases storyline progress, recovered-component progress, all satellites, and all other campaign progress.
 
 **UNRESOLVED**
@@ -1108,6 +1118,12 @@ This section is the short-form authority for the current design baseline.
 | D-105 | Emergency in-flight repair is limited to one repair per component per flight, gives a small condition increase, and uses only loose stock carried on board. The frame cannot be repaired in flight. Confirmed 29 December 2026; exact amounts open. |
 | D-106 | The preparation kit consumed on launch depends on the launched satellite: a heavier or larger satellite needs a larger kit. Confirmed 29 December 2026; exact scaling rule and amounts open. |
 | D-107 | Each repair material has a clear repair use: metal sheeting for frame/structure damage, scrap or ordinary metal for general components, loose cables for installed cables, and loose insulation for installed insulation. Smaller amounts give smaller condition increases. Confirmed 29 December 2026; exact amounts open. |
+| D-108 | The PDU is a fixed fitting of the starter frame, not a swappable part. The starter frame keeps eight slots, and the ready-to-fly satellite includes the PDU. Confirmed 29 December 2026. |
+| D-109 | The preparation kit is a base kit plus an extra charge for each filled slot. The launch pop-up shows the base goods and the extra goods per filled slot. Confirmed 29 December 2026; exact goods and amounts open. |
+| D-110 | For each repair, the player chooses a small or a large repair. Each uses the right material in proportion to the condition it restores. Confirmed 29 December 2026; exact amounts open. |
+| D-111 | Component statistics use provisional, realistic placeholder values chosen during implementation. The owner confirmed that these values are not final and can be replaced. |
+| D-112 | Quality has three provisional levels (low, standard, high) and rarity has three provisional levels (common, uncommon, rare) for the first version. Names and thresholds can change later. Confirmed 29 December 2026. |
+| D-113 | The starter frame has two material variants: standard metal and scrap mix. The scrap mix is cheaper and loses condition faster. Confirmed 29 December 2026; exact costs and durability effect open. |
 
 ---
 
@@ -1286,6 +1302,11 @@ For future design and implementation work:
 ---
 
 # 20. Change log
+
+## 29 December 2026 — Stage 1 fourth answers
+
+- Recorded owner answers to the fourth Stage 1 batch (D-108 to D-113): PDU as a fixed fitting of the starter frame with eight slots kept; preparation kit as a base kit plus a charge per filled slot; small or large repair chosen by the player; provisional realistic placeholder statistics that are not final; three provisional quality and three provisional rarity levels; two starter-frame material variants (standard metal and scrap mix).
+- Updated sections 8.1.1, 8.2, 8.4, 8.5, 8.6, 9.6, and the decision register.
 
 ## 29 December 2026 — Stage 1 third answers
 
