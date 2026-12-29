@@ -14,6 +14,9 @@ bool ComponentState::isValid() const noexcept
     case ComponentFamily::Thruster:
     case ComponentFamily::FuelTank:
     case ComponentFamily::CollectionScoop:
+    case ComponentFamily::Frame:
+    case ComponentFamily::Cables:
+    case ComponentFamily::Pdu:
         break;
     default:
         return false;

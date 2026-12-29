@@ -8,6 +8,8 @@ add_library(orbit_core STATIC
     TransferPacing.cpp
     Component.cpp
     ComponentInventory.cpp
+    ComponentCatalog.cpp
+    BaseCampaign.cpp
     SatelliteAssembly.cpp
     SatelliteMass.cpp
     PropellantTank.cpp

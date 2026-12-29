@@ -17,8 +17,17 @@ constexpr double CapacityToleranceKg = 1e-12;
 
 bool isValidCargoMaterial(CargoMaterial material) noexcept
 {
-    return material == CargoMaterial::ScrapMetal
-        || material == CargoMaterial::Electronics;
+    switch (material) {
+    case CargoMaterial::ScrapMetal:
+    case CargoMaterial::Electronics:
+    case CargoMaterial::OrdinaryMetal:
+    case CargoMaterial::MetalSheeting:
+    case CargoMaterial::Cables:
+    case CargoMaterial::Insulation:
+        return true;
+    default:
+        return false;
+    }
 }
 
 std::string_view cargoMaterialName(CargoMaterial material) noexcept
@@ -28,6 +37,14 @@ std::string_view cargoMaterialName(CargoMaterial material) noexcept
         return "Scrap Metal";
     case CargoMaterial::Electronics:
         return "Electronics";
+    case CargoMaterial::OrdinaryMetal:
+        return "Ordinary Metal";
+    case CargoMaterial::MetalSheeting:
+        return "Metal Sheeting";
+    case CargoMaterial::Cables:
+        return "Cables";
+    case CargoMaterial::Insulation:
+        return "Insulation";
     default:
         return "Unknown";
     }
@@ -85,6 +102,22 @@ bool CargoHold::addMaterial(CargoMaterial material, double massKg)
     return true;
 }
 
+bool CargoHold::removeMaterial(CargoMaterial material, double massKg)
+{
+    if (!isValid() || !isValidCargoMaterial(material)
+        || !std::isfinite(massKg) || massKg <= 0.0) {
+        return false;
+    }
+
+    const std::size_t index = materialIndex(material);
+    if (materialMasses_[index] + CapacityToleranceKg < massKg) {
+        return false;
+    }
+    materialMasses_[index] = std::max(0.0, materialMasses_[index] - massKg);
+    materialMassKg_ = std::max(0.0, materialMassKg_ - massKg);
+    return true;
+}
+
 bool CargoHold::addComponent(const ComponentState &component)
 {
     if (!isValid() || !component.isValid()
@@ -115,6 +148,10 @@ std::vector<CargoMaterialEntry> CargoHold::materials() const
     constexpr std::array<CargoMaterial, CargoMaterialCount> orderedMaterials{{
         CargoMaterial::ScrapMetal,
         CargoMaterial::Electronics,
+        CargoMaterial::OrdinaryMetal,
+        CargoMaterial::MetalSheeting,
+        CargoMaterial::Cables,
+        CargoMaterial::Insulation,
     }};
     for (const CargoMaterial material : orderedMaterials) {
         const double massKg = materialMassKg(material);

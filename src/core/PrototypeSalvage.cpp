@@ -14,14 +14,47 @@ constexpr std::uint64_t SmallAvionicsId = 1002;
 constexpr std::uint64_t LargeTrussId = 1003;
 constexpr std::uint64_t LargeBatteryCaskId = 1004;
 
-OrbitalState circularOrbit(double radiusKm, double angleRadians) noexcept
+// Prototype deployment orbit radius. Debris orbits cross this radius at a
+// clear angle and have different periods from the satellite, so debris does
+// not travel with the satellite (D-085): the satellite passes each object
+// once and must orbit around to meet it again. Orbits, phases, and values
+// are engineering placeholders for the playable slice.
+constexpr double PrototypeOrbitRadiusKm = 7000.0;
+constexpr double DegreesToRadians = 3.14159265358979323846 / 180.0;
+
+// Returns a point on an elliptical orbit (semi-major axis, eccentricity) that
+// crosses the prototype deployment radius at the given polar angle. The true
+// anomaly sign selects the inbound or outbound crossing. Counter-clockwise
+// motion is used throughout.
+OrbitalState crossingOrbit(
+    double semiMajorAxisKm,
+    double eccentricity,
+    double angleDegrees,
+    double trueAnomalySign
+) noexcept
 {
+    const double radiusKm = PrototypeOrbitRadiusKm;
+    const double semiLatusRectum =
+        semiMajorAxisKm * (1.0 - eccentricity * eccentricity);
+    double cosNu = (semiLatusRectum / radiusKm - 1.0) / eccentricity;
+    cosNu = std::fmax(-1.0, std::fmin(1.0, cosNu));
+    const double nu = std::acos(cosNu) * trueAnomalySign;
     const double speed = std::sqrt(
         OrbitalSimulation::EarthGravitationalParameterKm3PerSecond2
-        / radiusKm);
+        * (2.0 / radiusKm - 1.0 / semiMajorAxisKm));
+    const double gamma = std::atan2(
+        eccentricity * std::sin(nu), 1.0 + eccentricity * std::cos(nu));
+    const double angle = angleDegrees * DegreesToRadians;
+    const double ct = std::cos(angle);
+    const double st = std::sin(angle);
+    const double radialSpeed = speed * std::sin(gamma);
+    const double tangentSpeed = speed * std::cos(gamma);
     return {
-        {radiusKm * std::cos(angleRadians), radiusKm * std::sin(angleRadians)},
-        {-speed * std::sin(angleRadians), speed * std::cos(angleRadians)}
+        {radiusKm * ct, radiusKm * st},
+        {
+            radialSpeed * ct - tangentSpeed * st,
+            radialSpeed * st + tangentSpeed * ct,
+        }
     };
 }
 
@@ -78,7 +111,7 @@ SalvageField buildPrototypeSalvageField()
     SalvageObjectDefinition panelShard;
     panelShard.name = "Solar Panel Shard";
     panelShard.sizeClass = DebrisSizeClass::Small;
-    panelShard.state = circularOrbit(7000.0, 0.0);
+    panelShard.state = crossingOrbit(7400.0, 0.06, 356.0, -1.0);
     panelShard.passYields = {
         materialYield({
             {CargoMaterial::ScrapMetal, 2.5},
@@ -87,12 +120,12 @@ SalvageField buildPrototypeSalvageField()
     };
     (void)field.add(SmallPanelShardId, std::move(panelShard));
 
-    // A second small object with a component; its 6,700 km circular orbit
-    // gradually catches the satellite's 7,000 km orbit.
+    // A second small object with a component, on a wider, slower orbit that
+    // crosses the deployment orbit on the first pass after deploy.
     SalvageObjectDefinition avionics;
     avionics.name = "Avionics Module";
     avionics.sizeClass = DebrisSizeClass::Small;
-    avionics.state = circularOrbit(6700.0, -0.06);
+    avionics.state = crossingOrbit(8000.0, 0.16, 354.0, -1.0);
     avionics.passYields = {
         materialYieldWithComponent(
             {{CargoMaterial::Electronics, 1.0}},
@@ -107,7 +140,7 @@ SalvageField buildPrototypeSalvageField()
     SalvageObjectDefinition truss;
     truss.name = "Solar Truss Wreck";
     truss.sizeClass = DebrisSizeClass::Large;
-    truss.state = circularOrbit(7300.0, 0.06);
+    truss.state = crossingOrbit(7800.0, 0.12, 354.0, -1.0);
     truss.passYields = {
         materialYield({{CargoMaterial::ScrapMetal, 2.0}}),
         materialYield({{CargoMaterial::ScrapMetal, 2.0}}),
@@ -122,7 +155,7 @@ SalvageField buildPrototypeSalvageField()
     SalvageObjectDefinition batteryCask;
     batteryCask.name = "Battery Cask Wreck";
     batteryCask.sizeClass = DebrisSizeClass::Large;
-    batteryCask.state = circularOrbit(6800.0, -0.08);
+    batteryCask.state = crossingOrbit(8200.0, 0.18, 350.0, -1.0);
     batteryCask.passYields = {
         materialYield({
             {CargoMaterial::ScrapMetal, 1.5},

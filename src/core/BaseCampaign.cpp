@@ -1,0 +1,1074 @@
+#include "BaseCampaign.h"
+
+#include <algorithm>
+#include <cmath>
+#include <iomanip>
+#include <istream>
+#include <ostream>
+#include <sstream>
+#include <utility>
+
+namespace orbit::core {
+
+namespace {
+
+constexpr double ComparisonTolerance = 1e-12;
+
+[[nodiscard]] bool isUsableAmount(double massKg) noexcept
+{
+    return std::isfinite(massKg) && massKg > 0.0;
+}
+
+[[nodiscard]] double repairStockMassKg(
+    const std::vector<CargoMaterial> &materials,
+    const BaseStorage &storage
+) noexcept
+{
+    double total = 0.0;
+    for (const CargoMaterial material : materials) {
+        total += storage.materialMassKg(material);
+    }
+    return total;
+}
+
+[[nodiscard]] bool hasRepairStock(
+    const BaseStorage &storage,
+    const std::vector<CargoMaterial> &materials,
+    double kg
+) noexcept
+{
+    return isUsableAmount(kg)
+        && repairStockMassKg(materials, storage) + ComparisonTolerance >= kg;
+}
+
+void consumeRepairStock(
+    BaseStorage &storage,
+    const std::vector<CargoMaterial> &materials,
+    double kg
+) noexcept
+{
+    double remaining = kg;
+    for (const CargoMaterial material : materials) {
+        if (remaining <= ComparisonTolerance) {
+            break;
+        }
+        const double available = storage.materialMassKg(material);
+        const double take = std::min(available, remaining);
+        if (take > 0.0) {
+            (void)storage.removeMaterial(material, take);
+            remaining -= take;
+        }
+    }
+}
+
+[[nodiscard]] double repairStockMassKg(
+    const std::vector<CargoMaterial> &materials,
+    const CargoHold &cargo
+) noexcept
+{
+    double total = 0.0;
+    for (const CargoMaterial material : materials) {
+        total += cargo.materialMassKg(material);
+    }
+    return total;
+}
+
+[[nodiscard]] bool hasRepairStock(
+    const CargoHold &cargo,
+    const std::vector<CargoMaterial> &materials,
+    double kg
+) noexcept
+{
+    return isUsableAmount(kg)
+        && repairStockMassKg(materials, cargo) + ComparisonTolerance >= kg;
+}
+
+void consumeRepairStock(
+    CargoHold &cargo,
+    const std::vector<CargoMaterial> &materials,
+    double kg
+) noexcept
+{
+    double remaining = kg;
+    for (const CargoMaterial material : materials) {
+        if (remaining <= ComparisonTolerance) {
+            break;
+        }
+        const double available = cargo.materialMassKg(material);
+        const double take = std::min(available, remaining);
+        if (take > 0.0) {
+            (void)cargo.removeMaterial(material, take);
+            remaining -= take;
+        }
+    }
+}
+
+void setError(std::string *error, std::string_view message)
+{
+    if (error != nullptr) {
+        *error = message;
+    }
+}
+
+void writeComponent(std::ostream &out, const ComponentState &component)
+{
+    out << std::quoted(component.definitionId) << ' '
+        << static_cast<int>(component.family) << ' '
+        << std::quoted(component.rarityId) << ' '
+        << component.quality << ' '
+        << component.condition << ' '
+        << component.massKg;
+}
+
+[[nodiscard]] bool readComponent(std::istream &in, ComponentState &component)
+{
+    int family = 0;
+    if (!(in >> std::quoted(component.definitionId)
+              >> family
+              >> std::quoted(component.rarityId)
+              >> component.quality
+              >> component.condition
+              >> component.massKg)) {
+        return false;
+    }
+    component.family = static_cast<ComponentFamily>(family);
+    return component.isValid();
+}
+
+} // namespace
+
+// --- BaseStorage -----------------------------------------------------------
+
+bool BaseStorage::addMaterial(CargoMaterial material, double massKg) noexcept
+{
+    if (!isValidCargoMaterial(material) || !isUsableAmount(massKg)) {
+        return false;
+    }
+    materialMasses_[static_cast<std::size_t>(material)] += massKg;
+    totalMaterialMassKg_ += massKg;
+    return true;
+}
+
+bool BaseStorage::removeMaterial(CargoMaterial material, double massKg) noexcept
+{
+    if (!isValidCargoMaterial(material) || !isUsableAmount(massKg)) {
+        return false;
+    }
+    const std::size_t index = static_cast<std::size_t>(material);
+    if (materialMasses_[index] + ComparisonTolerance < massKg) {
+        return false;
+    }
+    materialMasses_[index] = std::max(0.0, materialMasses_[index] - massKg);
+    totalMaterialMassKg_ = std::max(0.0, totalMaterialMassKg_ - massKg);
+    return true;
+}
+
+bool BaseStorage::hasMaterial(CargoMaterial material, double massKg) const noexcept
+{
+    return isValidCargoMaterial(material) && isUsableAmount(massKg)
+        && materialMassKg(material) + ComparisonTolerance >= massKg;
+}
+
+double BaseStorage::materialMassKg(CargoMaterial material) const noexcept
+{
+    if (!isValidCargoMaterial(material)) {
+        return 0.0;
+    }
+    return materialMasses_[static_cast<std::size_t>(material)];
+}
+
+double BaseStorage::totalMaterialMassKg() const noexcept
+{
+    return totalMaterialMassKg_;
+}
+
+std::vector<CargoMaterialEntry> BaseStorage::materials() const
+{
+    constexpr std::array<CargoMaterial, CargoMaterialCount> orderedMaterials{{
+        CargoMaterial::ScrapMetal,
+        CargoMaterial::Electronics,
+        CargoMaterial::OrdinaryMetal,
+        CargoMaterial::MetalSheeting,
+        CargoMaterial::Cables,
+        CargoMaterial::Insulation,
+    }};
+    std::vector<CargoMaterialEntry> entries;
+    for (const CargoMaterial material : orderedMaterials) {
+        const double massKg = materialMassKg(material);
+        if (massKg > 0.0) {
+            entries.push_back(CargoMaterialEntry{material, massKg});
+        }
+    }
+    return entries;
+}
+
+bool BaseStorage::addComponent(const ComponentState &component)
+{
+    if (!component.isValid()) {
+        return false;
+    }
+    return components_.add(component);
+}
+
+const ComponentInventory &BaseStorage::components() const noexcept
+{
+    return components_;
+}
+
+std::optional<ComponentState> BaseStorage::takeComponent(std::size_t index)
+{
+    return components_.removeAt(index);
+}
+
+void BaseStorage::clear() noexcept
+{
+    materialMasses_.fill(0.0);
+    totalMaterialMassKg_ = 0.0;
+    components_.clear();
+}
+
+// --- HangarSatellite -------------------------------------------------------
+
+bool HangarSatellite::isLaunchReady() const noexcept
+{
+    if (!(frameCondition > 0.0) || !pdu.has_value() || !(pdu->condition > 0.0)) {
+        return false;
+    }
+    return firstEmptySlot().has_value() == false;
+}
+
+std::size_t HangarSatellite::filledSlotCount() const noexcept
+{
+    std::size_t count = 0;
+    for (const auto &slot : slots) {
+        if (slot.has_value()) {
+            ++count;
+        }
+    }
+    return count;
+}
+
+double HangarSatellite::frameMaxCondition() const noexcept
+{
+    return orbit::core::frameMaxCondition(frameVariant);
+}
+
+double HangarSatellite::totalInstalledMassKg() const noexcept
+{
+    double total = 0.0;
+    for (const auto &slot : slots) {
+        if (slot.has_value()) {
+            total += slot->massKg;
+        }
+    }
+    if (pdu.has_value()) {
+        total += pdu->massKg;
+    }
+    return total;
+}
+
+std::optional<std::size_t> HangarSatellite::firstEmptySlot() const noexcept
+{
+    for (std::size_t index = 0; index < slots.size(); ++index) {
+        if (!slots[index].has_value()) {
+            return index;
+        }
+    }
+    return std::nullopt;
+}
+
+HangarSatellite createStarterSatellite(std::string id)
+{
+    HangarSatellite satellite = createEmptySatellite(
+        FrameVariant::StandardMetal, std::move(id), "JANITOR-1");
+    satellite.slots[0] = makeStarterComponent("starter-thruster");
+    satellite.slots[1] = makeStarterComponent("starter-fuel-tank");
+    satellite.slots[2] = makeStarterComponent("starter-cpu");
+    satellite.slots[3] = makeStarterComponent("starter-solar-panel");
+    satellite.slots[4] = makeStarterComponent("starter-battery");
+    satellite.slots[5] = makeStarterComponent("starter-scoop");
+    satellite.slots[6] = makeStarterComponent("starter-cables");
+    satellite.slots[7] = makeStarterComponent("starter-insulation");
+    return satellite;
+}
+
+HangarSatellite createEmptySatellite(
+    FrameVariant variant,
+    std::string id,
+    std::string name)
+{
+    HangarSatellite satellite;
+    satellite.id = std::move(id);
+    satellite.name = std::move(name);
+    satellite.frameVariant = variant;
+    satellite.frameCondition = frameMaxCondition(variant);
+    satellite.pdu = makeStarterComponent(StarterPduDefinitionId);
+    return satellite;
+}
+
+bool isInsideStationRadius(
+    Vector2 satellitePositionKm,
+    Vector2 stationPositionKm,
+    double radiusKm) noexcept
+{
+    if (!satellitePositionKm.isFinite() || !stationPositionKm.isFinite()
+        || !std::isfinite(radiusKm) || radiusKm <= 0.0) {
+        return false;
+    }
+    return std::hypot(
+               satellitePositionKm.x - stationPositionKm.x,
+               satellitePositionKm.y - stationPositionKm.y)
+        <= radiusKm;
+}
+
+double collisionConditionLoss(
+    double relativeSpeedKmPerS,
+    FrameVariant variant) noexcept
+{
+    if (!std::isfinite(relativeSpeedKmPerS) || relativeSpeedKmPerS <= 0.0) {
+        return 0.0;
+    }
+    const double ratio =
+        relativeSpeedKmPerS / provisional::CollisionReferenceSpeedKmPerS;
+    return provisional::CollisionDamageAtReferenceSpeed * ratio * ratio
+        * frameImpactDamageMultiplier(variant);
+}
+
+// --- BasePowerState --------------------------------------------------------
+
+double BasePowerState::fraction() const noexcept
+{
+    if (!std::isfinite(chargeUnits) || provisional::BasePowerCapacityUnits <= 0.0) {
+        return 0.0;
+    }
+    return std::clamp(
+        chargeUnits / provisional::BasePowerCapacityUnits, 0.0, 1.0);
+}
+
+bool BasePowerState::isWarning() const noexcept
+{
+    return fraction() <= provisional::BasePowerWarningFraction;
+}
+
+bool BasePowerState::isDepleted() const noexcept
+{
+    return chargeUnits <= 0.0;
+}
+
+void BasePowerState::reset() noexcept
+{
+    chargeUnits = provisional::BasePowerCapacityUnits;
+}
+
+bool BasePowerState::advanceSimSeconds(double simulationSeconds) noexcept
+{
+    if (!std::isfinite(simulationSeconds) || simulationSeconds <= 0.0
+        || !std::isfinite(chargeUnits)) {
+        return false;
+    }
+    const double drain = provisional::BasePowerDrainUnitsPerSimHour
+        * (simulationSeconds / 3600.0);
+    if (!std::isfinite(drain) || drain <= 0.0) {
+        return false;
+    }
+    chargeUnits = std::max(0.0, chargeUnits - drain);
+    return true;
+}
+
+// --- BaseCampaign ----------------------------------------------------------
+
+BaseCampaign::BaseCampaign()
+{
+    resetToStarterState();
+}
+
+void BaseCampaign::newRun()
+{
+    resetToStarterState();
+}
+
+void BaseCampaign::resetToStarterState()
+{
+    storage_.clear();
+    hangar_.clear();
+    hangar_.push_back(createStarterSatellite("sat-1"));
+    activeSatelliteIndex_ = 0;
+    basePower_.reset();
+    nextSatelliteNumber_ = 2;
+}
+
+BaseStorage &BaseCampaign::storage() noexcept
+{
+    return storage_;
+}
+
+const BaseStorage &BaseCampaign::storage() const noexcept
+{
+    return storage_;
+}
+
+std::vector<HangarSatellite> &BaseCampaign::hangar() noexcept
+{
+    return hangar_;
+}
+
+const std::vector<HangarSatellite> &BaseCampaign::hangar() const noexcept
+{
+    return hangar_;
+}
+
+std::size_t BaseCampaign::activeSatelliteIndex() const noexcept
+{
+    return activeSatelliteIndex_;
+}
+
+bool BaseCampaign::setActiveSatellite(std::size_t index) noexcept
+{
+    if (index >= hangar_.size()) {
+        return false;
+    }
+    activeSatelliteIndex_ = index;
+    return true;
+}
+
+HangarSatellite *BaseCampaign::activeSatellite() noexcept
+{
+    if (activeSatelliteIndex_ >= hangar_.size()) {
+        return nullptr;
+    }
+    return &hangar_[activeSatelliteIndex_];
+}
+
+const HangarSatellite *BaseCampaign::activeSatellite() const noexcept
+{
+    if (activeSatelliteIndex_ >= hangar_.size()) {
+        return nullptr;
+    }
+    return &hangar_[activeSatelliteIndex_];
+}
+
+bool BaseCampaign::unloadCargo(CargoHold &cargo)
+{
+    if (!cargo.isValid()) {
+        return false;
+    }
+    for (const CargoMaterialEntry &entry : cargo.materials()) {
+        (void)storage_.addMaterial(entry.material, entry.massKg);
+    }
+    for (const ComponentState &component : cargo.components().components()) {
+        (void)storage_.addComponent(component);
+    }
+    cargo.clear();
+    return true;
+}
+
+std::optional<std::size_t> BaseCampaign::buildSatellite(
+    FrameVariant variant,
+    std::string name,
+    std::string *error)
+{
+    const std::vector<MaterialCost> recipe = starterFrameRecipe(variant);
+    for (const MaterialCost &cost : recipe) {
+        if (!storage_.hasMaterial(cost.material, cost.massKg)) {
+            setError(error, "Not enough materials for the frame recipe.");
+            return std::nullopt;
+        }
+    }
+    for (const MaterialCost &cost : recipe) {
+        (void)storage_.removeMaterial(cost.material, cost.massKg);
+    }
+
+    const std::string id = "sat-" + std::to_string(nextSatelliteNumber_);
+    if (name.empty()) {
+        name = "JANITOR-" + std::to_string(nextSatelliteNumber_);
+    }
+    ++nextSatelliteNumber_;
+    hangar_.push_back(createEmptySatellite(variant, id, std::move(name)));
+    return hangar_.size() - 1;
+}
+
+bool BaseCampaign::installComponentFromStorage(
+    std::size_t satelliteIndex,
+    std::size_t slotIndex,
+    std::size_t componentIndex,
+    std::string *error)
+{
+    if (satelliteIndex >= hangar_.size()) {
+        setError(error, "No such satellite.");
+        return false;
+    }
+    if (slotIndex >= StarterFrameSlotCount) {
+        setError(error, "No such slot.");
+        return false;
+    }
+    HangarSatellite &satellite = hangar_[satelliteIndex];
+    if (satellite.slots[slotIndex].has_value()) {
+        setError(error, "Slot is occupied.");
+        return false;
+    }
+    const auto &stored = storage_.components().components();
+    if (componentIndex >= stored.size()) {
+        setError(error, "No such stored component.");
+        return false;
+    }
+    const ComponentState &component = stored[componentIndex];
+    if (!isSlotCompatible(component.family, starterFrameSlots()[slotIndex])) {
+        setError(error, "Component type does not fit this slot.");
+        return false;
+    }
+    auto taken = storage_.takeComponent(componentIndex);
+    if (!taken.has_value()) {
+        setError(error, "Could not take component from storage.");
+        return false;
+    }
+    satellite.slots[slotIndex] = std::move(*taken);
+    return true;
+}
+
+bool BaseCampaign::removeComponentToStorage(
+    std::size_t satelliteIndex,
+    std::size_t slotIndex,
+    std::string *error)
+{
+    if (satelliteIndex >= hangar_.size()) {
+        setError(error, "No such satellite.");
+        return false;
+    }
+    if (slotIndex >= StarterFrameSlotCount) {
+        setError(error, "No such slot.");
+        return false;
+    }
+    auto &slot = hangar_[satelliteIndex].slots[slotIndex];
+    if (!slot.has_value()) {
+        setError(error, "Slot is empty.");
+        return false;
+    }
+    if (!storage_.addComponent(*slot)) {
+        setError(error, "Could not store component.");
+        return false;
+    }
+    slot.reset();
+    return true;
+}
+
+bool BaseCampaign::dismantleSatellite(
+    std::size_t satelliteIndex,
+    std::string *error)
+{
+    if (satelliteIndex >= hangar_.size()) {
+        setError(error, "No such satellite.");
+        return false;
+    }
+    if (hangar_.size() <= 1) {
+        setError(error, "Cannot dismantle the last satellite.");
+        return false;
+    }
+
+    const HangarSatellite satellite = hangar_[satelliteIndex];
+    for (const auto &slot : satellite.slots) {
+        if (slot.has_value()) {
+            (void)storage_.addComponent(*slot);
+        }
+    }
+    if (satellite.pdu.has_value()) {
+        (void)storage_.addComponent(*satellite.pdu);
+    }
+    for (const MaterialCost &cost : starterFrameRecipe(satellite.frameVariant)) {
+        const double recovered =
+            cost.massKg * provisional::DismantleFrameMaterialRecoveryShare;
+        if (recovered > 0.0) {
+            (void)storage_.addMaterial(cost.material, recovered);
+        }
+    }
+
+    hangar_.erase(hangar_.begin() + static_cast<std::ptrdiff_t>(satelliteIndex));
+    if (activeSatelliteIndex_ >= hangar_.size()) {
+        activeSatelliteIndex_ = hangar_.size() - 1;
+    }
+    return true;
+}
+
+bool BaseCampaign::canPrepareExpedition(
+    const HangarSatellite &satellite) const noexcept
+{
+    for (const MaterialCost &cost : preparationKit(satellite.filledSlotCount())) {
+        if (!storage_.hasMaterial(cost.material, cost.massKg)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool BaseCampaign::consumePreparationKit(
+    const HangarSatellite &satellite) noexcept
+{
+    if (!canPrepareExpedition(satellite)) {
+        return false;
+    }
+    for (const MaterialCost &cost : preparationKit(satellite.filledSlotCount())) {
+        (void)storage_.removeMaterial(cost.material, cost.massKg);
+    }
+    return true;
+}
+
+double BaseCampaign::conditionGainFor(RepairSize size) noexcept
+{
+    return size == RepairSize::Small
+        ? provisional::SmallRepairConditionGain
+        : provisional::LargeRepairConditionGain;
+}
+
+bool BaseCampaign::repairFrame(
+    std::size_t satelliteIndex,
+    RepairSize size,
+    std::string *error)
+{
+    if (satelliteIndex >= hangar_.size()) {
+        setError(error, "No such satellite.");
+        return false;
+    }
+    HangarSatellite &satellite = hangar_[satelliteIndex];
+    if (!(satellite.frameCondition > 0.0)) {
+        setError(error, "Frame is destroyed and must be replaced.");
+        return false;
+    }
+    const double maximum = satellite.frameMaxCondition();
+    if (satellite.frameCondition >= maximum - ComparisonTolerance) {
+        setError(error, "Frame is already at maximum condition.");
+        return false;
+    }
+    const double newCondition = std::min(
+        maximum, satellite.frameCondition + conditionGainFor(size));
+    const double gain = newCondition - satellite.frameCondition;
+    const auto materials = repairMaterialsFor(ComponentFamily::Frame);
+    const double costKg =
+        gain * repairKgPerFullConditionFor(ComponentFamily::Frame);
+    if (!hasRepairStock(storage_, materials, costKg)) {
+        setError(error, "Not enough repair material.");
+        return false;
+    }
+    consumeRepairStock(storage_, materials, costKg);
+    satellite.frameCondition = newCondition;
+    return true;
+}
+
+bool BaseCampaign::repairPdu(
+    std::size_t satelliteIndex,
+    RepairSize size,
+    std::string *error)
+{
+    if (satelliteIndex >= hangar_.size()) {
+        setError(error, "No such satellite.");
+        return false;
+    }
+    HangarSatellite &satellite = hangar_[satelliteIndex];
+    if (!satellite.pdu.has_value()) {
+        setError(error, "The PDU is destroyed and must be replaced.");
+        return false;
+    }
+    ComponentState &pdu = *satellite.pdu;
+    if (!(pdu.condition > 0.0)) {
+        setError(error, "The PDU is destroyed and must be replaced.");
+        return false;
+    }
+    if (pdu.condition >= 1.0 - ComparisonTolerance) {
+        setError(error, "The PDU is already at maximum condition.");
+        return false;
+    }
+    const double newCondition =
+        std::min(1.0, pdu.condition + conditionGainFor(size));
+    const double gain = newCondition - pdu.condition;
+    const auto materials = repairMaterialsFor(ComponentFamily::Pdu);
+    const double costKg =
+        gain * repairKgPerFullConditionFor(ComponentFamily::Pdu);
+    if (!hasRepairStock(storage_, materials, costKg)) {
+        setError(error, "Not enough repair material.");
+        return false;
+    }
+    consumeRepairStock(storage_, materials, costKg);
+    pdu.condition = newCondition;
+    return true;
+}
+
+bool BaseCampaign::repairSlotComponent(
+    std::size_t satelliteIndex,
+    std::size_t slotIndex,
+    RepairSize size,
+    std::string *error)
+{
+    if (satelliteIndex >= hangar_.size()) {
+        setError(error, "No such satellite.");
+        return false;
+    }
+    if (slotIndex >= StarterFrameSlotCount) {
+        setError(error, "No such slot.");
+        return false;
+    }
+    auto &slot = hangar_[satelliteIndex].slots[slotIndex];
+    if (!slot.has_value()) {
+        setError(error, "Slot is empty.");
+        return false;
+    }
+    ComponentState &component = *slot;
+    if (!(component.condition > 0.0)) {
+        setError(error, "Component is destroyed and must be replaced.");
+        return false;
+    }
+    if (component.condition >= 1.0 - ComparisonTolerance) {
+        setError(error, "Component is already at maximum condition.");
+        return false;
+    }
+    const double newCondition =
+        std::min(1.0, component.condition + conditionGainFor(size));
+    const double gain = newCondition - component.condition;
+    const auto materials = repairMaterialsFor(component.family);
+    const double costKg =
+        gain * repairKgPerFullConditionFor(component.family);
+    if (!hasRepairStock(storage_, materials, costKg)) {
+        setError(error, "Not enough repair material.");
+        return false;
+    }
+    consumeRepairStock(storage_, materials, costKg);
+    component.condition = newCondition;
+    return true;
+}
+
+bool BaseCampaign::emergencyRepairSlotComponent(
+    HangarSatellite &satellite,
+    std::size_t slotIndex,
+    CargoHold &cargo,
+    EmergencyRepairTracker &tracker,
+    std::string *error)
+{
+    if (slotIndex >= StarterFrameSlotCount) {
+        setError(error, "No such slot.");
+        return false;
+    }
+    auto &slot = satellite.slots[slotIndex];
+    if (!slot.has_value()) {
+        setError(error, "Slot is empty.");
+        return false;
+    }
+    if (tracker.slotUsed[slotIndex]) {
+        setError(error, "Emergency repair already used for this component this flight.");
+        return false;
+    }
+    ComponentState &component = *slot;
+    if (!(component.condition > 0.0)) {
+        setError(error, "Component is destroyed and must be replaced.");
+        return false;
+    }
+    if (component.condition >= 1.0 - ComparisonTolerance) {
+        setError(error, "Component is already at maximum condition.");
+        return false;
+    }
+    const double gain = std::min(
+        provisional::EmergencyRepairConditionGain, 1.0 - component.condition);
+    const auto materials = repairMaterialsFor(component.family);
+    const double costKg =
+        gain * repairKgPerFullConditionFor(component.family);
+    if (!hasRepairStock(cargo, materials, costKg)) {
+        setError(error, "Not enough loose repair stock on board.");
+        return false;
+    }
+    consumeRepairStock(cargo, materials, costKg);
+    component.condition += gain;
+    tracker.slotUsed[slotIndex] = true;
+    return true;
+}
+
+bool BaseCampaign::emergencyRepairPdu(
+    HangarSatellite &satellite,
+    CargoHold &cargo,
+    EmergencyRepairTracker &tracker,
+    std::string *error)
+{
+    if (tracker.pduUsed) {
+        setError(error, "Emergency repair already used for the PDU this flight.");
+        return false;
+    }
+    if (!satellite.pdu.has_value() || !(satellite.pdu->condition > 0.0)) {
+        setError(error, "The PDU is destroyed and must be replaced.");
+        return false;
+    }
+    ComponentState &pdu = *satellite.pdu;
+    if (pdu.condition >= 1.0 - ComparisonTolerance) {
+        setError(error, "The PDU is already at maximum condition.");
+        return false;
+    }
+    const double gain = std::min(
+        provisional::EmergencyRepairConditionGain, 1.0 - pdu.condition);
+    const auto materials = repairMaterialsFor(ComponentFamily::Pdu);
+    const double costKg =
+        gain * repairKgPerFullConditionFor(ComponentFamily::Pdu);
+    if (!hasRepairStock(cargo, materials, costKg)) {
+        setError(error, "Not enough loose repair stock on board.");
+        return false;
+    }
+    consumeRepairStock(cargo, materials, costKg);
+    pdu.condition += gain;
+    tracker.pduUsed = true;
+    return true;
+}
+
+double BaseCampaign::applyCollisionToFrame(
+    HangarSatellite &satellite,
+    double relativeSpeedKmPerS) noexcept
+{
+    if (!(satellite.frameCondition > 0.0)) {
+        return 0.0;
+    }
+    const double loss = collisionConditionLoss(
+        relativeSpeedKmPerS, satellite.frameVariant);
+    if (!(loss > 0.0)) {
+        return 0.0;
+    }
+    const double applied = std::min(satellite.frameCondition, loss);
+    satellite.frameCondition -= applied;
+    if (satellite.frameCondition < 0.0) {
+        satellite.frameCondition = 0.0;
+    }
+    return applied;
+}
+
+DamageResult BaseCampaign::damageSlotComponent(
+    HangarSatellite &satellite,
+    std::size_t slotIndex,
+    double conditionLoss)
+{
+    if (slotIndex >= StarterFrameSlotCount) {
+        return DamageResult::None;
+    }
+    auto &slot = satellite.slots[slotIndex];
+    if (!slot.has_value() || !std::isfinite(conditionLoss)
+        || conditionLoss <= 0.0) {
+        return DamageResult::None;
+    }
+    if (slot->condition - conditionLoss <= 0.0) {
+        slot.reset();
+        return DamageResult::Destroyed;
+    }
+    slot->condition -= conditionLoss;
+    return DamageResult::Damaged;
+}
+
+DamageResult BaseCampaign::damagePdu(
+    HangarSatellite &satellite,
+    double conditionLoss)
+{
+    if (!satellite.pdu.has_value() || !std::isfinite(conditionLoss)
+        || conditionLoss <= 0.0) {
+        return DamageResult::None;
+    }
+    if (satellite.pdu->condition - conditionLoss <= 0.0) {
+        satellite.pdu.reset();
+        return DamageResult::Destroyed;
+    }
+    satellite.pdu->condition -= conditionLoss;
+    return DamageResult::Damaged;
+}
+
+BasePowerState &BaseCampaign::basePower() noexcept
+{
+    return basePower_;
+}
+
+const BasePowerState &BaseCampaign::basePower() const noexcept
+{
+    return basePower_;
+}
+
+// --- Provisional text serialization ---------------------------------------
+
+std::string serializeCampaign(const BaseCampaign &campaign)
+{
+    std::ostringstream out;
+    out << "ORBIT_CAMPAIGN 1\n";
+    out << "NEXT_ID " << campaign.nextSatelliteNumber_ << '\n';
+    out << "POWER " << campaign.basePower_.chargeUnits << '\n';
+    out << "ACTIVE " << campaign.activeSatelliteIndex_ << '\n';
+
+    constexpr std::array<CargoMaterial, CargoMaterialCount> orderedMaterials{{
+        CargoMaterial::ScrapMetal,
+        CargoMaterial::Electronics,
+        CargoMaterial::OrdinaryMetal,
+        CargoMaterial::MetalSheeting,
+        CargoMaterial::Cables,
+        CargoMaterial::Insulation,
+    }};
+    for (const CargoMaterial material : orderedMaterials) {
+        const double massKg = campaign.storage_.materialMassKg(material);
+        if (massKg > 0.0) {
+            out << "MAT " << static_cast<int>(material) << ' ' << massKg << '\n';
+        }
+    }
+    for (const ComponentState &component
+         : campaign.storage_.components().components()) {
+        out << "SCOMP ";
+        writeComponent(out, component);
+        out << '\n';
+    }
+    for (const HangarSatellite &satellite : campaign.hangar_) {
+        out << "SATELLITE " << std::quoted(satellite.id) << ' '
+            << std::quoted(satellite.name) << ' '
+            << static_cast<int>(satellite.frameVariant) << ' '
+            << satellite.frameCondition << '\n';
+        out << "PDU " << (satellite.pdu.has_value() ? 1 : 0);
+        if (satellite.pdu.has_value()) {
+            out << ' ';
+            writeComponent(out, *satellite.pdu);
+        }
+        out << '\n';
+        for (std::size_t index = 0; index < satellite.slots.size(); ++index) {
+            if (!satellite.slots[index].has_value()) {
+                continue;
+            }
+            out << "SLOT " << index << ' ';
+            writeComponent(out, *satellite.slots[index]);
+            out << '\n';
+        }
+        out << "END_SATELLITE\n";
+    }
+    return out.str();
+}
+
+bool deserializeCampaign(const std::string &text, BaseCampaign &campaign) noexcept
+{
+    try {
+        std::istringstream in(text);
+        std::string line;
+        if (!std::getline(in, line) || line != "ORBIT_CAMPAIGN 1") {
+            return false;
+        }
+
+        BaseCampaign parsed;
+        parsed.storage_.clear();
+        parsed.hangar_.clear();
+        parsed.activeSatelliteIndex_ = 0;
+        parsed.basePower_.reset();
+
+        bool sawNextId = false;
+        bool sawPower = false;
+        bool inSatellite = false;
+        HangarSatellite current;
+
+        while (std::getline(in, line)) {
+            if (line.empty()) {
+                continue;
+            }
+            std::istringstream row(line);
+            std::string tag;
+            row >> tag;
+            if (tag == "NEXT_ID") {
+                row >> parsed.nextSatelliteNumber_;
+                sawNextId = row.good() || !row.fail();
+            } else if (tag == "POWER") {
+                row >> parsed.basePower_.chargeUnits;
+                sawPower = !row.fail();
+            } else if (tag == "ACTIVE") {
+                row >> parsed.activeSatelliteIndex_;
+            } else if (tag == "MAT") {
+                int material = 0;
+                double massKg = 0.0;
+                if (!(row >> material >> massKg)) {
+                    return false;
+                }
+                if (!parsed.storage_.addMaterial(
+                        static_cast<CargoMaterial>(material), massKg)) {
+                    return false;
+                }
+            } else if (tag == "SCOMP") {
+                ComponentState component;
+                if (!readComponent(row, component)
+                    || !parsed.storage_.addComponent(component)) {
+                    return false;
+                }
+            } else if (tag == "SATELLITE") {
+                if (inSatellite) {
+                    return false;
+                }
+                std::string id;
+                std::string name;
+                int variant = 0;
+                double frameCondition = 0.0;
+                if (!(row >> std::quoted(id) >> std::quoted(name)
+                          >> variant >> frameCondition)) {
+                    return false;
+                }
+                if (variant < static_cast<int>(FrameVariant::StandardMetal)
+                    || variant > static_cast<int>(FrameVariant::ScrapMix)) {
+                    return false;
+                }
+                current = createEmptySatellite(
+                    static_cast<FrameVariant>(variant),
+                    std::move(id),
+                    std::move(name));
+                current.frameCondition = frameCondition;
+                inSatellite = true;
+            } else if (tag == "PDU") {
+                if (!inSatellite) {
+                    return false;
+                }
+                int hasPdu = 0;
+                row >> hasPdu;
+                if (hasPdu == 1) {
+                    ComponentState component;
+                    if (!readComponent(row, component)
+                        || component.family != ComponentFamily::Pdu) {
+                        return false;
+                    }
+                    current.pdu = component;
+                } else {
+                    current.pdu.reset();
+                }
+            } else if (tag == "SLOT") {
+                if (!inSatellite) {
+                    return false;
+                }
+                std::size_t index = 0;
+                if (!(row >> index) || index >= StarterFrameSlotCount) {
+                    return false;
+                }
+                ComponentState component;
+                if (!readComponent(row, component)
+                    || !isSlotCompatible(
+                        component.family, starterFrameSlots()[index])) {
+                    return false;
+                }
+                current.slots[index] = component;
+            } else if (tag == "END_SATELLITE") {
+                if (!inSatellite) {
+                    return false;
+                }
+                parsed.hangar_.push_back(std::move(current));
+                current = HangarSatellite{};
+                inSatellite = false;
+            }
+        }
+
+        if (inSatellite || parsed.hangar_.empty() || !sawNextId || !sawPower) {
+            return false;
+        }
+        for (const HangarSatellite &satellite : parsed.hangar_) {
+            if (!std::isfinite(satellite.frameCondition)
+                || satellite.frameCondition < 0.0
+                || satellite.frameCondition
+                    > satellite.frameMaxCondition() + ComparisonTolerance) {
+                return false;
+            }
+        }
+        if (parsed.activeSatelliteIndex_ >= parsed.hangar_.size()) {
+            return false;
+        }
+        if (parsed.nextSatelliteNumber_ == 0) {
+            return false;
+        }
+
+        campaign = std::move(parsed);
+        return true;
+    } catch (...) {
+        return false;
+    }
+}
+
+} // namespace orbit::core

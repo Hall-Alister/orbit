@@ -9,14 +9,21 @@
 
 namespace orbit::core {
 
-// Placeholder material identities for the first salvage slice. Material names
-// and yields are not final campaign resources or balance values.
+// Material identities used by cargo, base storage, repairs, and recipes.
+// Scrap metal and electronics are the original salvage materials. Ordinary
+// metal, metal sheeting, cables, and insulation are added for the first-version
+// repair and construction rules (D-092, D-107). Names and yields are not final
+// campaign resources or balance values.
 enum class CargoMaterial {
     ScrapMetal,
-    Electronics
+    Electronics,
+    OrdinaryMetal,
+    MetalSheeting,
+    Cables,
+    Insulation
 };
 
-inline constexpr std::size_t CargoMaterialCount = 2;
+inline constexpr std::size_t CargoMaterialCount = 6;
 
 [[nodiscard]] bool isValidCargoMaterial(CargoMaterial material) noexcept;
 [[nodiscard]] std::string_view cargoMaterialName(CargoMaterial material) noexcept;
@@ -42,6 +49,9 @@ public:
 
     [[nodiscard]] bool canFit(double massKg) const noexcept;
     [[nodiscard]] bool addMaterial(CargoMaterial material, double massKg);
+    // Removes material mass. Fails without change when the stored mass is
+    // smaller than requested.
+    [[nodiscard]] bool removeMaterial(CargoMaterial material, double massKg);
     [[nodiscard]] bool addComponent(const ComponentState &component);
 
     [[nodiscard]] double materialMassKg(CargoMaterial material) const noexcept;

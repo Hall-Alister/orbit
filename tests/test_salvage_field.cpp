@@ -313,20 +313,39 @@ void testPrototypeFieldIsDeterministicAndStartsWithSmallAndLargeDebris()
     require(hasSmall && hasLarge,
             "prototype field contains both small and large debris");
 
+    // Debris must not start inside the capture envelope or travel with the
+    // satellite (D-085): the satellite meets the first object after a real
+    // part of an orbit, not at deploy.
     CargoHold cargo(20.0);
     std::vector<SalvageEvent> events;
     require(first.processCapturePasses(satellite, 400.0, cargo, events),
             "prototype initial pass succeeds");
-    require(events.size() >= 1,
-            "first prototype contact is captured at the initial position");
+    require(events.empty() && cargo.totalMassKg() == 0.0,
+            "debris is not captured at the deploy position");
+
+    OrbitalState moving = circularState();
+    OrbitalSimulation simulation;
+    const double dt = 1.0 / 120.0;
+    double elapsed = 0.0;
     bool capturedPanel = false;
-    for (const SalvageEvent &event : events) {
-        if (event.name == "Solar Panel Shard"
-            && event.type == SalvageEvent::Type::SmallRecovered) {
-            capturedPanel = true;
+    while (elapsed < 900.0 && !capturedPanel) {
+        require(simulation.advance(moving, {0.0, 0.0}, dt),
+                "prototype orbit integration succeeds");
+        require(first.advanceFixedSteps(1, dt),
+                "prototype debris advance succeeds");
+        events.clear();
+        require(first.processCapturePasses(moving, 400.0, cargo, events),
+                "prototype capture pass succeeds");
+        for (const SalvageEvent &event : events) {
+            if (event.name == "Solar Panel Shard"
+                && event.type == SalvageEvent::Type::SmallRecovered) {
+                capturedPanel = true;
+            }
         }
+        elapsed += dt;
     }
-    require(capturedPanel, "solar panel shard is captured first");
+    require(capturedPanel, "solar panel shard is captured on the first pass");
+    require(elapsed < 900.0, "the first pass happens within the first orbit");
     require(first.size() < 4, "captured prototype debris is removed");
     require(cargo.totalMassKg() > 0.0,
             "prototype capture puts salvage in cargo");

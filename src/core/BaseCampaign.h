@@ -1,0 +1,256 @@
+#pragma once
+
+#include "CargoHold.h"
+#include "ComponentCatalog.h"
+#include "Vector2.h"
+
+#include <array>
+#include <cstddef>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace orbit::core {
+
+// Provisional Milestone C first-slice tuning values. They are realistic
+// placeholders authorised by D-125 and are NOT final balance. Replace them
+// when the owner sets final values.
+namespace provisional {
+inline constexpr double StationDockingRadiusKm = 350.0;
+inline constexpr double BasePowerCapacityUnits = 100.0;
+inline constexpr double BasePowerDrainUnitsPerSimHour = 1.0;
+inline constexpr double BasePowerWarningFraction = 0.25;
+inline constexpr double CollisionReferenceSpeedKmPerS = 10.0;
+inline constexpr double CollisionDamageAtReferenceSpeed = 0.25;
+inline constexpr double DismantleFrameMaterialRecoveryShare = 0.5;
+inline constexpr double SmallRepairConditionGain = 0.20;
+inline constexpr double LargeRepairConditionGain = 0.50;
+inline constexpr double EmergencyRepairConditionGain = 0.10;
+} // namespace provisional
+
+enum class RepairSize {
+    Small,
+    Large
+};
+
+// Unlimited base storage (D-076): material masses and loose component
+// instances. Base storage is separate from the limited onboard CargoHold.
+class BaseStorage final {
+public:
+    [[nodiscard]] bool addMaterial(CargoMaterial material, double massKg) noexcept;
+    [[nodiscard]] bool removeMaterial(CargoMaterial material, double massKg) noexcept;
+    [[nodiscard]] bool hasMaterial(CargoMaterial material, double massKg) const noexcept;
+    [[nodiscard]] double materialMassKg(CargoMaterial material) const noexcept;
+    [[nodiscard]] double totalMaterialMassKg() const noexcept;
+    [[nodiscard]] std::vector<CargoMaterialEntry> materials() const;
+
+    [[nodiscard]] bool addComponent(const ComponentState &component);
+    [[nodiscard]] const ComponentInventory &components() const noexcept;
+    [[nodiscard]] std::optional<ComponentState> takeComponent(std::size_t index);
+
+    void clear() noexcept;
+
+private:
+    std::array<double, CargoMaterialCount> materialMasses_{};
+    double totalMaterialMassKg_ = 0.0;
+    ComponentInventory components_;
+};
+
+// One satellite in the hangar: a starter frame with material variant, eight
+// typed slots, and the fixed PDU fitting (D-104, D-108, D-120, D-124).
+struct HangarSatellite final {
+    std::string id;
+    std::string name;
+    FrameVariant frameVariant = FrameVariant::StandardMetal;
+    double frameCondition = 1.0;
+    std::array<std::optional<ComponentState>, StarterFrameSlotCount> slots{};
+    std::optional<ComponentState> pdu;
+
+    [[nodiscard]] bool isLaunchReady() const noexcept;
+    [[nodiscard]] std::size_t filledSlotCount() const noexcept;
+    [[nodiscard]] double frameMaxCondition() const noexcept;
+    [[nodiscard]] double totalInstalledMassKg() const noexcept;
+    [[nodiscard]] std::optional<std::size_t> firstEmptySlot() const noexcept;
+};
+
+// Ready-to-fly starter satellite (D-103, D-124): standard-metal starter frame,
+// every slot filled with the lowest-quality core part, fixed PDU fitted.
+[[nodiscard]] HangarSatellite createStarterSatellite(std::string id = "sat-1");
+
+// Empty starter-frame satellite created by construction. Every slot is empty.
+[[nodiscard]] HangarSatellite createEmptySatellite(
+    FrameVariant variant,
+    std::string id,
+    std::string name);
+
+// Automatic docking rule (D-122): entering the station radius docks the
+// satellite.
+[[nodiscard]] bool isInsideStationRadius(
+    Vector2 satellitePositionKm,
+    Vector2 stationPositionKm,
+    double radiusKm = provisional::StationDockingRadiusKm) noexcept;
+
+// Speed-based collision damage to the frame (D-126) with the variant's impact
+// multiplier (D-115).
+[[nodiscard]] double collisionConditionLoss(
+    double relativeSpeedKmPerS,
+    FrameVariant variant) noexcept;
+
+// Very simple provisional base drain (D-128): slow power drain that gives
+// warnings but never causes failure. Not a final base-power rule.
+struct BasePowerState final {
+    double chargeUnits = provisional::BasePowerCapacityUnits;
+
+    [[nodiscard]] double fraction() const noexcept;
+    [[nodiscard]] bool isWarning() const noexcept;
+    [[nodiscard]] bool isDepleted() const noexcept;
+    void reset() noexcept;
+    [[nodiscard]] bool advanceSimSeconds(double simulationSeconds) noexcept;
+};
+
+enum class DamageResult {
+    None,
+    Damaged,
+    Destroyed
+};
+
+// In-flight emergency repair usage tracker: one repair per component per
+// flight (D-105, D-116). Reset on every deployment.
+struct EmergencyRepairTracker final {
+    std::array<bool, StarterFrameSlotCount> slotUsed{};
+    bool pduUsed = false;
+
+    void reset() noexcept
+    {
+        slotUsed.fill(false);
+        pduUsed = false;
+    }
+};
+
+// Persistent base campaign state: unlimited base storage, unlimited hangar,
+// active satellite, and the provisional base drain.
+class BaseCampaign final {
+public:
+    BaseCampaign();
+
+    // Factory reset (D-074): clears all progress and creates the starter
+    // satellite. One automatic save plus one backup snapshot is a D-118
+    // storage policy handled by the save layer, not by this class.
+    void newRun();
+
+    [[nodiscard]] BaseStorage &storage() noexcept;
+    [[nodiscard]] const BaseStorage &storage() const noexcept;
+    [[nodiscard]] std::vector<HangarSatellite> &hangar() noexcept;
+    [[nodiscard]] const std::vector<HangarSatellite> &hangar() const noexcept;
+
+    [[nodiscard]] std::size_t activeSatelliteIndex() const noexcept;
+    [[nodiscard]] bool setActiveSatellite(std::size_t index) noexcept;
+    [[nodiscard]] HangarSatellite *activeSatellite() noexcept;
+    [[nodiscard]] const HangarSatellite *activeSatellite() const noexcept;
+
+    // Automatic cargo unload on arrival (D-075): all materials and loose
+    // components leave the CargoHold and enter unlimited base storage.
+    [[nodiscard]] bool unloadCargo(CargoHold &cargo);
+
+    // Construction (D-097, D-108, D-113): spend the starter-frame recipe
+    // materials and add an empty satellite to the hangar.
+    [[nodiscard]] std::optional<std::size_t> buildSatellite(
+        FrameVariant variant,
+        std::string name,
+        std::string *error = nullptr);
+
+    // Typed-slot installation from base storage (D-091). Fails without change
+    // for a wrong slot type, an occupied slot, or an invalid index.
+    [[nodiscard]] bool installComponentFromStorage(
+        std::size_t satelliteIndex,
+        std::size_t slotIndex,
+        std::size_t componentIndex,
+        std::string *error = nullptr);
+
+    [[nodiscard]] bool removeComponentToStorage(
+        std::size_t satelliteIndex,
+        std::size_t slotIndex,
+        std::string *error = nullptr);
+
+    // Dismantling (D-120): every installed part returns to storage, plus the
+    // provisional frame-material recovery share. Refuses to remove the last
+    // satellite in the hangar.
+    [[nodiscard]] bool dismantleSatellite(
+        std::size_t satelliteIndex,
+        std::string *error = nullptr);
+
+    // Expedition preparation (D-106, D-109): base kit plus a charge per
+    // filled slot. Launch consumes the kit from base storage.
+    [[nodiscard]] bool canPrepareExpedition(
+        const HangarSatellite &satellite) const noexcept;
+    [[nodiscard]] bool consumePreparationKit(
+        const HangarSatellite &satellite) noexcept;
+
+    // Station repairs (D-110, D-121): instant actions on installed parts.
+    // The player chooses small or large. A component at 0% condition is
+    // destroyed and must be replaced (D-127).
+    [[nodiscard]] bool repairFrame(
+        std::size_t satelliteIndex,
+        RepairSize size,
+        std::string *error = nullptr);
+    [[nodiscard]] bool repairPdu(
+        std::size_t satelliteIndex,
+        RepairSize size,
+        std::string *error = nullptr);
+    [[nodiscard]] bool repairSlotComponent(
+        std::size_t satelliteIndex,
+        std::size_t slotIndex,
+        RepairSize size,
+        std::string *error = nullptr);
+
+    // Emergency in-flight repair (D-105, D-116): once per component per
+    // flight, small gain, loose onboard stock only. The frame is excluded.
+    [[nodiscard]] bool emergencyRepairSlotComponent(
+        HangarSatellite &satellite,
+        std::size_t slotIndex,
+        CargoHold &cargo,
+        EmergencyRepairTracker &tracker,
+        std::string *error = nullptr);
+    [[nodiscard]] bool emergencyRepairPdu(
+        HangarSatellite &satellite,
+        CargoHold &cargo,
+        EmergencyRepairTracker &tracker,
+        std::string *error = nullptr);
+
+    // Damage. A component that reaches 0% condition is destroyed (D-127).
+    [[nodiscard]] double applyCollisionToFrame(
+        HangarSatellite &satellite,
+        double relativeSpeedKmPerS) noexcept;
+    [[nodiscard]] DamageResult damageSlotComponent(
+        HangarSatellite &satellite,
+        std::size_t slotIndex,
+        double conditionLoss);
+    [[nodiscard]] DamageResult damagePdu(
+        HangarSatellite &satellite,
+        double conditionLoss);
+
+    [[nodiscard]] BasePowerState &basePower() noexcept;
+    [[nodiscard]] const BasePowerState &basePower() const noexcept;
+
+private:
+    friend std::string serializeCampaign(const BaseCampaign &campaign);
+    friend bool deserializeCampaign(const std::string &text, BaseCampaign &campaign) noexcept;
+
+    [[nodiscard]] static double conditionGainFor(RepairSize size) noexcept;
+    void resetToStarterState();
+
+    BaseStorage storage_;
+    std::vector<HangarSatellite> hangar_;
+    std::size_t activeSatelliteIndex_ = 0;
+    BasePowerState basePower_;
+    std::size_t nextSatelliteNumber_ = 1;
+};
+
+// One automatic save plus one backup snapshot (D-118). The text format is a
+// provisional, versioned, line-based format; the app layer handles files and
+// snapshot rotation.
+[[nodiscard]] std::string serializeCampaign(const BaseCampaign &campaign);
+[[nodiscard]] bool deserializeCampaign(const std::string &text, BaseCampaign &campaign) noexcept;
+
+} // namespace orbit::core

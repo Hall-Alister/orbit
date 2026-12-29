@@ -18,7 +18,7 @@ private slots:
         QVERIFY(!controller.isPaused());
         QVERIFY(!controller.isDeployed());
         QCOMPARE(controller.totalSteps(), qulonglong(0));
-        QCOMPARE(controller.coastTimeScale(), 30.0);
+        QCOMPARE(controller.coastTimeScale(), 120.0);
         QCOMPARE(controller.thrustState(), QStringLiteral("STOWED"));
         QVERIFY(!controller.isManualBurnActive());
         QVERIFY(!controller.isManualFuelExhausted());

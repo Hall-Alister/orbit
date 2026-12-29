@@ -18,7 +18,9 @@ constexpr double InitialOrbitRadiusKm = 7000.0;
 // decisions.
 constexpr double PrototypeTankCapacityKg = 20.0;
 constexpr double PrototypeInitialPropellantKg = 10.0;
-constexpr double PrototypeCoastTimeScale = 30.0;
+// Prototype coast time acceleration. The owner asked for faster time
+// progression than 30x (D-089); 120x is a provisional value.
+constexpr double PrototypeCoastTimeScale = 120.0;
 constexpr std::size_t CurrentOrbitPathSampleCount = 128;
 constexpr std::size_t TransferPreviewSampleCount = 64;
 constexpr double TrailPointSpacingKm = 30.0;
@@ -45,6 +47,12 @@ QString componentFamilyLabel(core::ComponentFamily family)
         return QStringLiteral("FUEL TANK");
     case core::ComponentFamily::CollectionScoop:
         return QStringLiteral("COLLECTION SCOOP");
+    case core::ComponentFamily::Frame:
+        return QStringLiteral("FRAME");
+    case core::ComponentFamily::Cables:
+        return QStringLiteral("CABLES");
+    case core::ComponentFamily::Pdu:
+        return QStringLiteral("PDU");
     default:
         return QStringLiteral("UNKNOWN");
     }
