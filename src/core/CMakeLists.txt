@@ -17,6 +17,9 @@ add_library(orbit_core STATIC
     PrototypeNavigation.cpp
     OrbitalTrajectory.cpp
     ManualFlightController.cpp
+    CargoHold.cpp
+    SalvageField.cpp
+    PrototypeSalvage.cpp
     ThrustPhysics.cpp
     FlightCommandController.cpp
 )

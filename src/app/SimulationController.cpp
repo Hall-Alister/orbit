@@ -1,8 +1,10 @@
 #include "SimulationController.h"
 
 #include <QPointF>
+#include <QVariant>
 
 #include <cmath>
+#include <string>
 #include <vector>
 
 #include <Qt>
@@ -22,7 +24,31 @@ constexpr std::size_t TransferPreviewSampleCount = 64;
 constexpr double TrailPointSpacingKm = 30.0;
 constexpr int MaximumTrailPoints = 128;
 constexpr double PreviewRefreshSeconds = 0.5;
+constexpr double SalvagePresentationIntervalSeconds = 1.0 / 30.0;
+constexpr double SalvageNotifyIntervalSeconds = 0.2;
 constexpr double RepresentationEpsilon = 1e-12;
+
+QString componentFamilyLabel(core::ComponentFamily family)
+{
+    switch (family) {
+    case core::ComponentFamily::Cpu:
+        return QStringLiteral("CPU");
+    case core::ComponentFamily::Battery:
+        return QStringLiteral("BATTERY");
+    case core::ComponentFamily::SolarPanel:
+        return QStringLiteral("SOLAR PANEL");
+    case core::ComponentFamily::Insulation:
+        return QStringLiteral("INSULATION");
+    case core::ComponentFamily::Thruster:
+        return QStringLiteral("THRUSTER");
+    case core::ComponentFamily::FuelTank:
+        return QStringLiteral("FUEL TANK");
+    case core::ComponentFamily::CollectionScoop:
+        return QStringLiteral("COLLECTION SCOOP");
+    default:
+        return QStringLiteral("UNKNOWN");
+    }
+}
 }
 
 SimulationController::SimulationController(QObject *parent)
@@ -30,6 +56,9 @@ SimulationController::SimulationController(QObject *parent)
     , runtime_(initialOrbit())
     , propellantTank_(PrototypeTankCapacityKg, PrototypeInitialPropellantKg)
     , manualFlight_(runtime_.fixedStepSeconds())
+    , salvageSettings_()
+    , cargoHold_(salvageSettings_.cargoCapacityKg)
+    , salvageField_(core::buildPrototypeSalvageField())
     , flightComputerMessage_(
           QStringLiteral("SATELLITE STOWED. PRESS SPACE TO DEPLOY. I WILL BE HERE."))
 {
@@ -39,6 +68,7 @@ SimulationController::SimulationController(QObject *parent)
     connect(&timer_, &QTimer::timeout, this, [this] { onTimerTick(); });
 
     refreshVisualization();
+    updateSalvagePresentation();
 }
 
 core::OrbitalState SimulationController::initialOrbit() noexcept
@@ -284,6 +314,63 @@ double SimulationController::propellantCapacityKg() const noexcept
     return propellantTank_.capacityKg();
 }
 
+double SimulationController::captureRadiusKm() const noexcept
+{
+    return salvageSettings_.captureRadiusKm;
+}
+
+double SimulationController::cargoCapacityKg() const noexcept
+{
+    return cargoHold_.capacityKg();
+}
+
+double SimulationController::cargoMassKg() const noexcept
+{
+    return cargoHold_.totalMassKg();
+}
+
+double SimulationController::cargoRemainingKg() const noexcept
+{
+    return cargoHold_.remainingCapacityKg();
+}
+
+double SimulationController::totalSatelliteMassKg() const noexcept
+{
+    return navigationSettings_.nonPropellantSatelliteMassKg
+        + cargoHold_.totalMassKg()
+        + propellantTank_.propellantMassKg();
+}
+
+QVariantList SimulationController::debrisContacts() const
+{
+    return debrisContacts_;
+}
+
+QVariantList SimulationController::cargoMaterialEntries() const
+{
+    return cargoMaterialEntries_;
+}
+
+QVariantList SimulationController::cargoComponentEntries() const
+{
+    return cargoComponentEntries_;
+}
+
+QString SimulationController::nearestDebrisName() const
+{
+    return nearestDebrisName_;
+}
+
+double SimulationController::nearestDebrisDistanceKm() const noexcept
+{
+    return nearestDebrisDistanceKm_;
+}
+
+QString SimulationController::nearestDebrisDetail() const
+{
+    return nearestDebrisDetail_;
+}
+
 QVariantList SimulationController::toPointList(
     const std::vector<core::Vector2> &points)
 {
@@ -356,7 +443,7 @@ core::PrototypeTransferPlan SimulationController::selectedTransferPlan() const n
         runtime_.state(),
         propellantTank_,
         runtime_.fixedStepSeconds(),
-        navigationSettings_,
+        flightNavigationSettings(),
         pacingSettings_);
     const auto count = static_cast<int>(plans.size());
     const int index = selectedTransferIndex_ >= 0 && selectedTransferIndex_ < count
@@ -565,16 +652,28 @@ void SimulationController::cancelTransfer()
     emit flightStatusChanged();
 }
 
-void SimulationController::resetPrototypeNavigationState() noexcept
+core::PrototypeNavigationSettings
+SimulationController::flightNavigationSettings() const noexcept
+{
+    core::PrototypeNavigationSettings settings = navigationSettings_;
+    settings.nonPropellantSatelliteMassKg += cargoHold_.totalMassKg();
+    return settings;
+}
+
+void SimulationController::resetPrototypeNavigationState()
 {
     propellantTank_ = core::PropellantTank(
         PrototypeTankCapacityKg, PrototypeInitialPropellantKg);
     transfer_ = core::PacedTransferExecution{};
     selectedTransferIndex_ = 0;
     manualFlight_.reset();
+    cargoHold_.clear();
+    salvageField_ = core::buildPrototypeSalvageField();
     activeTransferPreview_ = core::TransferTrajectoryPreview{};
     hasActiveTransferPreview_ = false;
     previewRefreshAccumulatorSeconds_ = 0.0;
+    salvagePresentationAccumulatorSeconds_ = 0.0;
+    salvageNotifyAccumulatorSeconds_ = 0.0;
     resetTrail();
 }
 
@@ -658,7 +757,7 @@ void SimulationController::refreshVisualization()
             runtime_.state(),
             propellantTank_,
             runtime_.fixedStepSeconds(),
-            navigationSettings_,
+            flightNavigationSettings(),
             pacingSettings_);
         const int count = static_cast<int>(plans.size());
         const int selectedIndex =
@@ -693,6 +792,137 @@ void SimulationController::refreshVisualization()
     emit visualizationChanged();
 }
 
+void SimulationController::updateSalvagePresentation()
+{
+    const auto snapshots =
+        salvageField_.contacts(runtime_.state().positionKm);
+    QVariantList contacts;
+    contacts.reserve(static_cast<qsizetype>(snapshots.size()));
+    bool hasNearest = false;
+    QString nearestName;
+    QString nearestDetail;
+    double nearestDistance = 0.0;
+
+    for (const auto &snapshot : snapshots) {
+        const bool isLarge =
+            snapshot.sizeClass == core::DebrisSizeClass::Large;
+        const QString name = QString::fromStdString(snapshot.name);
+        const double progress = snapshot.passesRequired > 0
+            ? static_cast<double>(snapshot.passesCompleted)
+                / static_cast<double>(snapshot.passesRequired)
+            : 0.0;
+        const QString detail = isLarge
+            ? QStringLiteral("LARGE / %1 OF %2 PASSES")
+                  .arg(snapshot.passesCompleted)
+                  .arg(snapshot.passesRequired)
+            : QStringLiteral("SMALL / 1 PASS");
+
+        QVariantMap map;
+        map.insert(
+            QStringLiteral("id"),
+            QVariant::fromValue<qulonglong>(snapshot.id));
+        map.insert(QStringLiteral("name"), name);
+        map.insert(QStringLiteral("xKm"), snapshot.positionKm.x);
+        map.insert(QStringLiteral("yKm"), snapshot.positionKm.y);
+        map.insert(QStringLiteral("distanceKm"), snapshot.distanceKm);
+        map.insert(QStringLiteral("isSmall"), !isLarge);
+        map.insert(QStringLiteral("isLarge"), isLarge);
+        map.insert(QStringLiteral("passesCompleted"), snapshot.passesCompleted);
+        map.insert(QStringLiteral("passesRequired"), snapshot.passesRequired);
+        map.insert(QStringLiteral("progress"), progress);
+        map.insert(QStringLiteral("isInRange"), snapshot.inCaptureEnvelope);
+        map.insert(QStringLiteral("detail"), detail);
+        contacts.append(map);
+
+        if (!hasNearest || snapshot.distanceKm < nearestDistance) {
+            hasNearest = true;
+            nearestName = name;
+            nearestDetail = detail;
+            nearestDistance = snapshot.distanceKm;
+        }
+    }
+    debrisContacts_ = contacts;
+    nearestDebrisName_ = nearestName;
+    nearestDebrisDetail_ = nearestDetail;
+    nearestDebrisDistanceKm_ = hasNearest ? nearestDistance : 0.0;
+
+    QVariantList materials;
+    for (const core::CargoMaterialEntry &entry : cargoHold_.materials()) {
+        QVariantMap map;
+        map.insert(
+            QStringLiteral("name"),
+            QString::fromStdString(
+                std::string(core::cargoMaterialName(entry.material))));
+        map.insert(QStringLiteral("massKg"), entry.massKg);
+        materials.append(map);
+    }
+    cargoMaterialEntries_ = materials;
+
+    QVariantList components;
+    for (const core::ComponentState &component
+         : cargoHold_.components().components()) {
+        QVariantMap map;
+        map.insert(
+            QStringLiteral("name"),
+            QString::fromStdString(component.definitionId));
+        map.insert(QStringLiteral("massKg"), component.massKg);
+        map.insert(
+            QStringLiteral("family"),
+            componentFamilyLabel(component.family));
+        map.insert(
+            QStringLiteral("detail"),
+            QStringLiteral("%1 / QUALITY %2 / CONDITION %3%")
+                .arg(componentFamilyLabel(component.family))
+                .arg(component.quality, 0, 'f', 2)
+                .arg(component.condition * 100.0, 0, 'f', 0));
+        components.append(map);
+    }
+    cargoComponentEntries_ = components;
+}
+
+void SimulationController::handleSalvageEvents(
+    const std::vector<core::SalvageEvent> &events)
+{
+    QString message;
+    for (const core::SalvageEvent &event : events) {
+        const QString name = QString::fromStdString(event.name);
+        const QString mass = QString::number(event.chunkMassKg, 'f', 2);
+        const QString componentSuffix = event.includesComponent
+            ? QStringLiteral(" / COMPONENT")
+            : QString();
+
+        switch (event.type) {
+        case core::SalvageEvent::Type::SmallRecovered:
+            message = QStringLiteral(
+                "SALVAGE RECOVERED: %1 / +%2 KG%3. CARGO UNSECURED UNTIL DOCKING.")
+                .arg(name).arg(mass).arg(componentSuffix);
+            break;
+        case core::SalvageEvent::Type::LargeChunkRecovered:
+            message = QStringLiteral(
+                "LARGE DEBRIS: %1 / PASS %2 OF %3 / +%4 KG%5. LEAVE ENVELOPE AND PASS AGAIN.")
+                .arg(name)
+                .arg(event.passesCompleted)
+                .arg(event.passesRequired)
+                .arg(mass)
+                .arg(componentSuffix);
+            break;
+        case core::SalvageEvent::Type::LargeCompleted:
+            message = QStringLiteral(
+                "LARGE DEBRIS RECOVERED: %1 / +%2 KG%3. CARGO UNSECURED UNTIL DOCKING.")
+                .arg(name).arg(mass).arg(componentSuffix);
+            break;
+        case core::SalvageEvent::Type::CargoFull:
+            message = QStringLiteral(
+                "CARGO LIMIT REACHED. CANNOT RECOVER %1 YET (%2 KG CHUNK).")
+                .arg(name).arg(mass);
+            break;
+        }
+    }
+    if (!message.isEmpty()) {
+        setFlightComputerMessage(message);
+    }
+}
+
 void SimulationController::deploySatellite()
 {
     if (state_ == State::Running) {
@@ -716,12 +946,14 @@ void SimulationController::deploySatellite()
     state_ = State::Running;
     timer_.start();
     setFlightComputerMessage(
-        QStringLiteral("ORBIT NOMINAL. HOLD A/D OR H/L TO BURN; USE [ AND ] TO INSPECT A PROTOTYPE TRANSFER. PROTOTYPE VALUES ARE PROVISIONAL."));
+        QStringLiteral("ORBIT NOMINAL. A/D OR H/L BURNS. [ ] SELECTS A PROTOTYPE ARC. FLY THROUGH DEBRIS TO SALVAGE; LARGE WRECKS NEED MULTIPLE PASSES."));
     refreshVisualization();
+    updateSalvagePresentation();
     emit stateChanged();
     emit telemetryChanged();
     emit navigationChanged();
     emit flightStatusChanged();
+    emit salvageChanged();
 }
 
 void SimulationController::startSimulation()
@@ -777,10 +1009,12 @@ void SimulationController::stopSimulation()
     setFlightComputerMessage(
         QStringLiteral("EXPEDITION STOWED. PRESS SPACE TO DEPLOY AGAIN."));
     refreshVisualization();
+    updateSalvagePresentation();
     emit stateChanged();
     emit telemetryChanged();
     emit navigationChanged();
     emit flightStatusChanged();
+    emit salvageChanged();
 }
 
 void SimulationController::onTimerTick()
@@ -803,12 +1037,16 @@ void SimulationController::onTimerTick()
     bool navigationDirty = false;
     bool flightStatusDirty = false;
     bool previewRefreshed = false;
+    std::uint32_t stepsThisTick = 0;
+    const bool transferBranchActive =
+        transfer_.status() == core::PacedTransferExecution::Status::Running;
 
-    if (transfer_.status() == core::PacedTransferExecution::Status::Running) {
+    if (transferBranchActive) {
         const auto beforeSteps = transfer_.elapsedSteps();
         const auto beforeStatus = transfer_.status();
         const auto completed = transfer_.advance(
             elapsedSeconds, runtime_, propellantTank_);
+        stepsThisTick = completed;
         if (completed > 0) {
             telemetryDirty = true;
             appendTrailPoint();
@@ -836,6 +1074,7 @@ void SimulationController::onTimerTick()
             flightStatusDirty = true;
         }
     } else {
+        const auto flightSettings = flightNavigationSettings();
         const bool wasExhausted = manualFlight_.fuelExhausted();
         const auto result = manualFlight_.advance(
             elapsedSeconds,
@@ -843,9 +1082,10 @@ void SimulationController::onTimerTick()
             runtime_,
             propellantTank_,
             flightCommands_.lateralSteering(),
-            navigationSettings_.thrustForceNewtons,
-            navigationSettings_.propellantMassFlowKgPerSecond,
-            navigationSettings_.nonPropellantSatelliteMassKg);
+            flightSettings.thrustForceNewtons,
+            flightSettings.propellantMassFlowKgPerSecond,
+            flightSettings.nonPropellantSatelliteMassKg);
+        stepsThisTick = result.stepsIntegrated;
         if (result.stepsIntegrated > 0) {
             telemetryDirty = true;
             appendTrailPoint();
@@ -861,6 +1101,44 @@ void SimulationController::onTimerTick()
         }
     }
 
+    if (stepsThisTick > 0) {
+        (void)salvageField_.advanceFixedSteps(
+            stepsThisTick, runtime_.fixedStepSeconds());
+
+        // Passive collection runs during ordinary/manual flight. Automatic
+        // transfer burns keep the current cargo mass and burn sequence fixed.
+        if (!transferBranchActive) {
+            std::vector<core::SalvageEvent> events;
+            if (salvageField_.processCapturePasses(
+                    runtime_.state(),
+                    salvageSettings_.captureRadiusKm,
+                    cargoHold_,
+                    events)
+                && !events.empty()) {
+                handleSalvageEvents(events);
+                updateSalvagePresentation();
+                salvagePresentationAccumulatorSeconds_ = 0.0;
+                salvageNotifyAccumulatorSeconds_ = 0.0;
+                emit salvageChanged();
+                telemetryDirty = true;
+                refreshVisualization();
+                previewRefreshed = true;
+            }
+        }
+
+        salvagePresentationAccumulatorSeconds_ += elapsedSeconds;
+        salvageNotifyAccumulatorSeconds_ += elapsedSeconds;
+        if (salvagePresentationAccumulatorSeconds_
+            >= SalvagePresentationIntervalSeconds) {
+            salvagePresentationAccumulatorSeconds_ = 0.0;
+            updateSalvagePresentation();
+        }
+        if (salvageNotifyAccumulatorSeconds_ >= SalvageNotifyIntervalSeconds) {
+            salvageNotifyAccumulatorSeconds_ = 0.0;
+            emit salvageChanged();
+        }
+    }
+
     const core::Vector2 currentThrust = runtime_.thrustAcceleration();
     if (std::abs(currentThrust.x - previousThrust.x) > RepresentationEpsilon
         || std::abs(currentThrust.y - previousThrust.y) > RepresentationEpsilon) {
@@ -872,18 +1150,17 @@ void SimulationController::onTimerTick()
         timer_.stop();
         elapsedTimer_.invalidate();
         state_ = State::Stowed;
-        transfer_ = core::PacedTransferExecution{};
-        hasActiveTransferPreview_ = false;
-        activeTransferPreview_ = core::TransferTrajectoryPreview{};
-        manualFlight_.reset();
+        resetPrototypeNavigationState();
         clearSteering();
         setFlightComputerMessage(
             QStringLiteral("ORBITAL INTEGRATION FAULT. EXPEDITION STOWED."));
         refreshVisualization();
+        updateSalvagePresentation();
         emit stateChanged();
         emit telemetryChanged();
         emit navigationChanged();
         emit flightStatusChanged();
+        emit salvageChanged();
         return;
     }
 
