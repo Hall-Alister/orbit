@@ -131,6 +131,7 @@ ApplicationWindow {
             anchors.fill: parent
             anchors.leftMargin: 14
             verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
             text: "SIM 120 HZ  /  COAST RATE "
                   + simulationController.coastTimeScale.toFixed(0)
                   + "X (PROTOTYPE)  /  THRUST: " + simulationController.thrustState

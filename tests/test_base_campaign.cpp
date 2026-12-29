@@ -196,18 +196,20 @@ void testCollisionDamageUsesSpeedAndVariant()
                                         FrameVariant::StandardMetal), 0.0),
             "non-finite speed is ignored");
 
-    const double slow = collisionConditionLoss(5.0, FrameVariant::StandardMetal);
-    const double fast = collisionConditionLoss(10.0, FrameVariant::StandardMetal);
+    const double slow = collisionConditionLoss(1.0, FrameVariant::StandardMetal);
+    const double fast = collisionConditionLoss(2.0, FrameVariant::StandardMetal);
     require(fast > slow && slow > 0.0, "faster impacts cause more damage");
+    require(near(fast, provisional::CollisionDamageAtReferenceSpeed),
+            "reference speed causes the calibrated damage");
 
-    const double standard = collisionConditionLoss(10.0, FrameVariant::StandardMetal);
-    const double scrap = collisionConditionLoss(10.0, FrameVariant::ScrapMix);
+    const double standard = collisionConditionLoss(2.0, FrameVariant::StandardMetal);
+    const double scrap = collisionConditionLoss(2.0, FrameVariant::ScrapMix);
     require(scrap > standard, "the scrap mix frame takes more impact damage");
 
     HangarSatellite satellite = createStarterSatellite();
-    const double applied = collisionConditionLoss(10.0, FrameVariant::StandardMetal);
+    const double applied = collisionConditionLoss(2.0, FrameVariant::StandardMetal);
     BaseCampaign campaign;
-    require(near(campaign.applyCollisionToFrame(satellite, 10.0), applied),
+    require(near(campaign.applyCollisionToFrame(satellite, 2.0), applied),
             "collision applies the speed-based loss to the frame");
     require(near(satellite.frameCondition, 1.0 - applied), "frame condition drops");
     require(satellite.isLaunchReady(), "a lightly damaged frame can still launch");

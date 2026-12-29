@@ -27,7 +27,10 @@ inline constexpr double CollisionRadiusKm = 120.0;
 inline constexpr double BasePowerCapacityUnits = 100.0;
 inline constexpr double BasePowerDrainUnitsPerSimHour = 1.0;
 inline constexpr double BasePowerWarningFraction = 0.25;
-inline constexpr double CollisionReferenceSpeedKmPerS = 10.0;
+// Prototype field passes have relative speeds near 0.5-1.1 km/s. A 2 km/s
+// reference speed gives 25% loss at 2 km/s so close passes of the large
+// wrecks cause meaningful frame wear. Provisional, not final balance.
+inline constexpr double CollisionReferenceSpeedKmPerS = 2.0;
 inline constexpr double CollisionDamageAtReferenceSpeed = 0.25;
 inline constexpr double DismantleFrameMaterialRecoveryShare = 0.5;
 inline constexpr double SmallRepairConditionGain = 0.20;
