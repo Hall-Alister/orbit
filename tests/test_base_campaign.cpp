@@ -136,6 +136,14 @@ void testConstructionRecipesAndVariants()
     BaseCampaign campaign;
     std::string error;
 
+    // Clear the provisional starter stock so the recipe checks start empty.
+    require(campaign.storage().removeMaterial(CargoMaterial::OrdinaryMetal,
+                campaign.storage().materialMassKg(CargoMaterial::OrdinaryMetal)),
+            "ordinary metal is cleared for the recipe test");
+    require(campaign.storage().removeMaterial(CargoMaterial::ScrapMetal,
+                campaign.storage().materialMassKg(CargoMaterial::ScrapMetal)),
+            "scrap metal is cleared for the recipe test");
+
     require(!campaign.buildSatellite(FrameVariant::StandardMetal, "EMPTY", &error).has_value(),
             "an empty base storage cannot build a frame");
     require(campaign.hangar().size() == 1, "failed construction adds nothing");
@@ -145,11 +153,14 @@ void testConstructionRecipesAndVariants()
     require(campaign.storage().addMaterial(CargoMaterial::ScrapMetal, 30.0),
             "scrap metal is stored");
 
+    const double ordinaryBeforeStandard =
+        campaign.storage().materialMassKg(CargoMaterial::OrdinaryMetal);
     const auto standardIndex =
         campaign.buildSatellite(FrameVariant::StandardMetal, "SECOND", &error);
     require(standardIndex.has_value(), "a standard metal frame can be built");
     require(campaign.hangar().size() == 2, "the new satellite is in the hangar");
-    require(near(campaign.storage().materialMassKg(CargoMaterial::OrdinaryMetal), 20.0),
+    require(near(campaign.storage().materialMassKg(CargoMaterial::OrdinaryMetal),
+                 ordinaryBeforeStandard - 30.0),
             "the standard frame recipe consumes 30 kg ordinary metal");
     const HangarSatellite &built = campaign.hangar()[*standardIndex];
     require(!built.isLaunchReady(), "a new frame has empty slots");
@@ -157,12 +168,18 @@ void testConstructionRecipesAndVariants()
     require(built.pdu.has_value(), "the new frame includes the fixed PDU fitting");
     require(near(built.frameCondition, 1.0), "standard frame starts at full condition");
 
+    const double ordinaryBeforeScrap =
+        campaign.storage().materialMassKg(CargoMaterial::OrdinaryMetal);
+    const double scrapBeforeScrap =
+        campaign.storage().materialMassKg(CargoMaterial::ScrapMetal);
     const auto scrapIndex =
         campaign.buildSatellite(FrameVariant::ScrapMix, "THIRD", &error);
     require(scrapIndex.has_value(), "a scrap mix frame can be built");
-    require(near(campaign.storage().materialMassKg(CargoMaterial::OrdinaryMetal), 10.0),
+    require(near(campaign.storage().materialMassKg(CargoMaterial::OrdinaryMetal),
+                 ordinaryBeforeScrap - 10.0),
             "the scrap frame consumes 10 kg ordinary metal");
-    require(near(campaign.storage().materialMassKg(CargoMaterial::ScrapMetal), 8.0),
+    require(near(campaign.storage().materialMassKg(CargoMaterial::ScrapMetal),
+                 scrapBeforeScrap - 22.0),
             "the scrap frame consumes 22 kg scrap metal");
     const HangarSatellite &scrap = campaign.hangar()[*scrapIndex];
     require(near(scrap.frameMaxCondition(), 0.80), "scrap mix has a lower maximum condition");
@@ -211,11 +228,17 @@ void testCargoUnloadAndPreparationKit()
     require(cargo.addComponent(part("recovered-cpu", ComponentFamily::Cpu)),
             "cargo holds a component");
 
+    const double scrapBeforeUnload =
+        campaign.storage().materialMassKg(CargoMaterial::ScrapMetal);
+    const double electronicsBeforeUnload =
+        campaign.storage().materialMassKg(CargoMaterial::Electronics);
     require(campaign.unloadCargo(cargo), "cargo unloads on arrival");
     require(cargo.totalMassKg() == 0.0, "onboard cargo is empty after unload");
-    require(near(campaign.storage().materialMassKg(CargoMaterial::ScrapMetal), 2.5),
+    require(near(campaign.storage().materialMassKg(CargoMaterial::ScrapMetal),
+                 scrapBeforeUnload + 2.5),
             "scrap is in base storage");
-    require(near(campaign.storage().materialMassKg(CargoMaterial::Electronics), 1.0),
+    require(near(campaign.storage().materialMassKg(CargoMaterial::Electronics),
+                 electronicsBeforeUnload + 1.0),
             "electronics are in base storage");
     require(campaign.storage().components().size() == 1,
             "recovered components are in base storage");
@@ -227,15 +250,9 @@ void testCargoUnloadAndPreparationKit()
             "kit scrap metal is base plus per filled slot");
     require(near(kit[1].massKg, 1.0), "kit electronics is the base amount");
 
-    require(!campaign.canPrepareExpedition(starter),
-            "base storage is too small for the starter kit");
-    require(!campaign.consumePreparationKit(starter),
-            "consuming a short kit fails");
-
-    require(campaign.storage().addMaterial(CargoMaterial::ScrapMetal, 20.0),
-            "more scrap is stored");
+    // Starter base stock covers the starter kit.
     require(campaign.canPrepareExpedition(starter),
-            "enough base goods allow preparation");
+            "starter base stock covers the starter kit");
     const double beforeScrap = campaign.storage().materialMassKg(CargoMaterial::ScrapMetal);
     const double beforeElectronics = campaign.storage().materialMassKg(CargoMaterial::Electronics);
     require(campaign.consumePreparationKit(starter), "preparation consumes the kit");
@@ -245,6 +262,21 @@ void testCargoUnloadAndPreparationKit()
     require(near(campaign.storage().materialMassKg(CargoMaterial::Electronics),
                  beforeElectronics - 1.0),
             "the kit consumes its electronics");
+
+    // A kit that base storage cannot cover fails without change.
+    HangarSatellite expensive = starter;
+    expensive.frameVariant = FrameVariant::StandardMetal;
+    BaseCampaign shortCampaign;
+    const double scrapNow =
+        shortCampaign.storage().materialMassKg(CargoMaterial::ScrapMetal);
+    require(shortCampaign.storage().removeMaterial(CargoMaterial::ScrapMetal, scrapNow - 2.0),
+            "scrap stock is reduced below the kit requirement");
+    require(!shortCampaign.canPrepareExpedition(expensive),
+            "base storage is too small for the kit");
+    require(!shortCampaign.consumePreparationKit(expensive),
+            "consuming a short kit fails");
+    require(near(shortCampaign.storage().materialMassKg(CargoMaterial::ScrapMetal), 2.0),
+            "a failed kit leaves storage unchanged");
 
     // Fewer filled slots mean a smaller kit.
     HangarSatellite partial = createStarterSatellite("sat-x");
@@ -311,6 +343,21 @@ void testStationRepairs()
     BaseCampaign campaign;
     std::string error;
 
+    // Clear the provisional starter stock so the repair tests set up their own.
+    for (const CargoMaterial material : {
+             CargoMaterial::ScrapMetal,
+             CargoMaterial::Electronics,
+             CargoMaterial::OrdinaryMetal,
+             CargoMaterial::MetalSheeting,
+             CargoMaterial::Cables,
+             CargoMaterial::Insulation}) {
+        const double mass = campaign.storage().materialMassKg(material);
+        if (mass > 0.0) {
+            require(campaign.storage().removeMaterial(material, mass),
+                    "starter stock is cleared for the repair test");
+        }
+    }
+
     // Frame repair: small and large gains, metal sheeting only, capped at max.
     campaign.activeSatellite()->frameCondition = 0.40;
     require(!campaign.repairFrame(0, RepairSize::Small, &error),
@@ -320,13 +367,15 @@ void testStationRepairs()
 
     require(campaign.storage().addMaterial(CargoMaterial::MetalSheeting, 20.0),
             "metal sheeting is stored");
+    const double sheetingBefore =
+        campaign.storage().materialMassKg(CargoMaterial::MetalSheeting);
     require(campaign.repairFrame(0, RepairSize::Small, &error),
             "a small frame repair succeeds");
     require(near(campaign.activeSatellite()->frameCondition, 0.60),
             "a small repair restores 0.20 condition");
     const double sheetingAfterSmall =
         campaign.storage().materialMassKg(CargoMaterial::MetalSheeting);
-    require(sheetingAfterSmall < 20.0, "frame repair consumes metal sheeting");
+    require(sheetingAfterSmall < sheetingBefore, "frame repair consumes metal sheeting");
 
     require(campaign.repairFrame(0, RepairSize::Large, &error),
             "a large frame repair succeeds");
@@ -548,6 +597,198 @@ void testStationRadiusAndSaveRoundTrip()
     require(!deserializeCampaign(truncated, untouched), "a truncated save is rejected");
 }
 
+void testSparePduReplacement()
+{
+    BaseCampaign campaign;
+    HangarSatellite &satellite = *campaign.activeSatellite();
+    std::string error;
+
+    require(campaign.damagePdu(satellite, 2.0) == DamageResult::Destroyed,
+            "the fixed PDU is destroyed at zero condition");
+    require(!satellite.pdu.has_value(), "the destroyed PDU is removed");
+    require(!campaign.repairPdu(0, RepairSize::Small, &error),
+            "a destroyed PDU cannot be repaired");
+    require(!satellite.isLaunchReady(), "a satellite without a PDU is not launch ready");
+
+    require(!campaign.installReplacementPdu(0, &error),
+            "no replacement PDU is installed without a spare");
+    require(!campaign.buildSparePdu(&error) == false,
+            "a spare PDU can be built from starter stock");
+    require(campaign.storage().components().size() == 1,
+            "the spare PDU is stored as a component");
+
+    const double ordinaryBefore =
+        campaign.storage().materialMassKg(CargoMaterial::OrdinaryMetal);
+    const double electronicsBefore =
+        campaign.storage().materialMassKg(CargoMaterial::Electronics);
+    require(campaign.buildSparePdu(&error), "a second spare PDU can be built");
+    require(near(campaign.storage().materialMassKg(CargoMaterial::OrdinaryMetal),
+                 ordinaryBefore - 4.0),
+            "the spare PDU recipe consumes 4 kg ordinary metal");
+    require(near(campaign.storage().materialMassKg(CargoMaterial::Electronics),
+                 electronicsBefore - 1.0),
+            "the spare PDU recipe consumes 1 kg electronics");
+    require(campaign.storage().components().size() == 2,
+            "both spare PDUs are in storage");
+
+    require(campaign.installReplacementPdu(0, &error),
+            "a spare PDU installs into the empty PDU fitting");
+    require(campaign.activeSatellite()->pdu.has_value(),
+            "the satellite has a PDU again");
+    require(near(campaign.activeSatellite()->pdu->condition, 1.0),
+            "the replacement PDU is at full condition");
+    require(campaign.activeSatellite()->isLaunchReady(),
+            "the satellite is launch ready again");
+    require(campaign.storage().components().size() == 1,
+            "the installed spare leaves storage");
+    require(!campaign.installReplacementPdu(0, &error),
+            "an existing PDU is not replaced");
+
+    // Building a spare PDU needs materials.
+    BaseCampaign poor;
+    const double ordinary = poor.storage().materialMassKg(CargoMaterial::OrdinaryMetal);
+    require(poor.storage().removeMaterial(CargoMaterial::OrdinaryMetal, ordinary),
+            "ordinary metal is removed for the short-stock test");
+    require(!poor.buildSparePdu(&error), "a spare PDU needs its materials");
+    require(poor.storage().components().empty(),
+            "failed spare PDU construction stores nothing");
+}
+
+void testStationOrbitAndDockingTiming()
+{
+    const Vector2 start = prototypeStationPositionKm(0.0);
+    const double radius = std::hypot(start.x, start.y);
+    require(near(radius, provisional::StationOrbitRadiusKm),
+            "the station starts on its circular orbit");
+    require(!isInsideStationRadius({7000.0, 0.0}, start),
+            "the satellite does not start inside the station radius");
+
+    const double mu =
+        OrbitalSimulation::EarthGravitationalParameterKm3PerSecond2;
+    OrbitalState satellite{{7000.0, 0.0}, {0.0, std::sqrt(mu / 7000.0)}};
+    OrbitalSimulation simulation;
+    const double dt = 1.0 / 120.0;
+    double t = 0.0;
+    double firstDockingTime = -1.0;
+    while (t < 8000.0 && firstDockingTime < 0.0) {
+        require(simulation.advance(satellite, {0.0, 0.0}, dt),
+                "satellite integration succeeds for the docking check");
+        t += dt;
+        if (isInsideStationRadius(
+                satellite.positionKm, prototypeStationPositionKm(t))) {
+            firstDockingTime = t;
+        }
+    }
+    require(firstDockingTime > 3600.0,
+            "a coasting satellite does not dock during the first real seconds of flight");
+    require(firstDockingTime < 8000.0,
+            "a coasting satellite reaches the station radius within a little over one orbit");
+
+    require(!isInsideStationRadius(
+                {7000.0, 0.0}, prototypeStationPositionKm(500.0)),
+            "the satellite is far from the station early in the flight");
+}
+
+void testLostSatelliteSalvageAndDegradation()
+{
+    BaseCampaign campaign;
+    HangarSatellite saved = *campaign.activeSatellite();
+    saved.slots[2]->condition = 0.80; // CPU
+    saved.slots[3]->condition = 0.90; // solar panel
+    *campaign.activeSatellite() = saved;
+
+    const double mu =
+        OrbitalSimulation::EarthGravitationalParameterKm3PerSecond2;
+    const OrbitalState lastState{{7000.0, 0.0}, {0.0, std::sqrt(mu / 7000.0)}};
+    campaign.advanceTime(500.0);
+    require(near(campaign.timeSeconds(), 500.0), "campaign time advances");
+    require(campaign.loseActiveSatellite(lastState), "the active satellite can be lost");
+    require(campaign.hangar().empty(), "the lost satellite leaves the hangar");
+    require(campaign.activeSatellite() == nullptr,
+            "an empty hangar has no active satellite");
+    require(campaign.lostSatellites().size() == 1,
+            "the lost satellite is recorded for recovery");
+
+    const auto immediate = lostSatelliteSalvageObjects(
+        campaign.lostSatellites()[0], campaign.timeSeconds());
+    require(immediate.size() == 10,
+            "a lost satellite makes eight part pieces, the PDU, and frame debris");
+    require(immediate[0].passYields.size() == 1
+                && immediate[0].passYields[0].component.has_value(),
+            "each lost part is recovered by one salvage pass");
+
+    // Two hours later the pieces degrade and drift farther apart.
+    const double laterTime = campaign.timeSeconds() + 2.0 * 3600.0;
+    const auto later = lostSatelliteSalvageObjects(
+        campaign.lostSatellites()[0], laterTime);
+    require(later.size() == immediate.size(),
+            "delay does not change the recovered pieces");
+
+    const auto &cpuNow = *immediate[2].passYields[0].component;
+    const auto &cpuLater = *later[2].passYields[0].component;
+    const auto &solarNow = *immediate[3].passYields[0].component;
+    const auto &solarLater = *later[3].passYields[0].component;
+    require(cpuLater.condition < cpuNow.condition,
+            "a delayed CPU loses more condition");
+    require(solarLater.condition < solarNow.condition,
+            "a delayed solar panel loses condition");
+    require((cpuNow.condition - cpuLater.condition)
+                > (solarNow.condition - solarLater.condition),
+            "the CPU degrades faster in the cold than other parts");
+    require(cpuLater.condition >= provisional::LostMinimumRecoveredCondition,
+            "a delayed CPU stays recoverable");
+    require(cpuLater.isValid() && solarLater.isValid(),
+            "delayed recovered parts remain valid components");
+
+    const double immediateGap = std::hypot(
+        immediate[0].state.positionKm.x - immediate[1].state.positionKm.x,
+        immediate[0].state.positionKm.y - immediate[1].state.positionKm.y);
+    const double laterGap = std::hypot(
+        later[0].state.positionKm.x - later[1].state.positionKm.x,
+        later[0].state.positionKm.y - later[1].state.positionKm.y);
+    require(laterGap > immediateGap,
+            "a delayed lost satellite spreads its parts farther apart");
+    require(std::hypot(later[0].state.positionKm.x, later[0].state.positionKm.y) > 6500.0,
+            "lost pieces stay on a high orbit around Earth");
+
+    // Recover every piece through normal salvage passes into a large cargo hold.
+    SalvageField field;
+    for (const LostSalvageObject &object : later) {
+        SalvageObjectDefinition definition;
+        definition.name = object.name;
+        definition.sizeClass = DebrisSizeClass::Small;
+        definition.state = object.state;
+        definition.passYields = object.passYields;
+        require(field.add(object.debrisId, definition),
+                "a lost-satellite piece is added to the salvage field");
+    }
+    CargoHold cargo(200.0);
+    std::vector<SalvageEvent> events;
+    for (const LostSalvageObject &object : later) {
+        OrbitalState atPiece;
+        atPiece.positionKm = object.state.positionKm;
+        atPiece.velocityKmPerSecond = object.state.velocityKmPerSecond;
+        events.clear();
+        require(field.processCapturePasses(atPiece, 400.0, cargo, events),
+                "lost-satellite salvage pass succeeds");
+    }
+    require(cargo.components().size() == later.size() - 1,
+            "normal salvage passes recover the lost components and PDU");
+    require(cargo.materialMassKg() > 0.0,
+            "normal salvage passes recover the frame materials");
+    bool recoveredCpu = false;
+    for (const ComponentState &part : cargo.components().components()) {
+        if (part.family == ComponentFamily::Cpu) {
+            recoveredCpu = near(part.condition, cpuLater.condition);
+        }
+    }
+    require(recoveredCpu, "the recovered CPU keeps its degraded condition");
+
+    require(campaign.removeLostSatellite(0), "the lost record is cleared after recovery");
+    require(campaign.lostSatellites().empty(), "no lost satellites remain");
+    require(!campaign.removeLostSatellite(0), "removing a missing lost record fails");
+}
+
 } // namespace
 
 int main()
@@ -562,6 +803,9 @@ int main()
     testEmergencyInFlightRepair();
     testZeroConditionDestructionAndBaseDrain();
     testStationRadiusAndSaveRoundTrip();
+    testSparePduReplacement();
+    testStationOrbitAndDockingTiming();
+    testLostSatelliteSalvageAndDegradation();
 
     std::cout << "All Orbit Janitor base campaign tests passed.\n";
     return EXIT_SUCCESS;

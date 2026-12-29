@@ -321,6 +321,20 @@ bool isInsideStationRadius(
         <= radiusKm;
 }
 
+Vector2 prototypeStationPositionKm(double simulationSeconds) noexcept
+{
+    if (!std::isfinite(simulationSeconds)) {
+        return {};
+    }
+    const double radius = provisional::StationOrbitRadiusKm;
+    const double meanMotion = std::sqrt(
+        OrbitalSimulation::EarthGravitationalParameterKm3PerSecond2
+        / (radius * radius * radius));
+    const double angle = provisional::StationInitialAngleRadians
+        + meanMotion * simulationSeconds;
+    return {radius * std::cos(angle), radius * std::sin(angle)};
+}
+
 double collisionConditionLoss(
     double relativeSpeedKmPerS,
     FrameVariant variant) noexcept
@@ -390,10 +404,20 @@ void BaseCampaign::newRun()
 void BaseCampaign::resetToStarterState()
 {
     storage_.clear();
+    // Provisional starting stock so the starter satellite can be prepared
+    // and repaired from the start. Not final balance (D-125).
+    (void)storage_.addMaterial(CargoMaterial::ScrapMetal, provisional::StarterScrapMetalKg);
+    (void)storage_.addMaterial(CargoMaterial::OrdinaryMetal, provisional::StarterOrdinaryMetalKg);
+    (void)storage_.addMaterial(CargoMaterial::MetalSheeting, provisional::StarterMetalSheetingKg);
+    (void)storage_.addMaterial(CargoMaterial::Electronics, provisional::StarterElectronicsKg);
+    (void)storage_.addMaterial(CargoMaterial::Cables, provisional::StarterCablesKg);
+    (void)storage_.addMaterial(CargoMaterial::Insulation, provisional::StarterInsulationKg);
     hangar_.clear();
     hangar_.push_back(createStarterSatellite("sat-1"));
     activeSatelliteIndex_ = 0;
     basePower_.reset();
+    lostSatellites_.clear();
+    campaignTimeSeconds_ = 0.0;
     nextSatelliteNumber_ = 2;
 }
 
@@ -733,6 +757,54 @@ bool BaseCampaign::repairSlotComponent(
     return true;
 }
 
+bool BaseCampaign::buildSparePdu(std::string *error)
+{
+    const std::vector<MaterialCost> recipe = sparePduRecipe();
+    for (const MaterialCost &cost : recipe) {
+        if (!storage_.hasMaterial(cost.material, cost.massKg)) {
+            setError(error, "Not enough materials for a spare PDU.");
+            return false;
+        }
+    }
+    for (const MaterialCost &cost : recipe) {
+        (void)storage_.removeMaterial(cost.material, cost.massKg);
+    }
+    if (!storage_.addComponent(makeStarterComponent(StarterPduDefinitionId))) {
+        setError(error, "Could not store the spare PDU.");
+        return false;
+    }
+    return true;
+}
+
+bool BaseCampaign::installReplacementPdu(
+    std::size_t satelliteIndex,
+    std::string *error)
+{
+    if (satelliteIndex >= hangar_.size()) {
+        setError(error, "No such satellite.");
+        return false;
+    }
+    HangarSatellite &satellite = hangar_[satelliteIndex];
+    if (satellite.pdu.has_value()) {
+        setError(error, "The PDU fitting is already present.");
+        return false;
+    }
+    const auto &components = storage_.components().components();
+    for (std::size_t index = 0; index < components.size(); ++index) {
+        if (components[index].family == ComponentFamily::Pdu) {
+            auto taken = storage_.takeComponent(index);
+            if (!taken.has_value()) {
+                setError(error, "Could not take the spare PDU.");
+                return false;
+            }
+            satellite.pdu = std::move(*taken);
+            return true;
+        }
+    }
+    setError(error, "No spare PDU in base storage.");
+    return false;
+}
+
 bool BaseCampaign::emergencyRepairSlotComponent(
     HangarSatellite &satellite,
     std::size_t slotIndex,
@@ -876,6 +948,167 @@ BasePowerState &BaseCampaign::basePower() noexcept
 const BasePowerState &BaseCampaign::basePower() const noexcept
 {
     return basePower_;
+}
+
+void BaseCampaign::advanceTime(double simulationSeconds) noexcept
+{
+    if (!std::isfinite(simulationSeconds) || simulationSeconds <= 0.0) {
+        return;
+    }
+    campaignTimeSeconds_ += simulationSeconds;
+}
+
+double BaseCampaign::timeSeconds() const noexcept
+{
+    return campaignTimeSeconds_;
+}
+
+bool BaseCampaign::loseActiveSatellite(const OrbitalState &lastState)
+{
+    if (!lastState.isFinite() || hangar_.empty()
+        || activeSatelliteIndex_ >= hangar_.size()) {
+        return false;
+    }
+    const HangarSatellite &satellite = hangar_[activeSatelliteIndex_];
+    LostSatelliteRecord record;
+    record.originalId = satellite.id;
+    record.name = satellite.name;
+    record.frameVariant = satellite.frameVariant;
+    record.frameCondition = satellite.frameCondition;
+    record.slots = satellite.slots;
+    record.pdu = satellite.pdu;
+    record.lastState = lastState;
+    record.lostAtTimeSeconds = campaignTimeSeconds_;
+    lostSatellites_.push_back(std::move(record));
+
+    hangar_.erase(
+        hangar_.begin() + static_cast<std::ptrdiff_t>(activeSatelliteIndex_));
+    if (activeSatelliteIndex_ >= hangar_.size()) {
+        activeSatelliteIndex_ = hangar_.empty() ? 0 : hangar_.size() - 1;
+    }
+    return true;
+}
+
+const std::vector<LostSatelliteRecord> &BaseCampaign::lostSatellites() const noexcept
+{
+    return lostSatellites_;
+}
+
+bool BaseCampaign::removeLostSatellite(std::size_t index) noexcept
+{
+    if (index >= lostSatellites_.size()) {
+        return false;
+    }
+    lostSatellites_.erase(
+        lostSatellites_.begin() + static_cast<std::ptrdiff_t>(index));
+    return true;
+}
+
+std::vector<LostSalvageObject> lostSatelliteSalvageObjects(
+    const LostSatelliteRecord &record,
+    double nowSeconds,
+    std::uint64_t firstDebrisId)
+{
+    std::vector<LostSalvageObject> objects;
+    if (!record.lastState.isFinite()) {
+        return objects;
+    }
+    const double radiusKm = std::hypot(
+        record.lastState.positionKm.x, record.lastState.positionKm.y);
+    if (!std::isfinite(radiusKm) || radiusKm <= 0.0) {
+        return objects;
+    }
+    const double referenceNow = std::isfinite(nowSeconds)
+        ? nowSeconds
+        : record.lostAtTimeSeconds;
+    const double elapsedSeconds = std::max(0.0, referenceNow - record.lostAtTimeSeconds);
+    const double hours = elapsedSeconds / 3600.0;
+    const double generalDegradation =
+        provisional::LostDegradationPerHour * hours;
+    const double cpuExtraDegradation =
+        provisional::LostCpuExtraDegradationPerHour * hours;
+    const double drift =
+        provisional::LostDriftRadiansPerHour * hours;
+
+    const double angularMomentum = record.lastState.positionKm.x
+            * record.lastState.velocityKmPerSecond.y
+        - record.lastState.positionKm.y
+            * record.lastState.velocityKmPerSecond.x;
+    const double direction = angularMomentum >= 0.0 ? 1.0 : -1.0;
+    const double baseAngle = std::atan2(
+        record.lastState.positionKm.y, record.lastState.positionKm.x);
+    const double circularSpeed = std::sqrt(
+        OrbitalSimulation::EarthGravitationalParameterKm3PerSecond2
+        / radiusKm);
+
+    std::size_t pieceIndex = 0;
+    std::uint64_t nextId = firstDebrisId;
+    const auto makeState = [&](std::size_t index) {
+        const double separation =
+            provisional::LostInitialSeparationRadians
+                * static_cast<double>(index + 1)
+            + drift * static_cast<double>(index + 1);
+        const double angle = baseAngle + direction * separation;
+        const double ct = std::cos(angle);
+        const double st = std::sin(angle);
+        return OrbitalState{
+            {radiusKm * ct, radiusKm * st},
+            {-direction * circularSpeed * st, direction * circularSpeed * ct},
+        };
+    };
+    const auto addComponentPiece = [&](const ComponentState &part) {
+        const bool cpu = part.family == ComponentFamily::Cpu;
+        const double condition = std::max(
+            provisional::LostMinimumRecoveredCondition,
+            part.condition - generalDegradation
+                - (cpu ? cpuExtraDegradation : 0.0));
+        ComponentState recovered = part;
+        recovered.condition = std::min(1.0, std::max(0.0, condition));
+        const ComponentDefinition *definition =
+            findComponentDefinition(part.definitionId);
+        const std::string partName = definition != nullptr
+            ? std::string(definition->displayName)
+            : part.definitionId;
+        LostSalvageObject object;
+        object.debrisId = nextId++;
+        object.name = record.name + " / " + partName;
+        object.state = makeState(pieceIndex);
+        SalvageYield yield;
+        yield.materials.push_back(MaterialYield{CargoMaterial::ScrapMetal, 1.0});
+        yield.component = recovered;
+        object.passYields.push_back(std::move(yield));
+        objects.push_back(std::move(object));
+        ++pieceIndex;
+    };
+
+    for (const auto &slot : record.slots) {
+        if (slot.has_value()) {
+            addComponentPiece(*slot);
+        }
+    }
+    if (record.pdu.has_value()) {
+        addComponentPiece(*record.pdu);
+    }
+
+    SalvageYield frameYield;
+    for (const MaterialCost &cost : starterFrameRecipe(record.frameVariant)) {
+        const double recoveredMass = cost.massKg
+            * provisional::DismantleFrameMaterialRecoveryShare;
+        if (recoveredMass > 0.0) {
+            frameYield.materials.push_back(
+                MaterialYield{cost.material, recoveredMass});
+        }
+    }
+    if (!frameYield.materials.empty()) {
+        LostSalvageObject object;
+        object.debrisId = nextId++;
+        object.name = record.name + " / Frame Debris";
+        object.state = makeState(pieceIndex);
+        object.passYields.push_back(std::move(frameYield));
+        objects.push_back(std::move(object));
+        ++pieceIndex;
+    }
+    return objects;
 }
 
 // --- Provisional text serialization ---------------------------------------
@@ -1046,7 +1279,7 @@ bool deserializeCampaign(const std::string &text, BaseCampaign &campaign) noexce
             }
         }
 
-        if (inSatellite || parsed.hangar_.empty() || !sawNextId || !sawPower) {
+        if (inSatellite || !sawNextId || !sawPower) {
             return false;
         }
         for (const HangarSatellite &satellite : parsed.hangar_) {
@@ -1057,7 +1290,11 @@ bool deserializeCampaign(const std::string &text, BaseCampaign &campaign) noexce
                 return false;
             }
         }
-        if (parsed.activeSatelliteIndex_ >= parsed.hangar_.size()) {
+        if (parsed.hangar_.empty()) {
+            if (parsed.activeSatelliteIndex_ != 0) {
+                return false;
+            }
+        } else if (parsed.activeSatelliteIndex_ >= parsed.hangar_.size()) {
             return false;
         }
         if (parsed.nextSatelliteNumber_ == 0) {

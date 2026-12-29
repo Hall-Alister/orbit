@@ -16,6 +16,10 @@ constexpr double StandardFrameOrdinaryMetalKg = 30.0;
 constexpr double ScrapFrameScrapMetalKg = 22.0;
 constexpr double ScrapFrameOrdinaryMetalKg = 10.0;
 
+// Spare PDU recipe (provisional).
+constexpr double SparePduOrdinaryMetalKg = 4.0;
+constexpr double SparePduElectronicsKg = 1.0;
+
 // Preparation kit (provisional): base goods plus one extra unit per filled slot.
 constexpr double PreparationBaseScrapMetalKg = 4.0;
 constexpr double PreparationBaseElectronicsKg = 1.0;
@@ -266,6 +270,14 @@ std::vector<MaterialCost> starterFrameRecipe(FrameVariant variant)
     }
     return {
         {CargoMaterial::OrdinaryMetal, StandardFrameOrdinaryMetalKg},
+    };
+}
+
+std::vector<MaterialCost> sparePduRecipe()
+{
+    return {
+        {CargoMaterial::OrdinaryMetal, SparePduOrdinaryMetalKg},
+        {CargoMaterial::Electronics, SparePduElectronicsKg},
     };
 }
 

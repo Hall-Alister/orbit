@@ -2,6 +2,7 @@
 
 #include "CargoHold.h"
 #include "ComponentCatalog.h"
+#include "SalvageField.h"
 #include "Vector2.h"
 
 #include <array>
@@ -17,7 +18,10 @@ namespace orbit::core {
 // placeholders authorised by D-125 and are NOT final balance. Replace them
 // when the owner sets final values.
 namespace provisional {
-inline constexpr double StationDockingRadiusKm = 350.0;
+inline constexpr double StationOrbitRadiusKm = 7400.0;
+inline constexpr double StationInitialAngleRadians = 0.4655;
+inline constexpr double StationDockingRadiusKm = 450.0;
+inline constexpr double CollisionRadiusKm = 60.0;
 inline constexpr double BasePowerCapacityUnits = 100.0;
 inline constexpr double BasePowerDrainUnitsPerSimHour = 1.0;
 inline constexpr double BasePowerWarningFraction = 0.25;
@@ -27,6 +31,24 @@ inline constexpr double DismantleFrameMaterialRecoveryShare = 0.5;
 inline constexpr double SmallRepairConditionGain = 0.20;
 inline constexpr double LargeRepairConditionGain = 0.50;
 inline constexpr double EmergencyRepairConditionGain = 0.10;
+
+// Provisional New Run base storage stock so the starter satellite can be
+// prepared and repaired at the start of a campaign. Not final balance.
+inline constexpr double StarterScrapMetalKg = 40.0;
+inline constexpr double StarterOrdinaryMetalKg = 60.0;
+inline constexpr double StarterMetalSheetingKg = 20.0;
+inline constexpr double StarterElectronicsKg = 10.0;
+inline constexpr double StarterCablesKg = 6.0;
+inline constexpr double StarterInsulationKg = 6.0;
+
+// Provisional lost-satellite recovery values. A longer delay degrades parts
+// more (CPU degrades faster in the cold) and separates them farther apart.
+inline constexpr double LostDegradationPerHour = 0.03;
+inline constexpr double LostCpuExtraDegradationPerHour = 0.03;
+inline constexpr double LostMinimumRecoveredCondition = 0.05;
+inline constexpr double LostDriftRadiansPerHour = 0.05;
+inline constexpr double LostInitialSeparationRadians = 0.02;
+inline constexpr double LostSalvageObjectRadiusKm = 7000.0;
 } // namespace provisional
 
 enum class RepairSize {
@@ -91,6 +113,12 @@ struct HangarSatellite final {
     Vector2 stationPositionKm,
     double radiusKm = provisional::StationDockingRadiusKm) noexcept;
 
+// Prototype station position: a circular orbit at a different radius from the
+// launch orbit. The station moves slower than the satellite, so a coasting
+// satellite meets the station once, after a long drift (D-122). This is a
+// provisional model for the playable slice.
+[[nodiscard]] Vector2 prototypeStationPositionKm(double simulationSeconds) noexcept;
+
 // Speed-based collision damage to the frame (D-126) with the variant's impact
 // multiplier (D-115).
 [[nodiscard]] double collisionConditionLoss(
@@ -114,6 +142,36 @@ enum class DamageResult {
     Damaged,
     Destroyed
 };
+
+// A lost satellite kept as debris until its parts are salvaged. The frame
+// condition and part conditions at the moment of loss are kept in the usual
+// satellite fields.
+struct LostSatelliteRecord final {
+    std::string originalId;
+    std::string name;
+    FrameVariant frameVariant = FrameVariant::StandardMetal;
+    double frameCondition = 0.0;
+    std::array<std::optional<ComponentState>, StarterFrameSlotCount> slots{};
+    std::optional<ComponentState> pdu;
+    OrbitalState lastState{};
+    double lostAtTimeSeconds = 0.0;
+};
+
+// One salvage object for a lost-satellite part or its frame materials.
+struct LostSalvageObject final {
+    std::uint64_t debrisId = 0;
+    std::string name;
+    OrbitalState state{};
+    std::vector<SalvageYield> passYields;
+};
+
+// Builds deterministic salvage objects for a lost satellite at campaign time
+// `nowSeconds`. Delay degrades parts (CPU faster), separates them by drift,
+// and keeps every part recoverable as ordinary space junk (D-083 to D-085).
+[[nodiscard]] std::vector<LostSalvageObject> lostSatelliteSalvageObjects(
+    const LostSatelliteRecord &record,
+    double nowSeconds,
+    std::uint64_t firstDebrisId = 2100);
 
 // In-flight emergency repair usage tracker: one repair per component per
 // flight (D-105, D-116). Reset on every deployment.
@@ -204,6 +262,13 @@ public:
         RepairSize size,
         std::string *error = nullptr);
 
+    // Replacement path for a destroyed fixed PDU: build a spare PDU from a
+    // provisional recipe, then install it into a satellite whose PDU is gone.
+    [[nodiscard]] bool buildSparePdu(std::string *error = nullptr);
+    [[nodiscard]] bool installReplacementPdu(
+        std::size_t satelliteIndex,
+        std::string *error = nullptr);
+
     // Emergency in-flight repair (D-105, D-116): once per component per
     // flight, small gain, loose onboard stock only. The frame is excluded.
     [[nodiscard]] bool emergencyRepairSlotComponent(
@@ -233,6 +298,18 @@ public:
     [[nodiscard]] BasePowerState &basePower() noexcept;
     [[nodiscard]] const BasePowerState &basePower() const noexcept;
 
+    // Campaign simulation time keeps running during flights so lost-satellite
+    // age, degradation, and drift can be measured between expeditions.
+    void advanceTime(double simulationSeconds) noexcept;
+    [[nodiscard]] double timeSeconds() const noexcept;
+
+    // Lost-satellite recovery (D-083, D-084, D-085): the active satellite is
+    // lost and its parts become debris that can be recovered by normal
+    // salvage passes. A longer delay causes drift and degradation.
+    [[nodiscard]] bool loseActiveSatellite(const OrbitalState &lastState);
+    [[nodiscard]] const std::vector<LostSatelliteRecord> &lostSatellites() const noexcept;
+    [[nodiscard]] bool removeLostSatellite(std::size_t index) noexcept;
+
 private:
     friend std::string serializeCampaign(const BaseCampaign &campaign);
     friend bool deserializeCampaign(const std::string &text, BaseCampaign &campaign) noexcept;
@@ -244,6 +321,8 @@ private:
     std::vector<HangarSatellite> hangar_;
     std::size_t activeSatelliteIndex_ = 0;
     BasePowerState basePower_;
+    std::vector<LostSatelliteRecord> lostSatellites_;
+    double campaignTimeSeconds_ = 0.0;
     std::size_t nextSatelliteNumber_ = 1;
 };
 

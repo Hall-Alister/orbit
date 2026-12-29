@@ -1353,6 +1353,14 @@ For future design and implementation work:
 
 # 20. Change log
 
+## 29 December 2026 — Milestone C controller/QML wiring and provisional values
+
+- Wired the Milestone C core into `SimulationController` and QML: automatic docking inside the station radius with automatic cargo unload, automatic save plus one backup snapshot, keyboard-driven station menu (hangar, construction shop, launch pop-up, Achievements placeholder, Easter eggs placeholder, save, New Run with confirmation, quit), station repairs (small or large), dismantling, preparation-kit consumption on launch, emergency in-flight repair key, speed-based collision damage, and the provisional base drain with warnings in the footer and menu.
+- Added the destroyed fixed-PDU replacement path: build a spare PDU from a provisional recipe and install it on a satellite whose PDU is gone. Added lost-satellite recovery: a lost satellite becomes salvage objects on its last orbit; delay degrades parts (CPU faster) and drifts them apart; recovery uses normal salvage passes.
+- PROVISIONAL implementation values (D-125, not final balance, replaceable): station circular orbit radius 7400 km at initial angle 0.4655 rad; docking radius 450 km; collision radius 60 km; New Run starter stock Scrap Metal 40 kg, Ordinary Metal 60 kg, Metal Sheeting 20 kg, Electronics 10 kg, Cables 6 kg, Insulation 6 kg; spare PDU recipe 4 kg Ordinary Metal + 1 kg Electronics; lost-satellite degradation 3% per hour (CPU +3% per hour extra, floor 5%), drift 0.05 rad per hour, initial separation 0.02 rad; one small salvage object per slot part or PDU (1 kg Scrap Metal plus the degraded component) and one frame-debris object with half the frame recipe; save file `campaign.save` with one backup `campaign.backup` in the application data directory.
+- Achievements and Easter eggs screens are placeholders only; their content remains open.
+- The controller/QML wiring and new tests still need Qt/WebAssembly CI validation; the local workspace had no Qt toolchain, so only core tests were built and run locally with g++.
+
 ## 29 December 2026 — Stage 1 sixth (final) answers
 
 - Recorded owner answers to the final Stage 1 batch (D-120 to D-128): station dismantling with full part recovery plus a frame-material share; instant station repairs on installed components; one station radius with automatic docking and automatic cargo transfer panel (supersedes D-119); Achievements and Easter eggs in the main station menu list; launch requires all eight slots filled; realistic provisional values allowed for all remaining open numbers; debris collisions cause speed-based condition loss; a component at 0% condition is destroyed and must be replaced; a very simple provisional base drain with warnings and no failure.

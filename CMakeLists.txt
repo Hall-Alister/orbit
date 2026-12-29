@@ -35,6 +35,7 @@ qt_add_qml_module(orbit-janitor
         qml/components/OrbitalViewport.qml
         qml/components/TelemetryPanel.qml
         qml/components/FlightKeyboardHandler.qml
+        qml/components/StationMenu.qml
 )
 
 target_link_libraries(orbit-janitor PRIVATE Qt6::Quick orbit_core)

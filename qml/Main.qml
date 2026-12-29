@@ -15,11 +15,15 @@ ApplicationWindow {
 
     SimulationController {
         id: simulationController
+
+        Component.onCompleted: loadSavedCampaign()
     }
 
-    // Keyboard-only flight controls: Space deploys/pauses/resumes, A/D or H/L
-    // applies manual thrust, X stows, [ and ] select a prototype transfer,
-    // Enter commits it, and Backspace aborts it.
+    // Keyboard-only controls: Space launches/pauses/resumes, A/D or H/L
+    // applies manual thrust, X stows, R does an emergency repair, M opens the
+    // station menu while stowed, [ and ] select a prototype transfer, Enter
+    // commits it, and Backspace aborts it. The station menu uses the arrow
+    // keys or W/S, Enter, and Escape.
     FlightKeyboardHandler {
         controller: simulationController
     }
@@ -66,6 +70,30 @@ ApplicationWindow {
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSmall
             }
+
+            Button {
+                text: "SAVE"
+                focusPolicy: Qt.NoFocus
+                onClicked: simulationController.saveGame()
+            }
+
+            Button {
+                text: "STATION"
+                focusPolicy: Qt.NoFocus
+                onClicked: simulationController.toggleStationMenu()
+            }
+
+            Button {
+                text: "NEW RUN"
+                focusPolicy: Qt.NoFocus
+                onClicked: simulationController.requestNewRun()
+            }
+
+            Button {
+                text: "QUIT"
+                focusPolicy: Qt.NoFocus
+                onClicked: simulationController.quitApplication()
+            }
         }
     }
 
@@ -88,6 +116,11 @@ ApplicationWindow {
         }
     }
 
+    StationMenu {
+        anchors.fill: parent
+        controller: simulationController
+    }
+
     footer: Rectangle {
         implicitHeight: 30
         color: Theme.surface
@@ -102,6 +135,7 @@ ApplicationWindow {
                   + simulationController.coastTimeScale.toFixed(0)
                   + "X (PROTOTYPE)  /  THRUST: " + simulationController.thrustState
                   + "  /  TRANSFER: " + simulationController.transferState
+                  + "  /  " + simulationController.basePowerText
             color: Theme.textMuted
             font.family: Theme.fontFamily
             font.pixelSize: 10

@@ -55,6 +55,10 @@ starterFrameSlots() noexcept;
 // (D-114: realistic provisional amounts, not final).
 [[nodiscard]] std::vector<MaterialCost> starterFrameRecipe(FrameVariant variant);
 
+// Provisional recipe for a spare replacement PDU. Used when the fixed PDU
+// fitting is destroyed and must be replaced (D-127 follow-up). Not final.
+[[nodiscard]] std::vector<MaterialCost> sparePduRecipe();
+
 // Provisional preparation kit (D-109, D-125): a base kit plus an extra charge
 // for each filled slot. Not final.
 [[nodiscard]] std::vector<MaterialCost> preparationKit(std::size_t filledSlotCount);

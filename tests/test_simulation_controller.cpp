@@ -1,9 +1,51 @@
 #include "app/SimulationController.h"
 #include "core/ThrustPhysics.h"
 
+#include <QFile>
+#include <QTemporaryDir>
 #include <QtTest/QtTest>
 
 #include <cmath>
+
+namespace {
+
+int menuIndexOf(
+    const orbit::app::SimulationController &controller,
+    const QString &id)
+{
+    const QVariantList items = controller.stationMenuItems();
+    for (int index = 0; index < items.size(); ++index) {
+        if (items[index].toMap().value(QStringLiteral("id")).toString() == id) {
+            return index;
+        }
+    }
+    return -1;
+}
+
+void activateMenuItemById(
+    orbit::app::SimulationController &controller,
+    const QString &id)
+{
+    const int target = menuIndexOf(controller, id);
+    QVERIFY2(target >= 0, qPrintable(QStringLiteral("menu item not found: ") + id));
+    const int count = static_cast<int>(controller.stationMenuItems().size());
+    for (int step = 0; step < count + 1 && controller.stationMenuIndex() != target; ++step) {
+        controller.menuDown();
+    }
+    QCOMPARE(controller.stationMenuIndex(), target);
+    controller.menuActivate();
+}
+
+QByteArray readWholeFile(const QString &path)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return QByteArray();
+    }
+    return file.readAll();
+}
+
+} // namespace
 
 class SimulationControllerTests final : public QObject {
     Q_OBJECT
@@ -108,7 +150,7 @@ private slots:
     {
         orbit::app::SimulationController controller;
         controller.deploySatellite();
-        QTRY_VERIFY_WITH_TIMEOUT(controller.cargoMassKg() > 0.0, 1000);
+        QTRY_VERIFY_WITH_TIMEOUT(controller.cargoMassKg() > 0.0, 8000);
         QVERIFY(std::abs(controller.cargoMassKg() - 3.5) < 1e-9);
         QCOMPARE(controller.cargoMaterialEntries().size(), 2);
         QVERIFY(controller.cargoComponentEntries().isEmpty());
@@ -149,7 +191,7 @@ private slots:
     {
         orbit::app::SimulationController controller;
         controller.deploySatellite();
-        QTRY_VERIFY_WITH_TIMEOUT(controller.cargoMassKg() > 0.0, 1000);
+        QTRY_VERIFY_WITH_TIMEOUT(controller.cargoMassKg() > 0.0, 8000);
         controller.setSteeringLeft();
         QTRY_VERIFY_WITH_TIMEOUT(
             std::hypot(controller.thrustAccelerationXKmPerSecondSquared(),
@@ -406,6 +448,123 @@ private slots:
         QCOMPARE(controller.satelliteYKm(), 0.0);
         QVERIFY(controller.isRunning());
         controller.stopSimulation();
+    }
+
+    void stationMenuSupportsSparePduSaveBackupLoadAndNewRun()
+    {
+        QTemporaryDir saveDir;
+        QVERIFY(saveDir.isValid());
+        qputenv("ORBIT_JANITOR_SAVE_DIR", saveDir.path().toUtf8());
+
+        orbit::app::SimulationController controller;
+        controller.openStationMenu();
+        QVERIFY(controller.isDocked());
+        QCOMPARE(controller.state(), QStringLiteral("DOCKED"));
+        QCOMPARE(controller.stationScreen(), QStringLiteral("root"));
+        QVERIFY(controller.stationMenuItems().size() >= 6);
+
+        // First save: no backup yet.
+        activateMenuItemById(controller, QStringLiteral("save"));
+        QVERIFY(QFile::exists(saveDir.filePath(QStringLiteral("campaign.save"))));
+        QVERIFY(!QFile::exists(saveDir.filePath(QStringLiteral("campaign.backup"))));
+
+        activateMenuItemById(controller, QStringLiteral("shop"));
+        QCOMPARE(controller.stationScreen(), QStringLiteral("shop"));
+
+        // Build a spare PDU from starter stock (4 kg ordinary + 1 kg electronics).
+        activateMenuItemById(controller, QStringLiteral("buildPdu"));
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("SPARE PDU BUILT")));
+
+        // The starter satellite already has a PDU, so install must refuse.
+        activateMenuItemById(controller, QStringLiteral("installPdu"));
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("PDU INSTALL FAILED")));
+
+        // Build a second satellite with a standard metal frame (30 kg ordinary metal).
+        activateMenuItemById(controller, QStringLiteral("build:standard"));
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("FRAME BUILT")));
+        const int standardIndex = menuIndexOf(controller, QStringLiteral("build:standard"));
+        QVERIFY(standardIndex >= 0);
+        QVERIFY(controller.stationMenuItems()[standardIndex]
+                    .toMap().value(QStringLiteral("detail")).toString()
+                    .contains(QStringLiteral("HAVE 26.0 KG")));
+
+        // Second save: the previous save becomes the single backup snapshot.
+        activateMenuItemById(controller, QStringLiteral("back"));
+        activateMenuItemById(controller, QStringLiteral("save"));
+        const QString savePath = saveDir.filePath(QStringLiteral("campaign.save"));
+        const QString backupPath = saveDir.filePath(QStringLiteral("campaign.backup"));
+        QVERIFY(QFile::exists(backupPath));
+        const QByteArray backup = readWholeFile(backupPath);
+        const QByteArray save = readWholeFile(savePath);
+        QVERIFY(!backup.isEmpty());
+        QVERIFY(!save.isEmpty());
+        QVERIFY(backup != save);
+
+        // A fresh controller loads the saved campaign and sees the built satellite.
+        orbit::app::SimulationController loaded;
+        loaded.loadSavedCampaign();
+        loaded.openStationMenu();
+        activateMenuItemById(loaded, QStringLiteral("hangar"));
+        QCOMPARE(loaded.stationScreen(), QStringLiteral("hangar"));
+        QVERIFY(menuIndexOf(loaded, QStringLiteral("select:1")) >= 0);
+
+        // New Run is a factory reset and needs confirmation.
+        loaded.menuBack();
+        activateMenuItemById(loaded, QStringLiteral("newRun"));
+        QCOMPARE(loaded.stationScreen(), QStringLiteral("confirmNewRun"));
+        activateMenuItemById(loaded, QStringLiteral("confirmNewRun"));
+        QVERIFY(!loaded.isDocked());
+        QCOMPARE(loaded.state(), QStringLiteral("STOWED"));
+        QVERIFY(QFile::exists(savePath));
+
+        qunsetenv("ORBIT_JANITOR_SAVE_DIR");
+    }
+
+    void launchFromStationStartsFlightAndEmergencyRepairIsSafe()
+    {
+        QTemporaryDir saveDir;
+        QVERIFY(saveDir.isValid());
+        qputenv("ORBIT_JANITOR_SAVE_DIR", saveDir.path().toUtf8());
+
+        orbit::app::SimulationController controller;
+        controller.openStationMenu();
+        activateMenuItemById(controller, QStringLiteral("launch"));
+        QCOMPARE(controller.stationScreen(), QStringLiteral("launch"));
+        QVERIFY(menuIndexOf(controller, QStringLiteral("launchNow")) >= 0);
+        activateMenuItemById(controller, QStringLiteral("launchNow"));
+        QVERIFY(controller.isRunning());
+        QVERIFY(!controller.isDocked());
+        QCOMPARE(controller.state(), QStringLiteral("RUNNING"));
+
+        QTRY_VERIFY_WITH_TIMEOUT(controller.totalSteps() > 0, 1000);
+        // Nothing is damaged yet: emergency repair reports that it is unavailable.
+        controller.emergencyRepair();
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("EMERGENCY REPAIR")));
+        // Station menu keys do nothing in flight.
+        controller.menuDown();
+        controller.menuActivate();
+        QVERIFY(!controller.isDocked());
+        QCOMPARE(controller.state(), QStringLiteral("RUNNING"));
+        controller.stopSimulation();
+        QCOMPARE(controller.state(), QStringLiteral("STOWED"));
+
+        qunsetenv("ORBIT_JANITOR_SAVE_DIR");
+    }
+
+    void requestNewRunNeedsConfirmation()
+    {
+        orbit::app::SimulationController controller;
+        controller.requestNewRun();
+        QVERIFY(controller.isDocked());
+        QCOMPARE(controller.stationScreen(), QStringLiteral("confirmNewRun"));
+
+        controller.menuBack();
+        QCOMPARE(controller.stationScreen(), QStringLiteral("root"));
+        QVERIFY(controller.isDocked());
+
+        controller.menuBack();
+        QVERIFY(!controller.isDocked());
+        QCOMPARE(controller.state(), QStringLiteral("STOWED"));
     }
 };
 

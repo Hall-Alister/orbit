@@ -62,6 +62,7 @@ struct SalvageContactSnapshot final {
     std::string name;
     DebrisSizeClass sizeClass = DebrisSizeClass::Small;
     Vector2 positionKm{};
+    Vector2 velocityKmPerSecond{};
     double distanceKm = 0.0;
     int passesCompleted = 0;
     int passesRequired = 0;

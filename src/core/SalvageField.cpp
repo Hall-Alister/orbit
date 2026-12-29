@@ -265,6 +265,7 @@ std::vector<SalvageContactSnapshot> SalvageField::contacts(
         snapshot.name = entry.definition.name;
         snapshot.sizeClass = entry.definition.sizeClass;
         snapshot.positionKm = debris->state.positionKm;
+        snapshot.velocityKmPerSecond = debris->state.velocityKmPerSecond;
         snapshot.distanceKm = distanceKm;
         snapshot.passesCompleted = entry.passesCompleted;
         snapshot.passesRequired =

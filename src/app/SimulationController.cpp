@@ -1,10 +1,17 @@
 #include "SimulationController.h"
 
+#include <QCoreApplication>
+#include <QDir>
+#include <QFile>
 #include <QPointF>
+#include <QStandardPaths>
+#include <QStringList>
 #include <QVariant>
 
+#include <algorithm>
 #include <cmath>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <Qt>
@@ -57,6 +64,61 @@ QString componentFamilyLabel(core::ComponentFamily family)
         return QStringLiteral("UNKNOWN");
     }
 }
+
+// One automatic save plus one backup snapshot (D-118). The optional
+// ORBIT_JANITOR_SAVE_DIR environment variable lets tests use a temporary
+// directory.
+QString saveDirectory()
+{
+    const QString overrideDirectory =
+        qEnvironmentVariable("ORBIT_JANITOR_SAVE_DIR");
+    if (!overrideDirectory.isEmpty()) {
+        return overrideDirectory;
+    }
+    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+}
+
+QString saveFilePath()
+{
+    return saveDirectory() + QStringLiteral("/campaign.save");
+}
+
+QString backupFilePath()
+{
+    return saveDirectory() + QStringLiteral("/campaign.backup");
+}
+
+QString materialLabel(core::CargoMaterial material)
+{
+    return QString::fromStdString(std::string(core::cargoMaterialName(material)));
+}
+
+QString componentDisplayName(const core::ComponentState &component)
+{
+    const core::ComponentDefinition *definition =
+        core::findComponentDefinition(component.definitionId);
+    if (definition != nullptr) {
+        return QString::fromStdString(std::string(definition->displayName));
+    }
+    return QString::fromStdString(component.definitionId);
+}
+
+QString repairMaterialList(const std::vector<core::CargoMaterial> &materials)
+{
+    QStringList names;
+    for (const core::CargoMaterial material : materials) {
+        names << materialLabel(material).toUpper();
+    }
+    return names.join(QStringLiteral(" OR "));
+}
+
+QString repairSizeGainText(core::RepairSize size)
+{
+    const double gain = size == core::RepairSize::Small
+        ? core::provisional::SmallRepairConditionGain
+        : core::provisional::LargeRepairConditionGain;
+    return QStringLiteral("%1%").arg(gain * 100.0, 0, 'f', 0);
+}
 }
 
 SimulationController::SimulationController(QObject *parent)
@@ -77,6 +139,8 @@ SimulationController::SimulationController(QObject *parent)
 
     refreshVisualization();
     updateSalvagePresentation();
+    refreshStationMenu();
+    updateBasePowerPresentation();
 }
 
 core::OrbitalState SimulationController::initialOrbit() noexcept
@@ -112,6 +176,7 @@ QString SimulationController::state() const
     switch (state_) {
     case State::Running: return QStringLiteral("RUNNING");
     case State::Paused: return QStringLiteral("PAUSED");
+    case State::Docked: return QStringLiteral("DOCKED");
     case State::Stowed:
     default: return QStringLiteral("STOWED");
     }
@@ -129,7 +194,12 @@ bool SimulationController::isPaused() const noexcept
 
 bool SimulationController::isDeployed() const noexcept
 {
-    return state_ != State::Stowed;
+    return state_ == State::Running || state_ == State::Paused;
+}
+
+bool SimulationController::isDocked() const noexcept
+{
+    return state_ == State::Docked;
 }
 
 QString SimulationController::steeringIntent() const
@@ -237,10 +307,10 @@ void SimulationController::clearSteering()
 void SimulationController::toggleSimulation()
 {
     if (state_ == State::Stowed) {
-        deploySatellite();
+        launchExpedition();
     } else if (state_ == State::Running) {
         pauseSimulation();
-    } else {
+    } else if (state_ == State::Paused) {
         resumeSimulation();
     }
 }
@@ -677,6 +747,9 @@ void SimulationController::resetPrototypeNavigationState()
     manualFlight_.reset();
     cargoHold_.clear();
     salvageField_ = core::buildPrototypeSalvageField();
+    addLostSalvageToField();
+    emergencyTracker_.reset();
+    collisionLatch_.clear();
     activeTransferPreview_ = core::TransferTrajectoryPreview{};
     hasActiveTransferPreview_ = false;
     previewRefreshAccumulatorSeconds_ = 0.0;
@@ -954,7 +1027,7 @@ void SimulationController::deploySatellite()
     state_ = State::Running;
     timer_.start();
     setFlightComputerMessage(
-        QStringLiteral("ORBIT NOMINAL. A/D OR H/L BURNS. [ ] SELECTS A PROTOTYPE ARC. FLY THROUGH DEBRIS TO SALVAGE; LARGE WRECKS NEED MULTIPLE PASSES."));
+        QStringLiteral("ORBIT NOMINAL. A/D OR H/L BURNS. [ ] SELECTS A PROTOTYPE ARC. R EMERGENCY REPAIR. FLY THROUGH DEBRIS TO SALVAGE; LARGE WRECKS NEED MULTIPLE PASSES. RETURN TO THE BASE STATION TO DOCK."));
     refreshVisualization();
     updateSalvagePresentation();
     emit stateChanged();
@@ -1110,6 +1183,12 @@ void SimulationController::onTimerTick()
     }
 
     if (stepsThisTick > 0) {
+        const double simulatedDeltaSeconds =
+            static_cast<double>(stepsThisTick) * runtime_.fixedStepSeconds();
+        campaign_.advanceTime(simulatedDeltaSeconds);
+        (void)campaign_.basePower().advanceSimSeconds(simulatedDeltaSeconds);
+        updateBasePowerPresentation();
+
         (void)salvageField_.advanceFixedSteps(
             stepsThisTick, runtime_.fixedStepSeconds());
 
@@ -1125,6 +1204,23 @@ void SimulationController::onTimerTick()
                 && !events.empty()) {
                 handleSalvageEvents(events);
                 updateSalvagePresentation();
+                if (!lostDebrisIds_.empty()) {
+                    bool lostStillInField = false;
+                    for (const auto &remaining :
+                         salvageField_.contacts(runtime_.state().positionKm)) {
+                        if (lostDebrisIds_.count(remaining.id) != 0) {
+                            lostStillInField = true;
+                            break;
+                        }
+                    }
+                    if (!lostStillInField) {
+                        lostDebrisIds_.clear();
+                        while (!campaign_.lostSatellites().empty()) {
+                            (void)campaign_.removeLostSatellite(0);
+                        }
+                        emit campaignChanged();
+                    }
+                }
                 salvagePresentationAccumulatorSeconds_ = 0.0;
                 salvageNotifyAccumulatorSeconds_ = 0.0;
                 emit salvageChanged();
@@ -1145,6 +1241,17 @@ void SimulationController::onTimerTick()
             salvageNotifyAccumulatorSeconds_ = 0.0;
             emit salvageChanged();
         }
+    }
+
+    handleCollisionCheck();
+    if (state_ != State::Running) {
+        return;
+    }
+    if (core::isInsideStationRadius(
+            runtime_.state().positionKm,
+            core::prototypeStationPositionKm(runtime_.simulatedSeconds()))) {
+        dockAtStation();
+        return;
     }
 
     const core::Vector2 currentThrust = runtime_.thrustAcceleration();
@@ -1190,6 +1297,900 @@ void SimulationController::onTimerTick()
     if (flightStatusDirty) {
         emit flightStatusChanged();
     }
+}
+
+// --- Milestone C: launch, docking, save, station menu ----------------------
+
+QString SimulationController::stationScreen() const
+{
+    switch (stationScreen_) {
+    case StationScreen::Hangar: return QStringLiteral("hangar");
+    case StationScreen::Shop: return QStringLiteral("shop");
+    case StationScreen::Repair: return QStringLiteral("repair");
+    case StationScreen::Launch: return QStringLiteral("launch");
+    case StationScreen::Achievements: return QStringLiteral("achievements");
+    case StationScreen::EasterEggs: return QStringLiteral("easterEggs");
+    case StationScreen::ConfirmNewRun: return QStringLiteral("confirmNewRun");
+    case StationScreen::Root:
+    default: return QStringLiteral("root");
+    }
+}
+
+QString SimulationController::stationHeader() const
+{
+    return stationHeader_;
+}
+
+QVariantList SimulationController::stationMenuItems() const
+{
+    return stationMenuItems_;
+}
+
+int SimulationController::stationMenuIndex() const noexcept
+{
+    return stationMenuIndex_;
+}
+
+double SimulationController::basePowerFraction() const noexcept
+{
+    return campaign_.basePower().fraction();
+}
+
+bool SimulationController::basePowerWarning() const noexcept
+{
+    return campaign_.basePower().isWarning() || campaign_.basePower().isDepleted();
+}
+
+QString SimulationController::basePowerText() const
+{
+    return basePowerText_;
+}
+
+void SimulationController::updateBasePowerPresentation()
+{
+    const core::BasePowerState &power = campaign_.basePower();
+    const double percent = power.fraction() * 100.0;
+    QString text = QStringLiteral("BASE POWER %1% (PROVISIONAL DRAIN)")
+        .arg(percent, 0, 'f', 0);
+    if (power.isDepleted()) {
+        text = QStringLiteral("BASE POWER 0% (PROVISIONAL; NO FAILURE)");
+    } else if (power.isWarning()) {
+        text = QStringLiteral("BASE POWER LOW: %1% (PROVISIONAL WARNING)")
+            .arg(percent, 0, 'f', 0);
+    }
+    if (text != basePowerText_) {
+        basePowerText_ = text;
+        emit basePowerChanged();
+    }
+}
+
+bool SimulationController::writeSaveFile()
+{
+    const QString directory = saveDirectory();
+    if (directory.isEmpty() || !QDir().mkpath(directory)) {
+        return false;
+    }
+    const QString savePath = saveFilePath();
+    const QString backupPath = backupFilePath();
+    if (QFile::exists(savePath)) {
+        (void)QFile::remove(backupPath);
+        if (!QFile::copy(savePath, backupPath)) {
+            return false;
+        }
+    }
+    QFile file(savePath);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        return false;
+    }
+    const std::string text = core::serializeCampaign(campaign_);
+    const QByteArray data = QByteArray::fromStdString(text);
+    const qint64 written = file.write(data);
+    file.close();
+    return written == data.size();
+}
+
+void SimulationController::saveGame()
+{
+    const bool saved = writeSaveFile();
+    refreshStationMenu();
+    emit stationMenuChanged();
+    setFlightComputerMessage(saved
+        ? QStringLiteral("CAMPAIGN SAVED. THE PREVIOUS SAVE IS KEPT AS ONE BACKUP SNAPSHOT.")
+        : QStringLiteral("SAVE FAILED: STORAGE IS NOT AVAILABLE."));
+}
+
+void SimulationController::loadSavedCampaign()
+{
+    QFile file(saveFilePath());
+    if (file.exists() && file.open(QIODevice::ReadOnly)) {
+        const QByteArray data = file.readAll();
+        file.close();
+        core::BaseCampaign loaded;
+        if (core::deserializeCampaign(
+                std::string(data.constData(), static_cast<std::size_t>(data.size())),
+                loaded)) {
+            campaign_ = std::move(loaded);
+        }
+    }
+    refreshStationMenu();
+    updateBasePowerPresentation();
+    setFlightComputerMessage(
+        QStringLiteral("CAMPAIGN LOADED. PRESS SPACE TO LAUNCH, OR PRESS M FOR THE STATION MENU."));
+    emit stationMenuChanged();
+    emit campaignChanged();
+}
+
+void SimulationController::quitApplication()
+{
+    QCoreApplication::quit();
+}
+
+void SimulationController::launchExpedition()
+{
+    if (state_ == State::Running || state_ == State::Paused) {
+        return;
+    }
+    core::HangarSatellite *active = campaign_.activeSatellite();
+    if (active == nullptr) {
+        setFlightComputerMessage(
+            QStringLiteral("LAUNCH REFUSED: NO SATELLITE IN THE HANGAR. BUILD A FRAME IN THE CONSTRUCTION SHOP."));
+        return;
+    }
+    if (!active->isLaunchReady()) {
+        setFlightComputerMessage(
+            QStringLiteral("LAUNCH REFUSED: ALL EIGHT SLOTS AND THE PDU MUST BE FITTED. OPEN THE CONSTRUCTION SHOP."));
+        return;
+    }
+    if (!campaign_.consumePreparationKit(*active)) {
+        setFlightComputerMessage(
+            QStringLiteral("LAUNCH REFUSED: NOT ENOUGH STORED GOODS FOR THE PREPARATION KIT."));
+        refreshStationMenu();
+        emit stationMenuChanged();
+        return;
+    }
+    stationScreen_ = StationScreen::Root;
+    stationMenuIndex_ = 0;
+    deploySatellite();
+    refreshStationMenu();
+    emit stationMenuChanged();
+    emit campaignChanged();
+}
+
+void SimulationController::openStationMenu()
+{
+    if (state_ == State::Running || state_ == State::Paused) {
+        return;
+    }
+    state_ = State::Docked;
+    stationScreen_ = StationScreen::Root;
+    stationMenuIndex_ = 0;
+    refreshStationMenu();
+    updateBasePowerPresentation();
+    setFlightComputerMessage(
+        QStringLiteral("STATION MENU. UP/DOWN OR W/S SELECT. ENTER ACTIVATES. ESC OR BACKSPACE GOES BACK. M CLOSES AT THE MAIN MENU."));
+    emit stateChanged();
+    emit stationMenuChanged();
+    emit flightStatusChanged();
+}
+
+void SimulationController::toggleStationMenu()
+{
+    if (state_ == State::Docked) {
+        menuBack();
+    } else if (state_ == State::Stowed) {
+        openStationMenu();
+    }
+}
+
+void SimulationController::menuUp()
+{
+    if (!isDocked() || currentMenu_.empty()) {
+        return;
+    }
+    const int count = static_cast<int>(currentMenu_.size());
+    stationMenuIndex_ = (stationMenuIndex_ + count - 1) % count;
+    emit stationMenuChanged();
+}
+
+void SimulationController::menuDown()
+{
+    if (!isDocked() || currentMenu_.empty()) {
+        return;
+    }
+    const int count = static_cast<int>(currentMenu_.size());
+    stationMenuIndex_ = (stationMenuIndex_ + 1) % count;
+    emit stationMenuChanged();
+}
+
+void SimulationController::menuBack()
+{
+    if (!isDocked()) {
+        return;
+    }
+    if (stationScreen_ == StationScreen::Repair) {
+        setStationScreen(StationScreen::Shop);
+        return;
+    }
+    if (stationScreen_ == StationScreen::Root) {
+        state_ = State::Stowed;
+        stationMenuIndex_ = 0;
+        refreshStationMenu();
+        setFlightComputerMessage(
+            QStringLiteral("STATION MENU CLOSED. PRESS SPACE TO LAUNCH OR M FOR THE MENU."));
+        emit stateChanged();
+        emit stationMenuChanged();
+        emit flightStatusChanged();
+        return;
+    }
+    setStationScreen(StationScreen::Root);
+}
+
+void SimulationController::setStationScreen(StationScreen screen)
+{
+    stationScreen_ = screen;
+    stationMenuIndex_ = 0;
+    refreshStationMenu();
+    emit stationMenuChanged();
+    emit campaignChanged();
+}
+
+void SimulationController::menuActivate()
+{
+    if (!isDocked() || currentMenu_.empty() || stationMenuIndex_ < 0
+        || stationMenuIndex_ >= static_cast<int>(currentMenu_.size())) {
+        return;
+    }
+    const QString id = currentMenu_[static_cast<std::size_t>(stationMenuIndex_)].id;
+    if (id.isEmpty()) {
+        return;
+    }
+    std::string error;
+
+    if (id == QStringLiteral("hangar")) {
+        setStationScreen(StationScreen::Hangar);
+    } else if (id == QStringLiteral("shop")) {
+        setStationScreen(StationScreen::Shop);
+    } else if (id == QStringLiteral("launch")) {
+        setStationScreen(StationScreen::Launch);
+    } else if (id == QStringLiteral("achievements")) {
+        setStationScreen(StationScreen::Achievements);
+        setFlightComputerMessage(
+            QStringLiteral("ACHIEVEMENTS ARE NOT DESIGNED YET. THIS SCREEN IS A PLACEHOLDER."));
+    } else if (id == QStringLiteral("easterEggs")) {
+        setStationScreen(StationScreen::EasterEggs);
+        setFlightComputerMessage(
+            QStringLiteral("EASTER EGGS ARE NOT IMPLEMENTED YET. THIS SCREEN IS A PLACEHOLDER."));
+    } else if (id == QStringLiteral("save")) {
+        saveGame();
+    } else if (id == QStringLiteral("newRun")) {
+        setStationScreen(StationScreen::ConfirmNewRun);
+    } else if (id == QStringLiteral("confirmNewRun")) {
+        newRun();
+    } else if (id == QStringLiteral("quit")) {
+        quitApplication();
+    } else if (id == QStringLiteral("back")) {
+        menuBack();
+    } else if (id.startsWith(QStringLiteral("select:"))) {
+        bool converted = false;
+        const int index = id.mid(7).toInt(&converted);
+        if (converted && index >= 0
+            && campaign_.setActiveSatellite(static_cast<std::size_t>(index))) {
+            const core::HangarSatellite *active = campaign_.activeSatellite();
+            setFlightComputerMessage(
+                QStringLiteral("ACTIVE SATELLITE: %1")
+                    .arg(QString::fromStdString(active != nullptr ? active->name : std::string())));
+        }
+        refreshStationMenu();
+        emit stationMenuChanged();
+        emit campaignChanged();
+    } else if (id == QStringLiteral("build:standard")
+               || id == QStringLiteral("build:scrap")) {
+        const core::FrameVariant variant = id == QStringLiteral("build:scrap")
+            ? core::FrameVariant::ScrapMix
+            : core::FrameVariant::StandardMetal;
+        const auto built = campaign_.buildSatellite(variant, std::string(), &error);
+        if (built.has_value()) {
+            setFlightComputerMessage(
+                QStringLiteral("FRAME BUILT: %1. FILL ALL EIGHT SLOTS IN THE HANGAR/SHOP, THEN LAUNCH.")
+                    .arg(QString::fromStdString(campaign_.hangar()[*built].name)));
+        } else {
+            setFlightComputerMessage(
+                QStringLiteral("BUILD FAILED: %1")
+                    .arg(QString::fromStdString(error).toUpper()));
+        }
+        refreshStationMenu();
+        emit stationMenuChanged();
+        emit campaignChanged();
+    } else if (id == QStringLiteral("dismantle")) {
+        if (campaign_.hangar().empty()) {
+            setFlightComputerMessage(QStringLiteral("DISMANTLE FAILED: NO SATELLITE."));
+        } else if (campaign_.dismantleSatellite(
+                       campaign_.activeSatelliteIndex(), &error)) {
+            setFlightComputerMessage(
+                QStringLiteral("SATELLITE DISMANTLED. PARTS AND FRAME MATERIALS RETURNED TO STORAGE."));
+        } else {
+            setFlightComputerMessage(
+                QStringLiteral("DISMANTLE FAILED: %1")
+                    .arg(QString::fromStdString(error).toUpper()));
+        }
+        refreshStationMenu();
+        emit stationMenuChanged();
+        emit campaignChanged();
+    } else if (id == QStringLiteral("buildPdu")) {
+        if (campaign_.buildSparePdu(&error)) {
+            setFlightComputerMessage(
+                QStringLiteral("SPARE PDU BUILT AND STORED. USE INSTALL REPLACEMENT PDU ON A SATELLITE MISSING ITS PDU."));
+        } else {
+            setFlightComputerMessage(
+                QStringLiteral("PDU BUILD FAILED: %1")
+                    .arg(QString::fromStdString(error).toUpper()));
+        }
+        refreshStationMenu();
+        emit stationMenuChanged();
+        emit campaignChanged();
+    } else if (id == QStringLiteral("installPdu")) {
+        if (!campaign_.hangar().empty()
+            && campaign_.installReplacementPdu(
+                campaign_.activeSatelliteIndex(), &error)) {
+            setFlightComputerMessage(
+                QStringLiteral("REPLACEMENT PDU INSTALLED AT FULL CONDITION."));
+        } else {
+            setFlightComputerMessage(
+                QStringLiteral("PDU INSTALL FAILED: %1")
+                    .arg(QString::fromStdString(error.empty() ? std::string("NO SATELLITE") : error).toUpper()));
+        }
+        refreshStationMenu();
+        emit stationMenuChanged();
+        emit campaignChanged();
+    } else if (id.startsWith(QStringLiteral("repairTarget:"))) {
+        setRepairTarget(id.mid(13));
+    } else if (id.startsWith(QStringLiteral("doRepair:"))) {
+        applyRepair(id == QStringLiteral("doRepair:large")
+                ? core::RepairSize::Large
+                : core::RepairSize::Small);
+    } else if (id == QStringLiteral("launchNow")) {
+        launchExpedition();
+    }
+}
+
+QString SimulationController::satelliteSummary(
+    const core::HangarSatellite &satellite) const
+{
+    const QString pduText = satellite.pdu.has_value()
+        ? QStringLiteral("%1%").arg(satellite.pdu->condition * 100.0, 0, 'f', 0)
+        : QStringLiteral("MISSING");
+    QString text = QStringLiteral("FRAME %1 %2% / SLOTS %3/8 / PDU %4 / %5")
+        .arg(QString::fromStdString(std::string(core::frameVariantName(satellite.frameVariant))))
+        .arg(satellite.frameCondition * 100.0, 0, 'f', 0)
+        .arg(static_cast<int>(satellite.filledSlotCount()))
+        .arg(pduText)
+        .arg(satellite.isLaunchReady()
+                ? QStringLiteral("READY TO LAUNCH")
+                : QStringLiteral("NOT READY"));
+    return text;
+}
+
+QString SimulationController::kitSummary(
+    const core::HangarSatellite &satellite) const
+{
+    QStringList parts;
+    for (const core::MaterialCost &cost : core::preparationKit(satellite.filledSlotCount())) {
+        parts << QStringLiteral("%1 KG %2 (HAVE %3 KG)")
+            .arg(cost.massKg, 0, 'f', 1)
+            .arg(materialLabel(cost.material).toUpper())
+            .arg(campaign_.storage().materialMassKg(cost.material), 0, 'f', 1);
+    }
+    return parts.join(QStringLiteral(" + "));
+}
+
+void SimulationController::setRepairTarget(const QString &target)
+{
+    repairTarget_ = target;
+    setStationScreen(StationScreen::Repair);
+}
+
+void SimulationController::applyRepair(core::RepairSize size)
+{
+    std::string error;
+    bool repaired = false;
+    const core::HangarSatellite *active = campaign_.activeSatellite();
+    const std::size_t activeIndex = campaign_.activeSatelliteIndex();
+    if (active == nullptr) {
+        error = "No active satellite.";
+    } else if (repairTarget_ == QStringLiteral("frame")) {
+        repaired = campaign_.repairFrame(activeIndex, size, &error);
+    } else if (repairTarget_ == QStringLiteral("pdu")) {
+        repaired = campaign_.repairPdu(activeIndex, size, &error);
+    } else if (repairTarget_.startsWith(QStringLiteral("slot:"))) {
+        bool converted = false;
+        const int slot = repairTarget_.mid(5).toInt(&converted);
+        if (converted && slot >= 0) {
+            repaired = campaign_.repairSlotComponent(
+                activeIndex, static_cast<std::size_t>(slot), size, &error);
+        } else {
+            error = "No such repair target.";
+        }
+    } else {
+        error = "No repair target selected.";
+    }
+    refreshStationMenu();
+    emit stationMenuChanged();
+    emit campaignChanged();
+    setFlightComputerMessage(repaired
+        ? QStringLiteral("REPAIR COMPLETE. CONDITION RESTORED; QUALITY UNCHANGED.")
+        : QStringLiteral("REPAIR FAILED: %1")
+              .arg(QString::fromStdString(error).toUpper()));
+}
+
+void SimulationController::refreshStationMenu()
+{
+    currentMenu_.clear();
+    const core::HangarSatellite *active = campaign_.activeSatellite();
+    const auto add = [this](
+                         const QString &id,
+                         const QString &label,
+                         const QString &detail) {
+        currentMenu_.push_back(MenuItem{id, label, detail});
+    };
+    const QString backId = QStringLiteral("back");
+
+    switch (stationScreen_) {
+    case StationScreen::Root: {
+        stationHeader_ = QStringLiteral("STATION MENU  /  BASE POWER %1%")
+            .arg(campaign_.basePower().fraction() * 100.0, 0, 'f', 0);
+        add(QStringLiteral("hangar"), QStringLiteral("HANGAR"),
+            QStringLiteral("%1 SATELLITE(S) / ACTIVE: %2")
+                .arg(static_cast<int>(campaign_.hangar().size()))
+                .arg(active != nullptr
+                        ? QString::fromStdString(active->name)
+                        : QStringLiteral("NONE")));
+        add(QStringLiteral("shop"), QStringLiteral("CONSTRUCTION SHOP"),
+            QStringLiteral("BUILD FRAMES AND SPARE PDU / REPAIR / DISMANTLE"));
+        add(QStringLiteral("launch"), QStringLiteral("LAUNCH EXPEDITION"),
+            active != nullptr ? kitSummary(*active) : QStringLiteral("NO SATELLITE"));
+        add(QStringLiteral("save"), QStringLiteral("SAVE CAMPAIGN"),
+            QStringLiteral("KEEPS THE PREVIOUS SAVE AS ONE BACKUP"));
+        add(QStringLiteral("newRun"), QStringLiteral("NEW RUN (FACTORY RESET)"),
+            QStringLiteral("ERASES ALL PROGRESS AND ALL SATELLITES"));
+        add(QStringLiteral("achievements"), QStringLiteral("ACHIEVEMENTS"),
+            QStringLiteral("PLACEHOLDER"));
+        add(QStringLiteral("easterEggs"), QStringLiteral("EASTER EGGS"),
+            QStringLiteral("PLACEHOLDER"));
+        add(QStringLiteral("quit"), QStringLiteral("QUIT"),
+            QStringLiteral("CLOSE THE APPLICATION"));
+        break;
+    }
+    case StationScreen::Hangar: {
+        stationHeader_ = QStringLiteral("HANGAR");
+        for (std::size_t index = 0; index < campaign_.hangar().size(); ++index) {
+            const core::HangarSatellite &satellite = campaign_.hangar()[index];
+            const bool isActive = index == campaign_.activeSatelliteIndex();
+            add(QStringLiteral("select:%1").arg(static_cast<int>(index)),
+                QString::fromStdString(satellite.name)
+                    + (isActive ? QStringLiteral("  [ACTIVE]") : QString()),
+                satelliteSummary(satellite));
+        }
+        add(backId, QStringLiteral("BACK"), QStringLiteral("RETURN TO STATION MENU"));
+        break;
+    }
+    case StationScreen::Shop: {
+        stationHeader_ = QStringLiteral("CONSTRUCTION SHOP");
+        add(QStringLiteral("build:standard"),
+            QStringLiteral("BUILD SATELLITE: STANDARD METAL FRAME"),
+            QStringLiteral("COSTS 30 KG ORDINARY METAL (HAVE %1 KG)")
+                .arg(campaign_.storage().materialMassKg(core::CargoMaterial::OrdinaryMetal), 0, 'f', 1));
+        add(QStringLiteral("build:scrap"),
+            QStringLiteral("BUILD SATELLITE: SCRAP MIX FRAME"),
+            QStringLiteral("COSTS 22 KG SCRAP + 10 KG ORDINARY (HAVE %1 / %2 KG)")
+                .arg(campaign_.storage().materialMassKg(core::CargoMaterial::ScrapMetal), 0, 'f', 1)
+                .arg(campaign_.storage().materialMassKg(core::CargoMaterial::OrdinaryMetal), 0, 'f', 1));
+        add(QStringLiteral("dismantle"), QStringLiteral("DISMANTLE ACTIVE SATELLITE"),
+            QStringLiteral("RETURNS PARTS + 50% FRAME MATERIALS"));
+        add(QStringLiteral("buildPdu"), QStringLiteral("BUILD SPARE PDU"),
+            QStringLiteral("COSTS 4 KG ORDINARY METAL + 1 KG ELECTRONICS"));
+        add(QStringLiteral("installPdu"), QStringLiteral("INSTALL REPLACEMENT PDU"),
+            QStringLiteral("USES A SPARE PDU FROM STORAGE"));
+        if (active != nullptr) {
+            add(QStringLiteral("repairTarget:frame"),
+                QStringLiteral("REPAIR FRAME (%1)")
+                    .arg(QString::fromStdString(std::string(
+                        core::frameVariantName(active->frameVariant)))),
+                QStringLiteral("CONDITION %1% / METAL SHEETING")
+                    .arg(active->frameCondition * 100.0, 0, 'f', 0));
+            if (active->pdu.has_value()) {
+                add(QStringLiteral("repairTarget:pdu"), QStringLiteral("REPAIR PDU"),
+                    QStringLiteral("CONDITION %1% / ORDINARY METAL OR SCRAP")
+                        .arg(active->pdu->condition * 100.0, 0, 'f', 0));
+            }
+            for (std::size_t index = 0; index < active->slots.size(); ++index) {
+                if (!active->slots[index].has_value()) {
+                    continue;
+                }
+                const core::ComponentState &part = *active->slots[index];
+                add(QStringLiteral("repairTarget:slot:%1").arg(static_cast<int>(index)),
+                    QStringLiteral("REPAIR %1").arg(componentDisplayName(part).toUpper()),
+                    QStringLiteral("CONDITION %1%").arg(part.condition * 100.0, 0, 'f', 0)
+                        + (part.condition < 0.5 ? QStringLiteral(" / DAMAGED") : QString()));
+            }
+        }
+        add(backId, QStringLiteral("BACK"), QStringLiteral("RETURN TO STATION MENU"));
+        break;
+    }
+    case StationScreen::Repair: {
+        stationHeader_ = QStringLiteral("STATION REPAIR  /  INSTANT  /  SMALL OR LARGE");
+        const auto repairPlan = [this, active](core::RepairSize size) {
+            const double requestedGain = size == core::RepairSize::Small
+                ? core::provisional::SmallRepairConditionGain
+                : core::provisional::LargeRepairConditionGain;
+            if (active == nullptr) {
+                return QStringLiteral("NO ACTIVE SATELLITE");
+            }
+            double current = 0.0;
+            double maximum = 1.0;
+            double kgPerFull = 0.0;
+            std::vector<core::CargoMaterial> materials;
+            if (repairTarget_ == QStringLiteral("frame")) {
+                current = active->frameCondition;
+                maximum = active->frameMaxCondition();
+                kgPerFull = core::repairKgPerFullConditionFor(core::ComponentFamily::Frame);
+                materials = core::repairMaterialsFor(core::ComponentFamily::Frame);
+            } else if (repairTarget_ == QStringLiteral("pdu")) {
+                if (!active->pdu.has_value()) {
+                    return QStringLiteral("PDU MISSING: BUILD AND INSTALL A SPARE PDU");
+                }
+                current = active->pdu->condition;
+                kgPerFull = core::repairKgPerFullConditionFor(core::ComponentFamily::Pdu);
+                materials = core::repairMaterialsFor(core::ComponentFamily::Pdu);
+            } else if (repairTarget_.startsWith(QStringLiteral("slot:"))) {
+                bool converted = false;
+                const int slot = repairTarget_.mid(5).toInt(&converted);
+                if (!converted || slot < 0
+                    || slot >= static_cast<int>(active->slots.size())
+                    || !active->slots[static_cast<std::size_t>(slot)].has_value()) {
+                    return QStringLiteral("SLOT EMPTY OR DESTROYED: REPLACE THE PART");
+                }
+                const core::ComponentState &part =
+                    *active->slots[static_cast<std::size_t>(slot)];
+                current = part.condition;
+                kgPerFull = core::repairKgPerFullConditionFor(part.family);
+                materials = core::repairMaterialsFor(part.family);
+            } else {
+                return QStringLiteral("NO REPAIR TARGET");
+            }
+            if (!(current > 0.0)) {
+                return QStringLiteral("DESTROYED: REPLACE THE PART");
+            }
+            if (current >= maximum - 1e-12) {
+                return QStringLiteral("ALREADY AT MAXIMUM CONDITION");
+            }
+            const double gain = std::min(maximum, current + requestedGain) - current;
+            const double costKg = gain * kgPerFull;
+            double haveKg = 0.0;
+            for (const core::CargoMaterial material : materials) {
+                haveKg += campaign_.storage().materialMassKg(material);
+            }
+            return QStringLiteral("COSTS %1 KG %2 (HAVE %3 KG)")
+                .arg(costKg, 0, 'f', 2)
+                .arg(repairMaterialList(materials))
+                .arg(haveKg, 0, 'f', 1);
+        };
+        add(QStringLiteral("doRepair:small"),
+            QStringLiteral("SMALL REPAIR: +%1 CONDITION").arg(repairSizeGainText(core::RepairSize::Small)),
+            repairPlan(core::RepairSize::Small));
+        add(QStringLiteral("doRepair:large"),
+            QStringLiteral("LARGE REPAIR: +%1 CONDITION").arg(repairSizeGainText(core::RepairSize::Large)),
+            repairPlan(core::RepairSize::Large));
+        add(backId, QStringLiteral("BACK"), QStringLiteral("RETURN TO CONSTRUCTION SHOP"));
+        break;
+    }
+    case StationScreen::Launch: {
+        stationHeader_ = QStringLiteral("LAUNCH EXPEDITION");
+        if (active != nullptr) {
+            add(QStringLiteral("launchNow"), QStringLiteral("LAUNCH NOW"),
+                QStringLiteral("%1 / KIT: %2")
+                    .arg(active->isLaunchReady()
+                            ? QStringLiteral("READY")
+                            : QStringLiteral("NOT READY: FILL ALL EIGHT SLOTS AND FIT A PDU"),
+                         kitSummary(*active)));
+        } else {
+            add(QString(), QStringLiteral("NO SATELLITE IN THE HANGAR"),
+                QStringLiteral("BUILD A FRAME IN THE CONSTRUCTION SHOP"));
+        }
+        add(backId, QStringLiteral("BACK"), QStringLiteral("RETURN TO STATION MENU"));
+        break;
+    }
+    case StationScreen::Achievements: {
+        stationHeader_ = QStringLiteral("ACHIEVEMENTS  /  PLACEHOLDER");
+        add(QString(), QStringLiteral("ACHIEVEMENTS ARE PLANNED"),
+            QStringLiteral("NO ACHIEVEMENTS EXIST IN THE FIRST PLAYABLE SLICE"));
+        add(backId, QStringLiteral("BACK"), QStringLiteral("RETURN TO STATION MENU"));
+        break;
+    }
+    case StationScreen::EasterEggs: {
+        stationHeader_ = QStringLiteral("EASTER EGGS  /  PLACEHOLDER");
+        add(QString(), QStringLiteral("EASTER EGGS ARE PLANNED"),
+            QStringLiteral("EASTER EGGS APPEAR HERE WHEN IMPLEMENTED"));
+        add(backId, QStringLiteral("BACK"), QStringLiteral("RETURN TO STATION MENU"));
+        break;
+    }
+    case StationScreen::ConfirmNewRun:
+    default: {
+        stationHeader_ = QStringLiteral("NEW RUN  /  FACTORY RESET");
+        add(QStringLiteral("confirmNewRun"),
+            QStringLiteral("CONFIRM NEW RUN: ERASES ALL PROGRESS"),
+            QStringLiteral("THIS CANNOT BE UNDONE. ONE BASIC SATELLITE REMAINS."));
+        add(backId, QStringLiteral("CANCEL"), QStringLiteral("RETURN TO STATION MENU"));
+        break;
+    }
+    }
+
+    stationMenuItems_.clear();
+    for (const MenuItem &item : currentMenu_) {
+        QVariantMap map;
+        map.insert(QStringLiteral("id"), item.id);
+        map.insert(QStringLiteral("label"), item.label);
+        map.insert(QStringLiteral("detail"), item.detail);
+        stationMenuItems_.append(map);
+    }
+    const int count = static_cast<int>(currentMenu_.size());
+    if (stationMenuIndex_ < 0) {
+        stationMenuIndex_ = 0;
+    }
+    if (stationMenuIndex_ >= count) {
+        stationMenuIndex_ = count > 0 ? count - 1 : 0;
+    }
+}
+
+void SimulationController::addLostSalvageToField()
+{
+    lostDebrisIds_.clear();
+    for (const core::LostSatelliteRecord &record : campaign_.lostSatellites()) {
+        const auto objects = core::lostSatelliteSalvageObjects(
+            record, campaign_.timeSeconds());
+        for (const core::LostSalvageObject &object : objects) {
+            core::SalvageObjectDefinition definition;
+            definition.name = object.name;
+            definition.sizeClass = core::DebrisSizeClass::Small;
+            definition.state = object.state;
+            definition.passYields = object.passYields;
+            if (salvageField_.add(object.debrisId, std::move(definition))) {
+                lostDebrisIds_.insert(object.debrisId);
+            }
+        }
+    }
+}
+
+void SimulationController::dockAtStation()
+{
+    timer_.stop();
+    elapsedTimer_.invalidate();
+    transfer_ = core::PacedTransferExecution{};
+    manualFlight_.reset();
+    clearSteering();
+    const double unloadedMass = cargoHold_.totalMassKg();
+    const std::size_t unloadedParts = cargoHold_.components().size();
+    (void)campaign_.unloadCargo(cargoHold_);
+    salvageField_ = core::buildPrototypeSalvageField();
+    lostDebrisIds_.clear();
+    collisionLatch_.clear();
+    emergencyTracker_.reset();
+    hasActiveTransferPreview_ = false;
+    activeTransferPreview_ = core::TransferTrajectoryPreview{};
+    state_ = State::Docked;
+    stationScreen_ = StationScreen::Root;
+    stationMenuIndex_ = 0;
+    const bool saved = writeSaveFile();
+    refreshStationMenu();
+    updateBasePowerPresentation();
+    refreshVisualization();
+    updateSalvagePresentation();
+    setFlightComputerMessage(
+        QStringLiteral("DOCKED AT BASE. CARGO UNLOADED: %1 KG / %2 PARTS. %3")
+            .arg(unloadedMass, 0, 'f', 2)
+            .arg(static_cast<int>(unloadedParts))
+            .arg(saved
+                    ? QStringLiteral("CAMPAIGN SAVED; PREVIOUS SAVE KEPT AS BACKUP.")
+                    : QStringLiteral("SAVE FILE UNAVAILABLE.")));
+    emit stateChanged();
+    emit telemetryChanged();
+    emit navigationChanged();
+    emit flightStatusChanged();
+    emit salvageChanged();
+    emit stationMenuChanged();
+    emit campaignChanged();
+    emit basePowerChanged();
+}
+
+void SimulationController::loseActiveSatellite()
+{
+    const core::OrbitalState lastState = runtime_.state();
+    if (!campaign_.loseActiveSatellite(lastState)) {
+        return;
+    }
+    timer_.stop();
+    elapsedTimer_.invalidate();
+    transfer_ = core::PacedTransferExecution{};
+    manualFlight_.reset();
+    clearSteering();
+    cargoHold_.clear();
+    salvageField_ = core::buildPrototypeSalvageField();
+    lostDebrisIds_.clear();
+    collisionLatch_.clear();
+    emergencyTracker_.reset();
+    hasActiveTransferPreview_ = false;
+    activeTransferPreview_ = core::TransferTrajectoryPreview{};
+    state_ = State::Docked;
+    stationScreen_ = StationScreen::Root;
+    stationMenuIndex_ = 0;
+    (void)writeSaveFile();
+    refreshStationMenu();
+    refreshVisualization();
+    updateSalvagePresentation();
+    setFlightComputerMessage(
+        QStringLiteral("SIGNAL LOST. THE SATELLITE IS NOW DEBRIS. ITS PARTS CAN BE RECOVERED ON A LATER SALVAGE PASS."));
+    emit stateChanged();
+    emit telemetryChanged();
+    emit navigationChanged();
+    emit flightStatusChanged();
+    emit salvageChanged();
+    emit stationMenuChanged();
+    emit campaignChanged();
+    emit basePowerChanged();
+}
+
+void SimulationController::handleCollisionCheck()
+{
+    core::HangarSatellite *active = campaign_.activeSatellite();
+    if (active == nullptr) {
+        return;
+    }
+    const auto contacts = salvageField_.contacts(runtime_.state().positionKm);
+    for (const auto &contact : contacts) {
+        if (contact.distanceKm <= core::provisional::CollisionRadiusKm) {
+            if (collisionLatch_.count(contact.id) != 0) {
+                continue;
+            }
+            collisionLatch_.insert(contact.id);
+            const double relativeVx = runtime_.state().velocityKmPerSecond.x
+                - contact.velocityKmPerSecond.x;
+            const double relativeVy = runtime_.state().velocityKmPerSecond.y
+                - contact.velocityKmPerSecond.y;
+            const double relativeSpeed = std::hypot(relativeVx, relativeVy);
+            const double loss =
+                campaign_.applyCollisionToFrame(*active, relativeSpeed);
+            if (loss > 0.0) {
+                setFlightComputerMessage(
+                    QStringLiteral("IMPACT: %1. FRAME CONDITION -%2%.")
+                        .arg(QString::fromStdString(contact.name))
+                        .arg(loss * 100.0, 0, 'f', 1));
+                emit campaignChanged();
+            }
+            if (!(active->frameCondition > 0.0)) {
+                loseActiveSatellite();
+                return;
+            }
+        } else if (contact.distanceKm > core::provisional::CollisionRadiusKm * 1.5) {
+            collisionLatch_.erase(contact.id);
+        }
+    }
+}
+
+void SimulationController::emergencyRepair()
+{
+    if (state_ != State::Running && state_ != State::Paused) {
+        return;
+    }
+    core::HangarSatellite *active = campaign_.activeSatellite();
+    if (active == nullptr) {
+        return;
+    }
+    int bestSlot = -1;
+    double bestCondition = 1.0;
+    for (std::size_t index = 0; index < active->slots.size(); ++index) {
+        if (!active->slots[index].has_value()
+            || emergencyTracker_.slotUsed[index]) {
+            continue;
+        }
+        const double condition = active->slots[index]->condition;
+        if (condition < bestCondition) {
+            bestCondition = condition;
+            bestSlot = static_cast<int>(index);
+        }
+    }
+    bool repairPdu = false;
+    if (active->pdu.has_value() && !emergencyTracker_.pduUsed
+        && active->pdu->condition < bestCondition) {
+        bestCondition = active->pdu->condition;
+        repairPdu = true;
+    }
+    std::string error;
+    bool repaired = false;
+    if (bestSlot >= 0 && !repairPdu) {
+        repaired = campaign_.emergencyRepairSlotComponent(
+            *active, static_cast<std::size_t>(bestSlot), cargoHold_,
+            emergencyTracker_, &error);
+        if (repaired) {
+            const double condition =
+                active->slots[static_cast<std::size_t>(bestSlot)]->condition;
+            setFlightComputerMessage(
+                QStringLiteral("EMERGENCY REPAIR: %1 NOW AT %2%. ONE REPAIR PER PART PER FLIGHT.")
+                    .arg(componentDisplayName(
+                             *active->slots[static_cast<std::size_t>(bestSlot)]).toUpper())
+                    .arg(condition * 100.0, 0, 'f', 0));
+        }
+    } else if (repairPdu) {
+        repaired = campaign_.emergencyRepairPdu(
+            *active, cargoHold_, emergencyTracker_, &error);
+        if (repaired) {
+            setFlightComputerMessage(
+                QStringLiteral("EMERGENCY REPAIR: PDU NOW AT %1%. ONE REPAIR PER PART PER FLIGHT.")
+                    .arg(active->pdu->condition * 100.0, 0, 'f', 0));
+        }
+    } else {
+        error = "Nothing damaged that can still be repaired this flight.";
+    }
+    if (repaired) {
+        updateSalvagePresentation();
+        emit campaignChanged();
+        emit salvageChanged();
+    } else {
+        setFlightComputerMessage(
+            QStringLiteral("EMERGENCY REPAIR UNAVAILABLE: %1")
+                .arg(QString::fromStdString(error).toUpper()));
+    }
+}
+
+void SimulationController::requestNewRun()
+{
+    if (state_ == State::Running || state_ == State::Paused) {
+        return;
+    }
+    state_ = State::Docked;
+    stationScreen_ = StationScreen::ConfirmNewRun;
+    stationMenuIndex_ = 0;
+    refreshStationMenu();
+    setFlightComputerMessage(
+        QStringLiteral("NEW RUN ERASES ALL PROGRESS. ENTER CONFIRMS. ESC CANCELS."));
+    emit stateChanged();
+    emit stationMenuChanged();
+    emit flightStatusChanged();
+}
+
+void SimulationController::newRun()
+{
+    timer_.stop();
+    elapsedTimer_.invalidate();
+    campaign_.newRun();
+    transfer_ = core::PacedTransferExecution{};
+    manualFlight_.reset();
+    clearSteering();
+    cargoHold_.clear();
+    salvageField_ = core::buildPrototypeSalvageField();
+    lostDebrisIds_.clear();
+    collisionLatch_.clear();
+    emergencyTracker_.reset();
+    hasActiveTransferPreview_ = false;
+    activeTransferPreview_ = core::TransferTrajectoryPreview{};
+    state_ = State::Stowed;
+    stationScreen_ = StationScreen::Root;
+    stationMenuIndex_ = 0;
+    (void)runtime_.reset(initialOrbit());
+    refreshStationMenu();
+    updateBasePowerPresentation();
+    resetTrail();
+    refreshVisualization();
+    updateSalvagePresentation();
+    (void)writeSaveFile();
+    setFlightComputerMessage(
+        QStringLiteral("NEW RUN. ALL PROGRESS ERASED. ONE BASIC SATELLITE IS IN THE HANGAR. PRESS SPACE TO LAUNCH OR M FOR THE STATION MENU."));
+    emit stateChanged();
+    emit telemetryChanged();
+    emit navigationChanged();
+    emit flightStatusChanged();
+    emit salvageChanged();
+    emit stationMenuChanged();
+    emit campaignChanged();
+    emit basePowerChanged();
 }
 
 } // namespace orbit::app

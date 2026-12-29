@@ -1,6 +1,8 @@
 #pragma once
 
+#include "core/BaseCampaign.h"
 #include "core/CargoHold.h"
+#include "core/ComponentCatalog.h"
 #include "core/FlightCommandController.h"
 #include "core/ManualFlightController.h"
 #include "core/OrbitalElements.h"
@@ -19,6 +21,9 @@
 #include <QVariant>
 #include <QtQml/qqmlregistration.h>
 
+#include <cstdint>
+#include <set>
+#include <string>
 #include <vector>
 
 namespace orbit::app {
@@ -93,6 +98,16 @@ class SimulationController : public QObject {
     Q_PROPERTY(QString transferState READ transferState NOTIFY navigationChanged)
     Q_PROPERTY(double transferProgress READ transferProgress NOTIFY navigationChanged)
 
+    // Milestone C station and campaign presentation.
+    Q_PROPERTY(bool isDocked READ isDocked NOTIFY stateChanged)
+    Q_PROPERTY(QString stationScreen READ stationScreen NOTIFY stationMenuChanged)
+    Q_PROPERTY(QString stationHeader READ stationHeader NOTIFY stationMenuChanged)
+    Q_PROPERTY(QVariantList stationMenuItems READ stationMenuItems NOTIFY stationMenuChanged)
+    Q_PROPERTY(int stationMenuIndex READ stationMenuIndex NOTIFY stationMenuChanged)
+    Q_PROPERTY(double basePowerFraction READ basePowerFraction NOTIFY basePowerChanged)
+    Q_PROPERTY(bool basePowerWarning READ basePowerWarning NOTIFY basePowerChanged)
+    Q_PROPERTY(QString basePowerText READ basePowerText NOTIFY basePowerChanged)
+
 public:
     explicit SimulationController(QObject *parent = nullptr);
 
@@ -159,6 +174,15 @@ public:
     [[nodiscard]] QString transferState() const;
     [[nodiscard]] double transferProgress() const noexcept;
 
+    [[nodiscard]] bool isDocked() const noexcept;
+    [[nodiscard]] QString stationScreen() const;
+    [[nodiscard]] QString stationHeader() const;
+    [[nodiscard]] QVariantList stationMenuItems() const;
+    [[nodiscard]] int stationMenuIndex() const noexcept;
+    [[nodiscard]] double basePowerFraction() const noexcept;
+    [[nodiscard]] bool basePowerWarning() const noexcept;
+    [[nodiscard]] QString basePowerText() const;
+
     Q_INVOKABLE void setSteeringLeft();
     Q_INVOKABLE void setSteeringRight();
     Q_INVOKABLE void clearSteering();
@@ -173,6 +197,21 @@ public:
     Q_INVOKABLE void resumeSimulation();
     Q_INVOKABLE void stopSimulation();
 
+    // Milestone C keyboard-driven station menu and actions.
+    Q_INVOKABLE void launchExpedition();
+    Q_INVOKABLE void openStationMenu();
+    Q_INVOKABLE void toggleStationMenu();
+    Q_INVOKABLE void menuUp();
+    Q_INVOKABLE void menuDown();
+    Q_INVOKABLE void menuActivate();
+    Q_INVOKABLE void menuBack();
+    Q_INVOKABLE void emergencyRepair();
+    Q_INVOKABLE void saveGame();
+    Q_INVOKABLE void newRun();
+    Q_INVOKABLE void requestNewRun();
+    Q_INVOKABLE void loadSavedCampaign();
+    Q_INVOKABLE void quitApplication();
+
 signals:
     void telemetryChanged();
     void stateChanged();
@@ -182,9 +221,27 @@ signals:
     void navigationChanged();
     void visualizationChanged();
     void salvageChanged();
+    void stationMenuChanged();
+    void campaignChanged();
+    void basePowerChanged();
 
 private:
-    enum class State { Stowed, Running, Paused };
+    enum class State { Stowed, Running, Paused, Docked };
+    enum class StationScreen {
+        Root,
+        Hangar,
+        Shop,
+        Repair,
+        Launch,
+        Achievements,
+        EasterEggs,
+        ConfirmNewRun
+    };
+    struct MenuItem final {
+        QString id;
+        QString label;
+        QString detail;
+    };
     [[nodiscard]] static core::OrbitalState initialOrbit() noexcept;
     [[nodiscard]] static QString transferStateName(
         core::PacedTransferExecution::Status status);
@@ -201,6 +258,20 @@ private:
     void setFlightComputerMessage(const QString &message);
     void setSteering(core::LateralSteeringDirection direction);
     void onTimerTick();
+
+    // Milestone C helpers.
+    void dockAtStation();
+    void loseActiveSatellite();
+    void handleCollisionCheck();
+    void updateBasePowerPresentation();
+    bool writeSaveFile();
+    void refreshStationMenu();
+    void setStationScreen(StationScreen screen);
+    [[nodiscard]] QString satelliteSummary(const core::HangarSatellite &satellite) const;
+    [[nodiscard]] QString kitSummary(const core::HangarSatellite &satellite) const;
+    void setRepairTarget(const QString &target);
+    void applyRepair(core::RepairSize size);
+    void addLostSalvageToField();
 
     core::OrbitalRuntime runtime_;
     core::PropellantTank propellantTank_;
@@ -237,6 +308,17 @@ private:
     QTimer timer_;
     QElapsedTimer elapsedTimer_;
     State state_ = State::Stowed;
+    core::BaseCampaign campaign_;
+    core::EmergencyRepairTracker emergencyTracker_;
+    std::vector<MenuItem> currentMenu_;
+    QVariantList stationMenuItems_;
+    StationScreen stationScreen_ = StationScreen::Root;
+    QString stationHeader_;
+    int stationMenuIndex_ = 0;
+    QString repairTarget_;
+    std::set<std::uint64_t> collisionLatch_;
+    std::set<std::uint64_t> lostDebrisIds_;
+    QString basePowerText_;
     int selectedTransferIndex_ = 0;
     bool hasLastTrailPoint_ = false;
     core::Vector2 lastTrailPointKm_{};
