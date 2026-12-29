@@ -147,6 +147,20 @@ jobs:
 
           python3 scripts/check_wasm_browser_smoke.py /tmp/orbit-browser-smoke.html
 
+      - name: Smoke test WebAssembly keyboard interaction in Chrome
+        env:
+          CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8001 --directory build-wasm > /tmp/orbit-http-interaction.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+
+          timeout 180s python3 scripts/check_wasm_browser_interaction.py \
+            --chrome "$CHROME_PATH" \
+            --url http://127.0.0.1:8001/orbit-janitor.html \
+            --output-dir /tmp/orbit-browser-interaction
+
       - name: Upload browser smoke diagnostics
         if: always()
         uses: actions/upload-artifact@v7.0.2
@@ -156,6 +170,8 @@ jobs:
             /tmp/orbit-browser-smoke.html
             /tmp/orbit-browser-smoke.log
             /tmp/orbit-http.log
+            /tmp/orbit-http-interaction.log
+            /tmp/orbit-browser-interaction
           if-no-files-found: ignore
 
       - name: Upload browser build

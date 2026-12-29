@@ -17,6 +17,13 @@ private slots:
         QVERIFY(!controller.isPaused());
         QVERIFY(!controller.isDeployed());
         QCOMPARE(controller.totalSteps(), qulonglong(0));
+        QCOMPARE(controller.coastTimeScale(), 30.0);
+        QCOMPARE(controller.thrustState(), QStringLiteral("STOWED"));
+        QVERIFY(!controller.isManualBurnActive());
+        QVERIFY(!controller.isManualFuelExhausted());
+        QVERIFY(!controller.flightComputerMessage().isEmpty());
+        QVERIFY(!controller.currentOrbitPathKm().isEmpty());
+        QVERIFY(controller.flightTrailKm().isEmpty());
     }
 
     void translatesSteeringIntent()
@@ -68,6 +75,99 @@ private slots:
         QVERIFY(controller.hasOrbitalPeriod());
         QVERIFY(controller.orbitalPeriodSeconds() > 5000.0);
         QVERIFY(controller.orbitalPeriodSeconds() < 7000.0);
+    }
+
+    void toggleSimulationHandlesDeployPauseResume()
+    {
+        orbit::app::SimulationController controller;
+        controller.toggleSimulation();
+        QCOMPARE(controller.state(), QStringLiteral("RUNNING"));
+        QVERIFY(controller.isDeployed());
+
+        controller.toggleSimulation();
+        QCOMPARE(controller.state(), QStringLiteral("PAUSED"));
+
+        controller.toggleSimulation();
+        QCOMPARE(controller.state(), QStringLiteral("RUNNING"));
+        controller.stopSimulation();
+        QCOMPARE(controller.state(), QStringLiteral("STOWED"));
+    }
+
+    void manualThrustConsumesFuelAndChangesOrbit()
+    {
+        orbit::app::SimulationController controller;
+        controller.deploySatellite();
+        QTRY_VERIFY_WITH_TIMEOUT(controller.totalSteps() > 0, 1000);
+
+        const double initialFuel = controller.propellantMassKg();
+        controller.setSteeringLeft();
+        QCOMPARE(controller.steeringIntent(), QStringLiteral("LEFT"));
+        QVERIFY(controller.isManualBurnActive());
+        QCOMPARE(controller.thrustState(), QStringLiteral("MANUAL BURN / LEFT"));
+
+        QTRY_VERIFY_WITH_TIMEOUT(controller.propellantMassKg() < initialFuel, 1500);
+        QTRY_VERIFY_WITH_TIMEOUT(controller.eccentricity() > 1e-5, 1500);
+        const double thrustX = controller.thrustAccelerationXKmPerSecondSquared();
+        const double thrustY = controller.thrustAccelerationYKmPerSecondSquared();
+        QVERIFY(std::hypot(thrustX, thrustY) > 0.0);
+
+        controller.clearSteering();
+        QCOMPARE(controller.steeringIntent(), QStringLiteral("NEUTRAL"));
+        QVERIFY(!controller.isManualBurnActive());
+        QTRY_VERIFY_WITH_TIMEOUT(
+            std::hypot(controller.thrustAccelerationXKmPerSecondSquared(),
+                       controller.thrustAccelerationYKmPerSecondSquared()) < 1e-12,
+            1000);
+        const double coastFuel = controller.propellantMassKg();
+        QTest::qWait(50);
+        QVERIFY(std::abs(controller.propellantMassKg() - coastFuel) < 1e-12);
+        QCOMPARE(controller.thrustState(), QStringLiteral("COASTING"));
+        controller.stopSimulation();
+    }
+
+    void manualSteeringIsLockedDuringTransfer()
+    {
+        orbit::app::SimulationController controller;
+        controller.deploySatellite();
+        QTRY_VERIFY_WITH_TIMEOUT(controller.totalSteps() > 0, 1000);
+        controller.commitSelectedTransfer();
+        QVERIFY(controller.isTransferActive());
+        QVERIFY(!controller.isManualBurnActive());
+
+        controller.setSteeringRight();
+        QCOMPARE(controller.steeringIntent(), QStringLiteral("NEUTRAL"));
+        QTRY_VERIFY_WITH_TIMEOUT(controller.transferProgress() > 0.0, 2000);
+        controller.cancelTransfer();
+        controller.setSteeringRight();
+        QCOMPARE(controller.steeringIntent(), QStringLiteral("RIGHT"));
+        QVERIFY(controller.isManualBurnActive());
+        controller.stopSimulation();
+    }
+
+    void exposesOrbitPreviewTrailAndFlightComputerStatus()
+    {
+        orbit::app::SimulationController controller;
+        controller.deploySatellite();
+        QVERIFY(controller.currentOrbitPathKm().size() >= 3);
+        QVERIFY(controller.selectedTransferArcKm().size() >= 2);
+        QVERIFY(controller.selectedTransferOrbitKm().size() >= 3);
+        QVERIFY(controller.otherTransferArcKm().size() >= 2);
+        QVERIFY(controller.otherTransferOrbitKm().size() >= 3);
+        QVERIFY(controller.hasSelectedTransferPreview());
+        QVERIFY(controller.selectedTransferPostEccentricity() > 0.0);
+        QVERIFY(controller.selectedTransferPostPeriapsisKm() > 0.0);
+        QVERIFY(controller.hasSelectedTransferPostApoapsis());
+        QVERIFY(controller.selectedTransferPostApoapsisKm()
+                > controller.selectedTransferPostPeriapsisKm());
+
+        QTRY_VERIFY_WITH_TIMEOUT(controller.flightTrailKm().size() > 1, 1500);
+        const QString deployedMessage = controller.flightComputerMessage();
+        controller.pauseSimulation();
+        QVERIFY(controller.flightComputerMessage() != deployedMessage);
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("PAUSED")));
+        controller.stopSimulation();
+        QVERIFY(controller.flightTrailKm().isEmpty());
+        QVERIFY(!controller.currentOrbitPathKm().isEmpty());
     }
 
     void pauseFreezesAndResumeContinuesOrbit()

@@ -15,6 +15,8 @@ add_library(orbit_core STATIC
     TransferBurnSequence.cpp
     PacedTransferExecution.cpp
     PrototypeNavigation.cpp
+    OrbitalTrajectory.cpp
+    ManualFlightController.cpp
     ThrustPhysics.cpp
     FlightCommandController.cpp
 )

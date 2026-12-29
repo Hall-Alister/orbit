@@ -25,7 +25,10 @@
 - Transfer-time pacing capped at 120 seconds; caller-authored burn execution and wall-clock paced execution are implemented. The prototype navigation slice supplies two fixed arc burn plans; final route solving and waypoint navigation UI remain deferred.
 - ThrustPhysics converts caller-supplied force and total mass into acceleration using Newton's second law; no thruster curves or fuel rules are defined.
 - FlightCommandController stores lateral steering intent and can apply caller-supplied force/mass to OrbitalRuntime.
-- Reusable QML FlightKeyboardHandler maps A/D and H/L to left/right and maps `[` / `]`, Enter, and Backspace to prototype transfer selection, commit, and abort. It tracks key-down/up state, ignores auto-repeat, resolves opposing inputs to neutral, and clears held state on focus loss. Manual steering remains intent-only; committed prototype transfers drive the paced executor.
+- Reusable QML FlightKeyboardHandler maps A/D and H/L to sustained manual thrust, Space to deploy/pause/resume, X to stow, and `[` / `]`, Enter, and Backspace to prototype transfer selection, commit, and abort. It tracks key-down/up state, ignores auto-repeat, resolves opposing inputs to neutral, and clears held state on focus loss. Manual steering is locked during an active automatic transfer.
+- ManualFlightController advances ordinary flight with bounded fixed-step catch-up at the provisional 30x prototype coast time scale, applies sustained thrust through PropulsionController, consumes propellant per step, and exposes fuel-exhaustion state.
+- OrbitalTrajectory samples bound orbits for display and builds private transfer previews (burn arc, final bound orbit, predicted elements) without mutating the active flight. SimulationController publishes preview paths, flight trail, post-burn elements, and flight-computer messages.
+- Flight-computer status messages, propellant kg/bar, predicted post-burn orbit, transfer progress, and a dynamic Canvas viewport with satellite movement, current orbit, highlighted selected arc/orbit, muted alternative plan, flight trail, thrust marker, legend, and keyboard hint.
 - Component state model with confirmed families and separate opaque rarity/definition identifiers, inherent quality, normalised condition, and physical mass.
 - Component inventory with individual instances and aggregate mass, without arbitrary capacity or slot rules.
 - Satellite assembly with ownership, install/uninstall and inventory transfers, family counts, and installed mass. Rejected transfers preserve both owners.
@@ -35,31 +38,33 @@
 - PropulsionController that applies caller-configured lateral thrust and consumes caller-configured propellant mass flow over a caller-configured frame duration; invalid commands are atomic, and insufficient fuel clears thrust.
 - TransferBurnSequence that executes explicit caller-authored burn segments one fixed simulation step at a time, updates total mass as propellant is consumed, and supports completion, cancellation, and fuel-exhaustion abort.
 - PacedTransferExecution that drives a caller-authored burn sequence from measured wall-clock time, keeps fractional fixed-step credit, and exposes progress and cancellation.
-- PrototypeNavigation that builds two inspectable lateral-arc plans (outbound/right and inbound/left) from current state, tank, fixed step, and caller-supplied prototype settings. Each plan exposes steps, duration, fuel estimate, availability, and explicit burn segments. The defaults are labelled engineering placeholders, not final balance or route geometry.
+- PrototypeNavigation that builds two inspectable lateral-arc plans (prototype values and 30x coast scale are replaceable engineering placeholders) (outbound/right and inbound/left) from current state, tank, fixed step, and caller-supplied prototype settings. Each plan exposes steps, duration, fuel estimate, availability, and explicit burn segments. The defaults are labelled engineering placeholders, not final balance or route geometry.
 - Qt application adapter with stowed/running/paused states, live telemetry, deploy/pause/resume/stow, steering-intent exposure, prototype tank ownership, transfer selection, commit/abort, and paced progress.
-- QML orbital viewport, telemetry panel with prototype transfer plan details, fuel, progress, commit/abort controls, and steering feedback.
+- QML orbital viewport and telemetry panel with flight-computer guidance, manual/transfer thrust status, fuel gauge, plan details, predicted post-burn orbit, progress, commit/abort controls, orbital diagnostics, and keyboard-first controls (panel buttons use `Qt.NoFocus`).
 - Native Linux Qt build, CTest, and app startup smoke test.
 - Qt 6.8 single-threaded WebAssembly build, complete runtime packaging, DOM verification, and headless Chrome startup smoke test.
 
 ## Latest successful validation
 
+- PR #19 (Milestone A flight slice) passed Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly, including native/QML tests, WebAssembly packaging, DOM checks, headless Chrome startup, and the real-browser keyboard interaction smoke check with uploaded screenshots: [PR #19](https://github.com/grepm/orbit/pull/19).
+
 The consolidated `main` commit at `6338188` passed Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly in [run 52465524454](https://github.com/grepm/orbit/actions/runs/52465524454):
 - Linux / Qt 6.8: configure, build, application startup smoke test, and CTest.
 - Browser / Qt 6.8 WebAssembly: Emscripten/Qt setup, configure, build, complete runtime verification, DOM verifier tests, Chrome startup smoke test, and artifact upload.
 
-The suite covers the QML keyboard handler, including the prototype transfer shortcuts; complete elliptical-orbit integration at the 120 Hz fixed step; and the core application lifecycle. PR #18 adds direct tests for prototype plan validity, explicit burn sequences, continuous paced commit, propellant use, abort, paused transfer, selection, and reset. It passed Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly in [run 52467415960](https://github.com/grepm/orbit/actions/runs/52467415960).
+The suite covers the QML keyboard handler, including the Space/X flight shortcuts and prototype transfer shortcuts; complete elliptical-orbit integration at the 120 Hz fixed step; and the core application lifecycle. PR #18 added direct tests for prototype plan validity, explicit burn sequences, continuous paced commit, propellant use, abort, paused transfer, selection, and reset in [run 52467415960](https://github.com/grepm/orbit/actions/runs/52467415960).
 
-The Chrome smoke test checks that Qt hides its loading spinner, reveals the application screen, and creates its rendering shadow host. It does not validate interactive browser input, sustained rendering, storage, or background-tab timing.
+The Chrome startup smoke test checks that Qt hides its loading spinner, reveals the application screen, and creates its rendering shadow host. The separate Chrome DevTools interaction smoke test sends live key events to the served app and checks visible screenshot changes for deploy, sustained coasting, held manual thrust, pause stability, plan selection, paused commit, resumed transfer progress, abort, post-abort coasting, and stow. Screenshots are uploaded as CI diagnostics. This covers substantial interactive browser behaviour, but not real Chromebook device feel, storage, or background-tab timing.
 
 ## Next implementation boundaries
 
-1. Add debris capture, cargo, docking, and the smallest repeatable salvage loop (PR #19 onward).
-2. Follow the staged milestones and exit criteria in [ROADMAP.md](../ROADMAP.md). Three planned gameplay PRs remain in the nine-PR plan after #11: #19–#21.
-3. Keep the prototype arc catalog intentionally replaceable; it does not fix final manual waypoint mapping or route geometry.
+1. Complete Milestone A validation on Linux, QML tests, WebAssembly packaging, and browser interaction. Real-device interactive Chromebook validation is still required.
+2. Start Milestone B (salvage and cargo) only after the owner answers the consolidated questions on scoop capture geometry/behaviour, cargo capacity/ownership, salvage contents/quantities, and multi-pass rules for large debris.
+3. Follow the Milestone A–G plan and exit criteria in [ROADMAP.md](../ROADMAP.md). Keep the prototype arc catalog, 30x coast scale, and engineering values replaceable; they do not fix final manual waypoint mapping, pacing, balance, or route geometry.
 
 ## First playable estimate
 
-The plan after #11 covers nine gameplay PRs, provisionally #13–#21. PRs #13–#18 are in `main`, and #19–#21 remain. The first playable browser prototype is a narrow end-to-end salvage expedition, not the full campaign. Browser gameplay is desired for now because Arch Linux testing is unavailable. Precision manual trajectory mapping, generated route recommendations, and advanced CPU prediction are later milestones. See [ROADMAP.md](../ROADMAP.md).
+Milestone A (first playable flight slice) is implemented and awaiting CI/browser validation. Milestone B (salvage and cargo) is next but depends on owner decisions about unresolved salvage rules. The first complete browser prototype remains a narrow end-to-end salvage expedition, not the full campaign. Browser gameplay is desired for now because Arch Linux testing is unavailable. Precision manual trajectory mapping, generated route recommendations, and advanced CPU prediction are later milestones. See [ROADMAP.md](../ROADMAP.md).
 
 ## Browser publishing
 

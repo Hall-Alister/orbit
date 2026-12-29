@@ -14,6 +14,15 @@ TestCase {
 
         property string steeringIntent: "NEUTRAL"
         property string transferAction: ""
+        property string flightAction: ""
+
+        function toggleSimulation() {
+            flightAction = "TOGGLE"
+        }
+
+        function stopSimulation() {
+            flightAction = "STOW"
+        }
 
         function selectPreviousTransfer() {
             transferAction = "PREV"
@@ -61,6 +70,7 @@ TestCase {
         tryVerify(function() { return handler.activeFocus })
         compare(controller.steeringIntent, "NEUTRAL")
         controller.transferAction = ""
+        controller.flightAction = ""
     }
 
     function cleanup() {
@@ -128,5 +138,15 @@ TestCase {
         keyPress(Qt.Key_Backspace)
         compare(controller.transferAction, "CANCEL")
         keyRelease(Qt.Key_Backspace)
+    }
+
+    function test_spaceAndXKeysCallController() {
+        keyPress(Qt.Key_Space)
+        compare(controller.flightAction, "TOGGLE")
+        keyRelease(Qt.Key_Space)
+
+        keyPress(Qt.Key_X)
+        compare(controller.flightAction, "STOW")
+        keyRelease(Qt.Key_X)
     }
 }
