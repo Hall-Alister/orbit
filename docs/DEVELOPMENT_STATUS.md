@@ -47,19 +47,19 @@ The consolidated `main` commit at `6338188` passed Linux / Qt 6.8 and Browser / 
 - Linux / Qt 6.8: configure, build, application startup smoke test, and CTest.
 - Browser / Qt 6.8 WebAssembly: Emscripten/Qt setup, configure, build, complete runtime verification, DOM verifier tests, Chrome startup smoke test, and artifact upload.
 
-The suite covers the QML keyboard handler, including the prototype transfer shortcuts; complete elliptical-orbit integration at the 120 Hz fixed step; and the core application lifecycle. PR #18 adds direct tests for prototype plan validity, explicit burn sequences, continuous paced commit, propellant use, abort, paused transfer, selection, and reset. Its checks run through the same Linux and browser CI workflow.
+The suite covers the QML keyboard handler, including the prototype transfer shortcuts; complete elliptical-orbit integration at the 120 Hz fixed step; and the core application lifecycle. PR #18 adds direct tests for prototype plan validity, explicit burn sequences, continuous paced commit, propellant use, abort, paused transfer, selection, and reset. It passed Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly in [run 52467415960](https://github.com/grepm/orbit/actions/runs/52467415960).
 
 The Chrome smoke test checks that Qt hides its loading spinner, reveals the application screen, and creates its rendering shadow host. It does not validate interactive browser input, sustained rendering, storage, or background-tab timing.
 
 ## Next implementation boundaries
 
-1. Review and land PR #18 after its Linux and browser checks pass. The prototype arc catalog remains intentionally replaceable and does not fix final manual waypoint mapping or route geometry.
-2. Add debris capture, cargo, docking, and the smallest repeatable salvage loop (PR #19 onward).
-3. Follow the staged milestones and exit criteria in [ROADMAP.md](../ROADMAP.md). Four planned gameplay PRs remain in the nine-PR plan after #11: #18 is active, and #19–#21 follow.
+1. Add debris capture, cargo, docking, and the smallest repeatable salvage loop (PR #19 onward).
+2. Follow the staged milestones and exit criteria in [ROADMAP.md](../ROADMAP.md). Three planned gameplay PRs remain in the nine-PR plan after #11: #19–#21.
+3. Keep the prototype arc catalog intentionally replaceable; it does not fix final manual waypoint mapping or route geometry.
 
 ## First playable estimate
 
-The plan after #11 covers nine gameplay PRs, provisionally #13–#21. PRs #13–#17 are in `main`, PR #18 is active, and #19–#21 remain. The first playable browser prototype is a narrow end-to-end salvage expedition, not the full campaign. Browser gameplay is desired for now because Arch Linux testing is unavailable. Precision manual trajectory mapping, generated route recommendations, and advanced CPU prediction are later milestones. See [ROADMAP.md](../ROADMAP.md).
+The plan after #11 covers nine gameplay PRs, provisionally #13–#21. PRs #13–#18 are in `main`, and #19–#21 remain. The first playable browser prototype is a narrow end-to-end salvage expedition, not the full campaign. Browser gameplay is desired for now because Arch Linux testing is unavailable. Precision manual trajectory mapping, generated route recommendations, and advanced CPU prediction are later milestones. See [ROADMAP.md](../ROADMAP.md).
 
 ## Browser publishing
 
@@ -67,7 +67,7 @@ Browser gameplay is a desired delivery outcome for now, not just an experiment. 
 
 ## Pull request consolidation
 
-PRs #11–#17 and the manual-only Pages workflow files from PR #12 are consolidated into `main` after CI validation. The work of the earlier stacked branches is preserved in that consolidated history, and the old remote branches were removed. PR #18 (`feature/prototype-navigation`) is the active prototype-navigation pull request against `main`. No public deployment has been performed; Pages still needs to be enabled and the deploy workflow manually dispatched only after explicit approval.
+PRs #11–#18 and the manual-only Pages workflow files from PR #12 are consolidated into `main` after CI validation. The work of the earlier stacked branches is preserved in that consolidated history, and their old remote branches were removed. The PR #18 feature branch is removed after merge. No public deployment has been performed; Pages still needs to be enabled and the deploy workflow manually dispatched only after explicit approval.
 
 ## References
 

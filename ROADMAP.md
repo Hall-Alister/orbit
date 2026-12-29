@@ -24,7 +24,7 @@ The exact prototype content and balance will be deliberately narrow. This milest
 
 ## Pull-request plan
 
-PR numbers after #11 are provisional sequencing targets. A milestone may be split if its scope or test surface becomes too large. PR #12 is the separate manual-only GitHub Pages workflow and is not a gameplay milestone. PRs #13–#17 are consolidated into `main`; PR #18 is the active prototype-navigation PR.
+PR numbers after #11 are provisional sequencing targets. A milestone may be split if its scope or test surface becomes too large. PR #12 is the separate manual-only GitHub Pages workflow and is not a gameplay milestone. PRs #13–#18 are consolidated into `main`; #19–#21 remain.
 
 | Planned PR | Milestone | Intended result | Exit criteria |
 |---|---|---|---|
@@ -38,7 +38,7 @@ PR numbers after #11 are provisional sequencing targets. A milestone may be spli
 | #20 | Base and expedition loop | Implement the minimum docking, station interaction, refuel/repair or replacement flow needed to turn salvage into another expedition. | Player can return, dock, resolve cargo, prepare, and launch again. |
 | #21 | First playable browser prototype | Integrate the vertical slice, add session progress, improve onboarding and feedback, and validate the complete browser loop. | A new player can start, complete a salvage expedition, return to base, and begin another without developer intervention. |
 
-**Planning estimate:** the plan from PR #13 through PR #21 is nine gameplay PRs after PR #11. PRs #13–#17 are consolidated into `main`; PR #18 is active, and #19–#21 remain. PR #21 is the current target for the first playable browser prototype. This is a planning estimate, not a fixed commitment. It may change as the canonical design is translated into tested systems.
+**Planning estimate:** the plan from PR #13 through PR #21 is nine gameplay PRs after PR #11. PRs #13–#18 are consolidated into `main`; #19–#21 remain. PR #21 is the current target for the first playable browser prototype. This is a planning estimate, not a fixed commitment. It may change as the canonical design is translated into tested systems.
 
 ## Trajectory mapping: prototype versus later development
 
@@ -94,6 +94,6 @@ The exact meaning and desired behaviour of the proposed curl-based setup should 
 As of 29 December 2026:
 - PRs #13–#17 and the manual-only Pages workflow from PR #12 are consolidated into `main` at `6338188`. The old stacked branches were removed after consolidation.
 - The consolidated `main` passed Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly, including native tests, WebAssembly packaging, DOM checks, and headless Chrome startup, in [run 52465524454](https://github.com/grepm/orbit/actions/runs/52465524454).
-- PR #18 adds the prototype navigation slice: two inspectable fixed arc plans with explicit burn, pacing, and fuel details, plus keyboard-only selection, commit, progress, and abort controls. Final route solving and manual waypoint plotting remain deferred.
+- PR #18 adds the prototype navigation slice: two inspectable fixed arc plans with explicit burn, pacing, and fuel details, plus keyboard-only selection, commit, progress, and abort controls. It passed Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly, including native/QML tests, WebAssembly packaging, DOM checks, and headless Chrome startup, in [run 52467415960](https://github.com/grepm/orbit/actions/runs/52467415960). Final route solving and manual waypoint plotting remain deferred.
 - Browser gameplay is a desired delivery outcome for now because Arch Linux testing is unavailable. The manual-only Pages workflow has not been dispatched and public deployment still needs explicit approval.
 - The current application is still a technical orbital preview, not a playable salvage loop.

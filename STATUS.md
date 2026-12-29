@@ -8,7 +8,7 @@
 
 ## Where the project is now
 
-Orbit Janitor has a working technical foundation, not yet a playable salvage game. The Qt Quick application displays a live Earth-centred orbital preview with prototype transfer selection and commit controls. The C++ simulation runs independently of the interface, and the same application builds for Qt WebAssembly. Browser gameplay is a desired delivery outcome for now because Arch Linux is unavailable for testing. The core stack through PR #17 adds deterministic orbital debris, bounded propellant storage with tank-backed mass accounting, caller-configured fuel-backed lateral propulsion, continuous burn-sequence execution, and wall-clock paced transfer execution. PR #18 adds a prototype navigation slice on top of that stack.
+Orbit Janitor has a working technical foundation, not yet a playable salvage game. The Qt Quick application displays a live Earth-centred orbital preview with prototype transfer selection and commit controls. The C++ simulation runs independently of the interface, and the same application builds for Qt WebAssembly. Browser gameplay is a desired delivery outcome for now because Arch Linux is unavailable for testing. The stack through PR #18 adds deterministic orbital debris, bounded propellant storage with tank-backed mass accounting, caller-configured fuel-backed lateral propulsion, continuous burn-sequence execution, wall-clock paced transfer execution, and a prototype navigation slice.
 
 ## What exists
 
@@ -35,17 +35,18 @@ The preview's 7,000 km circular orbit is a deterministic engineering test scenar
 ## Latest validation
 
 - Consolidated `main` at `6338188` passed Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly, including native tests, WebAssembly packaging, DOM checks, and headless Chrome startup: [run 52465524454](https://github.com/grepm/orbit/actions/runs/52465524454).
+- PR #18 passed the same Linux and browser checks, including native/QML tests, WebAssembly packaging, DOM checks, and headless Chrome startup: [run 52467415960](https://github.com/grepm/orbit/actions/runs/52467415960).
 - The QML keyboard handler has direct key-event tests for both steering layouts, opposing keys, releases, auto-repeat handling, focus loss, and the prototype transfer shortcuts.
 - The application-layer tests cover prototype plan selection, commit, paced progress, abort, pause behavior, fuel consumption, and reset. The core tests cover plan validity, explicit burn sequences, and continuous orbit changes without teleporting.
 - Orbital integration has a full elliptical-orbit test at the 120 Hz fixed step, checking periapsis, apoapsis, energy drift, angular-momentum drift, and return-position error.
 
-PR #18 runs through the same Linux and browser CI jobs. The Chrome check confirms Qt startup and rendering-host creation. It does not prove interactive keyboard behaviour in Chrome or on a Chromebook.
+The Chrome check confirms Qt startup and rendering-host creation. It does not prove interactive keyboard behaviour in Chrome or on a Chromebook.
 
 ## Next implementation
 
-1. Review and land PR #18 after its Linux and browser checks pass. Its prototype arc catalog is intentionally replaceable and does not settle final route geometry or manual waypoint mapping.
-2. Add salvage collection, cargo, docking, and the smallest repeatable expedition loop (PR #19 onward).
-3. Follow the staged milestones in [ROADMAP.md](ROADMAP.md); four planned gameplay PRs remain in the nine-PR plan after #11, from #18 through #21.
+1. Build PR #19: add salvage collection, cargo, docking, and the smallest repeatable expedition loop.
+2. Follow the staged milestones in [ROADMAP.md](ROADMAP.md); three planned gameplay PRs remain in the nine-PR plan after #11: #19–#21.
+3. Keep the prototype arc catalog replaceable; it does not settle final route geometry or manual waypoint mapping.
 
 ## Browser preview
 
@@ -55,11 +56,11 @@ The GitHub Pages workflow in [docs/BROWSER_PREVIEW.md](docs/BROWSER_PREVIEW.md) 
 
 ## Development roadmap
 
-The plan after #11 covers nine gameplay PRs from #13 through #21. PRs #13–#17 are consolidated into `main`, PR #18 is active, and #19–#21 remain. The prototype will prove a small end-to-end salvage expedition; precision manual trajectory mapping, advanced route recommendations, and the full campaign are later work. See [ROADMAP.md](ROADMAP.md) for milestones and exit criteria.
+The plan after #11 covers nine gameplay PRs from #13 through #21. PRs #13–#18 are consolidated into `main`, and #19–#21 remain. The prototype will prove a small end-to-end salvage expedition; precision manual trajectory mapping, advanced route recommendations, and the full campaign are later work. See [ROADMAP.md](ROADMAP.md) for milestones and exit criteria.
 
 ## Pull requests
 
-The core and browser stack through PR #17, plus the manual-only Pages workflow files from PR #12, is consolidated into `main` after CI validation. The old stacked branches were removed. PR #18 (`feature/prototype-navigation`) is the active prototype-navigation pull request against `main`. No public deployment has been performed; the Pages workflow still needs explicit approval and Pages configuration.
+The core and browser stack through PR #18, plus the manual-only Pages workflow files from PR #12, is consolidated into `main` after CI validation. The old stacked branches and the PR #18 feature branch were removed after merge. No public deployment has been performed; the Pages workflow still needs explicit approval and Pages configuration.
 
 ## Important limits
 
