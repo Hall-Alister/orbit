@@ -20,10 +20,14 @@ constexpr double ScrapFrameOrdinaryMetalKg = 10.0;
 constexpr double SparePduOrdinaryMetalKg = 4.0;
 constexpr double SparePduElectronicsKg = 1.0;
 
-// Preparation kit (provisional): base goods plus one extra unit per filled slot.
-constexpr double PreparationBaseScrapMetalKg = 4.0;
+// Preparation kit (provisional): base goods plus an extra charge per filled
+// slot (D-109). Values are tuned so one coasting-flight salvage haul (about
+// 6 kg scrap and 2.5 kg electronics in the prototype field) covers the kit;
+// the earlier 4 + 1 kg per slot exhausted scrap after five flights and
+// deadlocked the prototype loop. Not final balance.
+constexpr double PreparationBaseScrapMetalKg = 1.0;
 constexpr double PreparationBaseElectronicsKg = 1.0;
-constexpr double PreparationScrapMetalPerFilledSlotKg = 1.0;
+constexpr double PreparationScrapMetalPerFilledSlotKg = 0.5;
 
 // Provisional repair cost per full condition point.
 constexpr double FrameRepairKgPerFullCondition = 12.0;

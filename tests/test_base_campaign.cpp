@@ -248,7 +248,7 @@ void testCargoUnloadAndPreparationKit()
     const HangarSatellite &starter = campaign.hangar()[0];
     const auto kit = preparationKit(starter.filledSlotCount());
     require(kit.size() == 2, "the preparation kit has a base goods list");
-    require(near(kit[0].massKg, 4.0 + 1.0 * 8.0),
+    require(near(kit[0].massKg, 1.0 + 0.5 * 8.0),
             "kit scrap metal is base plus per filled slot");
     require(near(kit[1].massKg, 1.0), "kit electronics is the base amount");
 
@@ -259,7 +259,7 @@ void testCargoUnloadAndPreparationKit()
     const double beforeElectronics = campaign.storage().materialMassKg(CargoMaterial::Electronics);
     require(campaign.consumePreparationKit(starter), "preparation consumes the kit");
     require(near(campaign.storage().materialMassKg(CargoMaterial::ScrapMetal),
-                 beforeScrap - 12.0),
+                 beforeScrap - 5.0),
             "the kit consumes its scrap metal");
     require(near(campaign.storage().materialMassKg(CargoMaterial::Electronics),
                  beforeElectronics - 1.0),
@@ -283,7 +283,7 @@ void testCargoUnloadAndPreparationKit()
     // Fewer filled slots mean a smaller kit.
     HangarSatellite partial = createStarterSatellite("sat-x");
     partial.slots[5].reset();
-    require(near(preparationKit(partial.filledSlotCount())[0].massKg, 4.0 + 7.0),
+    require(near(preparationKit(partial.filledSlotCount())[0].massKg, 1.0 + 0.5 * 7.0),
             "an empty slot lowers the kit charge");
 }
 
