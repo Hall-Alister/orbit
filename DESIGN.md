@@ -541,10 +541,21 @@ The owner supplied the following expanded component and system families. The fam
 - The first-version functional set is core flight plus power dependency. Deferred members of the listed families remain planned. Hard mode remains planned as selectable from the start once it is implemented.
 - The starting state after New Run is one basic satellite in the hangar. Its exact component list remains open.
 
+**CONFIRMED — 29 December 2026 (Stage 1 second batch)**
+
+- Each frame recipe defines its own typed slots. The frame recipe sets the number and layout of its slots.
+- The construction shop presents one frame recipe with a material sub-choice. It does not list each material variant as a separate recipe.
+- Cables and insulation exist as installed instances with their own condition, plus loose consumable stock.
+- First-version components use minimal role-based statistics: mass, condition, quality, one main role statistic, and power draw where relevant.
+- Repairs are performed at the station. A limited emergency in-flight repair is also available.
+- Launching an expedition consumes a fixed preparation kit of stored goods. The launch pop-up shows the kit.
+
 **DETAILS OPEN**
-- Exact number and layout of typed slots per frame, and whether every satellite must contain at least one of each type.
+- Exact number and layout of typed slots for each first-version frame, and whether every satellite must contain at least one of each type.
 - Exact member list in the first-version functional set and which members are deferred.
-- Component statistics, mass, quality levels, and rarity categories.
+- Exact values and units of the component statistics, quality levels, and rarity categories.
+- Exact contents and amounts of the fixed preparation kit.
+- What "limited" means for emergency in-flight repair: materials, amount, cooldown, or other restrictions.
 
 ## 8.2 Rarity, quality, and condition
 
@@ -590,10 +601,11 @@ The user also described the flight computer identifying a route to find the mate
 - Condition loss is caused by impacts. Degradation as time passes is a much smaller second cause.
 - Stored base goods are required for repairs and preparation. A certain amount of stored goods is needed to prepare an expedition.
 - Repairs can consume smaller amounts of goods for smaller condition increases.
+- Repairs are performed at the station. A limited emergency in-flight repair is also available.
 
 **UNRESOLVED**
 - Exact repair materials and quantities.
-- Whether repairs can be performed during flight, only at the station, or both.
+- What limits emergency in-flight repair.
 - Whether repairs consume time or power.
 - Whether all component types can be repaired.
 - Whether a component can be repaired while installed.
@@ -611,6 +623,9 @@ The user also described the flight computer identifying a route to find the mate
 - Launch is a simple pop-up window with a launch action. The interface must remain keyboard-accessible; "click launch" does not remove the keyboard-only rule.
 - Construction uses fixed recipes. A recipe can require several units of materials or components, and available recipes depend on what is currently in the player's inventory.
 - **Construction model (confirmed 29 December 2026):** Construction combines a fixed frame/chassis recipe with player choice of compatible parts mounted in typed slots. Several crafting recipes exist, including alternative material variants for the same frame. For example, a chassis can use scrap metal and ordinary metal instead of ordinary metal alone. The chosen material variant affects how easily the frame loses condition (durability). The owner clarified that "several yk" meant several crafting recipes, not a unit.
+- Each frame recipe defines its own typed slots (number and layout).
+- The construction shop presents one frame recipe with a material sub-choice.
+- First-version components use minimal role-based statistics: mass, condition, quality, one main role statistic, and power draw where relevant.
 
 The user selected the hangar approach for additional satellites, with fleet-style independent operations left as a possible future expansion or something that might make sense at larger scale or on another planet.
 
@@ -619,7 +634,8 @@ The user was interested in fleet expansion later, but did not confirm independen
 
 **UNRESOLVED**
 - Exact contents, material variants, amounts, and units of each fixed construction recipe.
-- Exact number and layout of typed slots per frame, and which parts fit each slot.
+- Exact number and layout of typed slots for each frame, and which parts fit each slot.
+- Exact values and units of the minimal role-based component statistics.
 - Exact member list of the first-version functional set and the components of the New Run basic satellite.
 - Exact durability effect of frame material variants.
 - Whether satellites can be dismantled.
@@ -637,7 +653,8 @@ The user was interested in fleet expansion later, but did not confirm independen
 **DETAILS OPEN**
 - The station storage-access radius and how it is shown to the player.
 - Whether storage access inside the radius is automatic or requires an action, and what can be transferred.
-- The exact stored goods required for each preparation or repair action and how they are chosen and consumed.
+- The exact contents and amounts of the fixed preparation kit consumed on launch.
+- The exact stored goods required for each repair action and how they are chosen and consumed.
 
 ---
 
@@ -745,10 +762,11 @@ The user selected persistent progression with elements of a larger campaign narr
 - Returning to the station preserves campaign progress through automatic saving on arrival.
 - Save slots overwrite; the previous save becomes one backup snapshot.
 - New Expedition relaunches the satellite/player on another pass without wiping campaign progress.
+- New Expedition launch consumes a fixed preparation kit of stored goods, shown in the launch pop-up.
 - New Run is a factory reset that erases storyline progress, recovered-component progress, all satellites, and all other campaign progress.
 
 **UNRESOLVED**
-The exact save format, number of save slots, backup-snapshot scope, and save migration rules remain unresolved.
+The exact preparation kit contents and amounts, save format, number of save slots, backup-snapshot scope, and save migration rules remain unresolved.
 
 ---
 
@@ -1064,6 +1082,12 @@ This section is the short-form authority for the current design baseline.
 | D-093 | The flight controller is a separate installed component and an optional upgrade, not part of the CPU. Confirmed 29 December 2026. |
 | D-094 | The first-version functional component scope is core flight plus power dependency. Deferred family members remain planned. Hard mode remains planned as selectable from the start once implemented. Confirmed 29 December 2026; exact member list open. |
 | D-095 | The starting state after New Run is one basic satellite in the hangar. Confirmed 29 December 2026; the basic satellite's components are open. |
+| D-096 | Each frame recipe defines its own typed slots, including the number and layout of slots. Confirmed 29 December 2026; exact per-frame slot counts remain open. |
+| D-097 | The construction shop presents one frame recipe with a material sub-choice, not a separate recipe for each material variant. Confirmed 29 December 2026. |
+| D-098 | Cables and insulation exist as installed instances with their own condition, plus loose consumable stock. Confirmed 29 December 2026. |
+| D-099 | First-version components use minimal role-based statistics: mass, condition, quality, one main role statistic, and power draw where relevant. Confirmed 29 December 2026; exact values, units, quality levels, and rarity categories remain open. |
+| D-100 | Repairs are performed at the station. A limited emergency in-flight repair is also available. Confirmed 29 December 2026; the limits and costs remain open. |
+| D-101 | Launching an expedition consumes a fixed preparation kit of stored goods, shown in the launch pop-up. Confirmed 29 December 2026; the kit contents and amounts remain open. |
 
 ---
 
@@ -1242,6 +1266,11 @@ For future design and implementation work:
 ---
 
 # 20. Change log
+
+## 29 December 2026 — Stage 1 second answers
+
+- Recorded owner answers to the second Stage 1 batch (D-096 to D-101): each frame recipe defines its own typed slots; one frame recipe with a material sub-choice; installed instances plus loose consumable stock for cables and insulation; minimal role-based component statistics; station repairs plus limited emergency in-flight repair; a fixed preparation kit consumed on launch.
+- Updated sections 8.1.1, 8.4, 8.5, 8.6, 9.6, and the decision register.
 
 ## 29 December 2026 — Stage 1 first answers
 
