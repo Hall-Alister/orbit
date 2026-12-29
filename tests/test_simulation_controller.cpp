@@ -551,6 +551,84 @@ private slots:
         qunsetenv("ORBIT_JANITOR_SAVE_DIR");
     }
 
+    void stationMenuFitsDismantledPartsIntoNewFrame()
+    {
+        QTemporaryDir saveDir;
+        QVERIFY(saveDir.isValid());
+        qputenv("ORBIT_JANITOR_SAVE_DIR", saveDir.path().toUtf8());
+
+        orbit::app::SimulationController controller;
+        controller.openStationMenu();
+
+        // Build an empty standard-metal frame (30 kg ordinary metal) and check storage.
+        activateMenuItemById(controller, QStringLiteral("shop"));
+        activateMenuItemById(controller, QStringLiteral("build:standard"));
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("FRAME BUILT")));
+        activateMenuItemById(controller, QStringLiteral("back"));
+        activateMenuItemById(controller, QStringLiteral("storage"));
+        QCOMPARE(controller.stationScreen(), QStringLiteral("storage"));
+        QVERIFY(menuIndexOf(controller, QStringLiteral("back")) >= 0);
+
+        // Select the starter satellite in the hangar, then dismantle it for all parts.
+        activateMenuItemById(controller, QStringLiteral("back"));
+        activateMenuItemById(controller, QStringLiteral("hangar"));
+        activateMenuItemById(controller, QStringLiteral("select:0"));
+        activateMenuItemById(controller, QStringLiteral("back"));
+        activateMenuItemById(controller, QStringLiteral("shop"));
+        activateMenuItemById(controller, QStringLiteral("dismantle"));
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("SATELLITE DISMANTLED")));
+
+        // The remaining empty frame is active. Fit every matching stored part.
+        int installed = 0;
+        for (int step = 0; step < 12; ++step) {
+            const QVariantList items = controller.stationMenuItems();
+            QString nextId;
+            for (const QVariant &entry : items) {
+                const QString itemId = entry.toMap().value(QStringLiteral("id")).toString();
+                if (itemId.startsWith(QStringLiteral("install:"))) {
+                    nextId = itemId;
+                    break;
+                }
+            }
+            if (nextId.isEmpty()) {
+                break;
+            }
+            activateMenuItemById(controller, nextId);
+            QVERIFY2(controller.flightComputerMessage().contains(QStringLiteral("PART INSTALLED")),
+                     qPrintable(controller.flightComputerMessage()));
+            ++installed;
+        }
+        QCOMPARE(installed, 8);
+
+        // Install the recovered PDU, then the satellite reports ready to launch.
+        activateMenuItemById(controller, QStringLiteral("installPdu"));
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("REPLACEMENT PDU INSTALLED")));
+        activateMenuItemById(controller, QStringLiteral("back"));
+        activateMenuItemById(controller, QStringLiteral("launch"));
+        const int launchIndex = menuIndexOf(controller, QStringLiteral("launchNow"));
+        QVERIFY(launchIndex >= 0);
+        QVERIFY(controller.stationMenuItems()[launchIndex]
+                    .toMap().value(QStringLiteral("detail")).toString()
+                    .contains(QStringLiteral("READY /")));
+
+        // Removing an installed part returns it to storage and it can be fitted again.
+        activateMenuItemById(controller, QStringLiteral("back"));
+        activateMenuItemById(controller, QStringLiteral("shop"));
+        activateMenuItemById(controller, QStringLiteral("removeSlot:0"));
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("PART REMOVED")));
+        bool hasFitOption = false;
+        for (const QVariant &entry : controller.stationMenuItems()) {
+            if (entry.toMap().value(QStringLiteral("id")).toString()
+                    .startsWith(QStringLiteral("install:0:"))) {
+                hasFitOption = true;
+                break;
+            }
+        }
+        QVERIFY(hasFitOption);
+
+        qunsetenv("ORBIT_JANITOR_SAVE_DIR");
+    }
+
     void requestNewRunNeedsConfirmation()
     {
         orbit::app::SimulationController controller;

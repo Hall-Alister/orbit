@@ -16,6 +16,10 @@
 
 #include <Qt>
 
+// Qt defines `slots` as a macro. The core satellite struct has a member named
+// `slots`, so remove the macro here; this file uses no `slots:` sections.
+#undef slots
+
 namespace orbit::app {
 
 namespace {
@@ -1305,6 +1309,7 @@ QString SimulationController::stationScreen() const
 {
     switch (stationScreen_) {
     case StationScreen::Hangar: return QStringLiteral("hangar");
+    case StationScreen::Storage: return QStringLiteral("storage");
     case StationScreen::Shop: return QStringLiteral("shop");
     case StationScreen::Repair: return QStringLiteral("repair");
     case StationScreen::Launch: return QStringLiteral("launch");
@@ -1361,6 +1366,14 @@ void SimulationController::updateBasePowerPresentation()
     if (text != basePowerText_) {
         basePowerText_ = text;
         emit basePowerChanged();
+    }
+    if (power.isWarning() && !basePowerWarningAnnounced_) {
+        basePowerWarningAnnounced_ = true;
+        setFlightComputerMessage(
+            QStringLiteral("BASE POWER LOW: %1% (PROVISIONAL DRAIN; NO FAILURE).")
+                .arg(percent, 0, 'f', 0));
+    } else if (!power.isWarning() && !power.isDepleted()) {
+        basePowerWarningAnnounced_ = false;
     }
 }
 
@@ -1548,6 +1561,56 @@ void SimulationController::menuActivate()
 
     if (id == QStringLiteral("hangar")) {
         setStationScreen(StationScreen::Hangar);
+    } else if (id == QStringLiteral("storage")) {
+        setStationScreen(StationScreen::Storage);
+    } else if (id == QStringLiteral("settings")) {
+        setFlightComputerMessage(
+            QStringLiteral("SETTINGS ARE NOT DESIGNED YET. THIS ITEM IS A PLACEHOLDER."));
+    } else if (id.startsWith(QStringLiteral("install:"))) {
+        const QStringList pieces = id.split(QLatin1Char(':'));
+        bool slotOk = false;
+        bool partOk = false;
+        const int slot = pieces.size() == 3 ? pieces[1].toInt(&slotOk) : -1;
+        const int part = pieces.size() == 3 ? pieces[2].toInt(&partOk) : -1;
+        if (slotOk && partOk && slot >= 0 && part >= 0
+            && !campaign_.hangar().empty()
+            && campaign_.installComponentFromStorage(
+                campaign_.activeSatelliteIndex(),
+                static_cast<std::size_t>(slot),
+                static_cast<std::size_t>(part), &error)) {
+            setFlightComputerMessage(
+                QStringLiteral("PART INSTALLED INTO SLOT %1.").arg(slot + 1));
+        } else {
+            if (error.empty()) {
+                error = "Could not install the part.";
+            }
+            setFlightComputerMessage(
+                QStringLiteral("INSTALL FAILED: %1")
+                    .arg(QString::fromStdString(error).toUpper()));
+        }
+        refreshStationMenu();
+        emit stationMenuChanged();
+        emit campaignChanged();
+    } else if (id.startsWith(QStringLiteral("removeSlot:"))) {
+        bool converted = false;
+        const int slot = id.mid(11).toInt(&converted);
+        if (converted && slot >= 0 && !campaign_.hangar().empty()
+            && campaign_.removeComponentToStorage(
+                campaign_.activeSatelliteIndex(),
+                static_cast<std::size_t>(slot), &error)) {
+            setFlightComputerMessage(
+                QStringLiteral("PART REMOVED FROM SLOT %1 TO BASE STORAGE.").arg(slot + 1));
+        } else {
+            if (error.empty()) {
+                error = "Could not remove the part.";
+            }
+            setFlightComputerMessage(
+                QStringLiteral("REMOVE FAILED: %1")
+                    .arg(QString::fromStdString(error).toUpper()));
+        }
+        refreshStationMenu();
+        emit stationMenuChanged();
+        emit campaignChanged();
     } else if (id == QStringLiteral("shop")) {
         setStationScreen(StationScreen::Shop);
     } else if (id == QStringLiteral("launch")) {
@@ -1744,8 +1807,13 @@ void SimulationController::refreshStationMenu()
                 .arg(active != nullptr
                         ? QString::fromStdString(active->name)
                         : QStringLiteral("NONE")));
+        add(QStringLiteral("storage"), QStringLiteral("BASE STORAGE / CARGO TRANSFER"),
+            QStringLiteral("%1 KG MATERIALS / %2 STORED PARTS")
+                .arg(campaign_.storage().totalMaterialMassKg(), 0, 'f', 1)
+                .arg(static_cast<int>(
+                    campaign_.storage().components().components().size())));
         add(QStringLiteral("shop"), QStringLiteral("CONSTRUCTION SHOP"),
-            QStringLiteral("BUILD FRAMES AND SPARE PDU / REPAIR / DISMANTLE"));
+            QStringLiteral("BUILD / FIT AND REMOVE PARTS / SPARE PDU / REPAIR / DISMANTLE"));
         add(QStringLiteral("launch"), QStringLiteral("LAUNCH EXPEDITION"),
             active != nullptr ? kitSummary(*active) : QStringLiteral("NO SATELLITE"));
         add(QStringLiteral("save"), QStringLiteral("SAVE CAMPAIGN"),
@@ -1755,6 +1823,8 @@ void SimulationController::refreshStationMenu()
         add(QStringLiteral("achievements"), QStringLiteral("ACHIEVEMENTS"),
             QStringLiteral("PLACEHOLDER"));
         add(QStringLiteral("easterEggs"), QStringLiteral("EASTER EGGS"),
+            QStringLiteral("PLACEHOLDER"));
+        add(QStringLiteral("settings"), QStringLiteral("SETTINGS"),
             QStringLiteral("PLACEHOLDER"));
         add(QStringLiteral("quit"), QStringLiteral("QUIT"),
             QStringLiteral("CLOSE THE APPLICATION"));
@@ -1769,6 +1839,31 @@ void SimulationController::refreshStationMenu()
                 QString::fromStdString(satellite.name)
                     + (isActive ? QStringLiteral("  [ACTIVE]") : QString()),
                 satelliteSummary(satellite));
+        }
+        add(backId, QStringLiteral("BACK"), QStringLiteral("RETURN TO STATION MENU"));
+        break;
+    }
+    case StationScreen::Storage: {
+        stationHeader_ = QStringLiteral("BASE STORAGE  /  CARGO TRANSFER (UNLIMITED)");
+        const core::BaseStorage &storage = campaign_.storage();
+        for (const core::CargoMaterialEntry &entry : storage.materials()) {
+            if (entry.massKg <= 0.0) {
+                continue;
+            }
+            add(QString(), materialLabel(entry.material).toUpper(),
+                QStringLiteral("%1 KG STORED").arg(entry.massKg, 0, 'f', 2));
+        }
+        const auto &storedParts = storage.components().components();
+        for (const core::ComponentState &part : storedParts) {
+            add(QString(),
+                QStringLiteral("STORED PART: %1").arg(componentDisplayName(part).toUpper()),
+                QStringLiteral("CONDITION %1% / MASS %2 KG / FIT IT IN THE CONSTRUCTION SHOP")
+                    .arg(part.condition * 100.0, 0, 'f', 0)
+                    .arg(part.massKg, 0, 'f', 2));
+        }
+        if (storage.materials().empty() && storedParts.empty()) {
+            add(QString(), QStringLiteral("BASE STORAGE IS EMPTY"),
+                QStringLiteral("DOCK WITH CARGO TO UNLOAD IT AUTOMATICALLY"));
         }
         add(backId, QStringLiteral("BACK"), QStringLiteral("RETURN TO STATION MENU"));
         break;
@@ -1790,6 +1885,40 @@ void SimulationController::refreshStationMenu()
             QStringLiteral("COSTS 4 KG ORDINARY METAL + 1 KG ELECTRONICS"));
         add(QStringLiteral("installPdu"), QStringLiteral("INSTALL REPLACEMENT PDU"),
             QStringLiteral("USES A SPARE PDU FROM STORAGE"));
+        if (active != nullptr) {
+            const auto &storedParts = campaign_.storage().components().components();
+            for (std::size_t slot = 0; slot < active->slots.size(); ++slot) {
+                if (active->slots[slot].has_value()) {
+                    const core::ComponentState &part = *active->slots[slot];
+                    add(QStringLiteral("removeSlot:%1").arg(static_cast<int>(slot)),
+                        QStringLiteral("REMOVE FROM SLOT %1: %2")
+                            .arg(static_cast<int>(slot) + 1)
+                            .arg(componentDisplayName(part).toUpper()),
+                        QStringLiteral("CONDITION %1% / RETURNS TO BASE STORAGE")
+                            .arg(part.condition * 100.0, 0, 'f', 0));
+                } else {
+                    const core::SlotType slotKind = core::starterFrameSlots()[slot];
+                    const QString slotTypeText =
+                        QString::fromStdString(std::string(core::slotTypeName(slotKind))).toUpper();
+                    for (std::size_t index = 0; index < storedParts.size(); ++index) {
+                        const core::ComponentState &part = storedParts[index];
+                        if (!core::isSlotCompatible(part.family, slotKind)) {
+                            continue;
+                        }
+                        add(QStringLiteral("install:%1:%2")
+                                .arg(static_cast<int>(slot))
+                                .arg(static_cast<int>(index)),
+                            QStringLiteral("FIT SLOT %1 (%2): %3")
+                                .arg(static_cast<int>(slot) + 1)
+                                .arg(slotTypeText)
+                                .arg(componentDisplayName(part).toUpper()),
+                            QStringLiteral("CONDITION %1% / QUALITY %2 / FROM BASE STORAGE")
+                                .arg(part.condition * 100.0, 0, 'f', 0)
+                                .arg(part.quality, 0, 'f', 2));
+                    }
+                }
+            }
+        }
         if (active != nullptr) {
             add(QStringLiteral("repairTarget:frame"),
                 QStringLiteral("REPAIR FRAME (%1)")
@@ -1944,9 +2073,14 @@ void SimulationController::refreshStationMenu()
 void SimulationController::addLostSalvageToField()
 {
     lostDebrisIds_.clear();
-    for (const core::LostSatelliteRecord &record : campaign_.lostSatellites()) {
+    const auto &lostRecords = campaign_.lostSatellites();
+    for (std::size_t recordIndex = 0; recordIndex < lostRecords.size(); ++recordIndex) {
+        // Each lost satellite gets its own debris-id block (32 ids) so two lost
+        // satellites never share ids in the field.
+        const std::uint64_t firstDebrisId =
+            2100 + static_cast<std::uint64_t>(recordIndex) * 32;
         const auto objects = core::lostSatelliteSalvageObjects(
-            record, campaign_.timeSeconds());
+            lostRecords[recordIndex], campaign_.timeSeconds(), firstDebrisId);
         for (const core::LostSalvageObject &object : objects) {
             core::SalvageObjectDefinition definition;
             definition.name = object.name;

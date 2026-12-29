@@ -230,6 +230,7 @@ private:
     enum class StationScreen {
         Root,
         Hangar,
+        Storage,
         Shop,
         Repair,
         Launch,
@@ -319,6 +320,7 @@ private:
     std::set<std::uint64_t> collisionLatch_;
     std::set<std::uint64_t> lostDebrisIds_;
     QString basePowerText_;
+    bool basePowerWarningAnnounced_ = false;
     int selectedTransferIndex_ = 0;
     bool hasLastTrailPoint_ = false;
     core::Vector2 lastTrailPointKm_{};
