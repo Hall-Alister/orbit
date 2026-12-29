@@ -102,6 +102,8 @@ Requirements:
 - A headless Chrome startup check proves startup/render-host creation only. It does **not** prove playable browser interaction, keyboard behaviour, sustained rendering, storage, or background-tab timing. State exactly what was verified.
 - Do not claim Chromebook/device testing unless it was actually performed on a real device.
 - If a local dependency or platform is unavailable, report the limitation and use CI or another supported validation path where possible.
+- **Never continue on a failed test or check.** If any local test, build, or GitHub Actions check fails, stop new feature work and tell the project owner at once. State which check failed and the exact error. Fix the cause within scope, then re-run that check. Do not commit, push, or start the next task while a check is failing, and do not assume a fix worked until the check passes again.
+- **Check GitHub Actions on the pushed head.** After every push, read the latest workflow run for that commit. A green run on an earlier commit does not cover a new head. If the latest run failed, tell the project owner and stop. If you cannot read the CI result, say so plainly and do not treat the pushed head as validated.
 
 ## Current documentation
 
@@ -125,6 +127,8 @@ Check the current documentation for the exact API/version in use rather than rel
 - Keep public browser publishing manual and approval-gated.
 - Never commit credentials, tokens, private keys, personal data, or machine-specific secrets. Do not weaken CI or tests just to obtain a green result.
 - If a check fails, investigate and fix the cause where it is within scope. Do not hide, skip, or relabel a failing check as a pass.
+- Check the latest GitHub Actions result for the pushed head before starting new work and before reporting completion. Report failed runs to the project owner immediately. Never describe the branch as validated when CI on the head failed or was not checked.
+- Do not continue on top of failing GitHub Actions runs, even when a local build or test passes.
 
 ## When to ask the project owner
 
@@ -147,5 +151,6 @@ A milestone is not done merely because code exists or builds. Before reporting c
 5. Documentation reflects the actual implementation and its remaining limitations.
 6. No unresolved design choice has been silently converted into a requirement.
 7. The work is committed or presented as a reviewable change, without merging or deploying unless explicitly authorised.
+8. GitHub Actions on the pushed head has passed. If it failed, work stopped and the project owner was told. If the result could not be read, the report says so plainly.
 
 When blocked by a design decision, report the independent work completed and ask only the consolidated question(s) necessary to unblock the next dependent step.
