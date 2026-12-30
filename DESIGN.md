@@ -590,17 +590,19 @@ The owner supplied the following expanded component and system families. The fam
 - A component that reaches 0% condition is destroyed and must be replaced with another part.
 - The owner asked for a very simple provisional base drain in the overnight work: a slow power drain that gives warnings but does not cause failure yet. It is clearly labelled as provisional and replaceable.
 
-**CONFIRMED — 30 December 2026 (owner answers)**
+**CONFIRMED — 30 December 2026 (owner answers, D-129 to D-132)**
 
-- Collision damage reaches installed parts through a fixed share. The exact share, its split across installed parts, and how the scrap-mix frame multiplier applies are open.
-- Condition warnings occur at 80%, 50%, and 30% condition. The condition that these thresholds track is open.
+- One collision splits its damage: the frame takes 75% and the installed parts take 25% in total. The installed-part share is split equally across every installed slot part and the fixed PDU; empty slots take no share. The scrap-mix frame's higher impact loss applies to the frame share only. The 75/25 shares are provisional values, not final.
+- Condition warnings occur at 80%, 50%, and 30% for the frame and for each installed part separately.
+- Section 9.1 failure rule: the satellite is lost when all eight slots and the fixed PDU are below 10% condition. Destroyed parts and empty slots count as below 10%. The frame does not count in this check (the frame has its own 0% loss rule). The check runs continuously while flying, after any condition change. Launch is not refused; the satellite is lost in flight when the check runs.
+- A surviving fixed PDU is repaired at the station only; it cannot receive emergency in-flight repair. A destroyed PDU still needs a built spare.
+- New Run starter stock, the last-satellite dismantle guard, and the PDU launch requirement are confirmed as implemented.
+- Quitting during an active flight marks the active satellite as lost debris and saves that before exit. The next start resumes at the station without the satellite.
 
 **DETAILS OPEN**
-- Final values for all provisional balance numbers (statistics, recipes, scrap-mix effects, repair amounts, preparation kit, radii, cargo limits, collision damage, base drain).
-- The exact fixed collision-damage share, its split across installed parts, and the scrap-mix multiplier scope.
+- Final values for all provisional balance numbers (statistics, recipes, scrap-mix effects, repair amounts, preparation kit, radii, cargo limits, collision damage shares, base drain).
 - Final quality names and thresholds, and final rarity categories.
 - Base power, upkeep, and failure rules.
-- Whether the fixed PDU fitting can be repaired or must be replaced when destroyed.
 - Which goods can be moved in the cargo transfer panel, and how the station radius is shown on the map.
 
 ## 8.2 Rarity, quality, and condition
@@ -621,7 +623,7 @@ Three provisional quality levels (low, standard, high) and three provisional rar
 
 **CONFIRMED — 29 December 2026 (sixth batch):** A component that reaches 0% condition is destroyed and must be replaced with another part. Debris collisions cause condition loss based on relative speed and a provisional damage value.
 
-**CONFIRMED — 30 December 2026:** Collision damage is shared between the frame and installed parts by a fixed share (D-129). The share size, the split across installed parts, and the scrap-mix multiplier scope are open. Condition warnings occur at 80%, 50%, and 30% condition (section 9.1).
+**CONFIRMED — 30 December 2026:** One collision splits its damage: the frame takes 75% (with the frame variant's impact multiplier) and installed parts take 25% in total, split equally across every installed slot part and the fixed PDU (D-129). Empty slots take no share. The 75/25 shares are provisional. Condition warnings occur at 80%, 50%, and 30% for the frame and each installed part separately (D-130, section 9.1).
 
 ## 8.3 Mass and performance
 
@@ -652,17 +654,17 @@ The user also described the flight computer identifying a route to find the mate
 - Stored base goods are required for repairs and preparation. A certain amount of stored goods is needed to prepare an expedition.
 - Repairs can consume smaller amounts of goods for smaller condition increases.
 - Repairs are performed at the station. A limited emergency in-flight repair is also available.
-- Emergency in-flight repair is limited to one repair per component per flight. It gives a small condition increase and uses loose stock of the same material carried on board. Any installed part except the frame can receive it, including installed cables and insulation. The frame cannot be repaired in flight.
+- Emergency in-flight repair is limited to one repair per component per flight. It gives a small condition increase and uses loose stock of the same material carried on board. Any installed slot part except the frame can receive it, including installed cables and insulation. The frame cannot be repaired in flight, and the fixed PDU is repaired at the station only (30 December 2026, D-131).
 - Each repair material has a clear repair use: metal sheeting repairs frame/structure damage; scrap or ordinary metal repairs general components; loose cables repair installed cables; loose insulation repairs installed insulation.
 - A repair is small or large. The player chooses the size, and the repair uses the right material in proportion to the condition it restores.
 - Station repairs are instant menu actions on an installed component. They have no time or power cost for now.
 - Debris collisions cause condition loss based on relative speed and a provisional damage value.
 - A component that reaches 0% condition is destroyed and must be replaced with another part.
-- Collision damage is shared between the frame and installed parts by a fixed share (30 December 2026). The exact share and split remain open.
+- Collision damage is split: the frame takes 75% (with the scrap-mix multiplier on the frame share only) and installed parts take 25% in total, split equally across every installed slot part and the fixed PDU (30 December 2026, D-129). Empty slots take no share. The shares are provisional.
+- A surviving fixed PDU can be repaired at the station only; it cannot receive emergency in-flight repair. When destroyed, it must be replaced with a built spare (30 December 2026, D-131).
 
 **UNRESOLVED**
 - Final repair amounts and the condition increase for a small or a large repair (provisional realistic values are allowed).
-- Whether the fixed PDU fitting can be repaired at the station or must be replaced when destroyed.
 - Exact upgrade/replacement interface.
 - Cables and insulation can be both installed systems and consumables; metal sheeting is consumable only (see 8.1.1). Resolved 29 December 2026.
 
@@ -688,6 +690,8 @@ The user also described the flight computer identifying a route to find the mate
 - The scrap-mix frame variant has both effects: a lower maximum condition and higher condition loss per impact than the standard metal variant.
 - Dismantling at the station gives full part recovery: every installed part returns to storage, plus a share of the frame materials (provisional share, not final).
 - A satellite can be saved in the hangar with empty slots, but launch requires all eight slots filled.
+- The station refuses to dismantle the last satellite in the hangar (confirmed 30 December 2026, D-131).
+- The New Run starter stock values are confirmed (confirmed 30 December 2026, D-131; values listed in the change log).
 
 The user selected the hangar approach for additional satellites, with fleet-style independent operations left as a possible future expansion or something that might make sense at larger scale or on another planet.
 
@@ -735,10 +739,12 @@ The later clarification established that this does **not** automatically mean th
 
 The exact interpretation of "all components below 10%" should be preserved: the conversation did not say that one component falling below 10% ends the expedition. It referred to all components.
 
-**CONFIRMED — 30 December 2026 (owner answers)**
+**CONFIRMED — 30 December 2026 (owner answers, D-130)**
 
-- The section 9.1 failure rule gives condition warnings at 80%, 50%, and 30% condition.
-- The outcome of the section 9.1 failure rule is loss of the satellite. It is not only a warning. The lost satellite becomes debris (section 9.2).
+- Condition warnings occur at 80%, 50%, and 30% for the frame and for each installed part separately. Each part's warning is tracked separately, so a repair above a threshold allows a later warning again.
+- The failure rule is: the satellite is lost when all eight slots and the fixed PDU are below 10% condition. Destroyed parts and empty slots count as below 10%. The frame does not count in this check; the frame has its own 0% loss rule.
+- The outcome is loss of the satellite. It is not only a warning. The lost satellite becomes debris (section 9.2).
+- The check runs continuously while flying, after any condition change. The station does not refuse launch for a satellite that meets the rule; the satellite is lost in flight when the check runs.
 
 **CONFIRMED DIRECTION — 29 December 2026**
 
@@ -751,7 +757,7 @@ The exact interpretation of "all components below 10%" should be preserved: the 
 **UNRESOLVED**
 Whether fuel exhaustion and the all-components-below-10% condition are the only ways to disable a satellite, or whether collision/other catastrophic events can also disable it. Exact recovery duration, drift and degradation rates, which parts are lost, base-collision damage, and whether cargo remains recoverable are also open.
 
-Still open after the 30 December 2026 answers: which condition the 80/50/30 warnings track, which parts count as "all installed components" (frame, fixed PDU, destroyed or empty slots), when the loss check runs, and whether the station refuses launch for a satellite that meets the failure condition.
+Resolved 30 December 2026 (D-130): the 80/50/30 warnings track the frame and each installed part separately; "all installed components" means the eight slot parts and the fixed PDU, with destroyed parts and empty slots counted as below 10%; the check runs continuously while flying; launch is not refused, and the satellite is lost in flight when the check runs. With the provisional 75/25 collision split across nine installed parts, the frame reaches 0% long before installed parts reach the warning bands, so the all-components rule needs another damage source or a later balance change to occur through collisions alone.
 
 ## 9.2 Lost satellites become debris
 
@@ -795,6 +801,8 @@ If the player quits the application while away from the base:
 This is intentional. Quitting during an expedition is not a free save or pause feature.
 
 Quitting from the station menu is a normal application-exit action and is not itself campaign failure.
+
+**CONFIRMED — 30 December 2026 (D-132):** When the player quits while an expedition is active (including closing the window), the game marks the active satellite as lost debris and saves that before exit. The next start resumes at the station without the active satellite. Quitting from the station menu still does not lose a satellite.
 
 ## 9.5 Docking, saving, and station menu
 
@@ -1192,8 +1200,10 @@ This section is the short-form authority for the current design baseline.
 | D-126 | Debris collisions cause condition loss based on relative speed and a provisional damage value. Confirmed 29 December 2026. |
 | D-127 | A component that reaches 0% condition is destroyed and must be replaced with another part. Confirmed 29 December 2026. |
 | D-128 | A very simple provisional base drain (a slow power drain that gives warnings but no failure yet) is added to the overnight work as a labelled, replaceable placeholder. Confirmed 29 December 2026; base power rules remain open. |
-| D-129 | Collision damage reaches installed parts through a fixed share: the frame and the installed parts share the impact. Confirmed 30 December 2026; the exact share, the split across installed parts, and how the scrap-mix multiplier applies are open. |
-| D-130 | The section 9.1 failure rule gives condition warnings at 80%, 50%, and 30% condition, and the failure outcome is loss of the satellite. Confirmed 30 December 2026; which condition the thresholds track, the component set counted by the all-components-below-10% check, how destroyed or empty slots count, when the check runs, and whether the station refuses launch are open. |
+| D-129 | One collision splits its damage: the frame takes 75% (the scrap-mix frame's higher impact multiplier applies to the frame share only) and installed parts take 25% in total, split equally across every installed slot part and the fixed PDU; empty slots take no share. The 75/25 shares are provisional values, not final. Confirmed 30 December 2026. |
+| D-130 | Section 9.1 failure rule: condition warnings occur at 80%, 50%, and 30% for the frame and each installed part separately; the satellite is lost when all eight slots and the fixed PDU are below 10% condition (destroyed parts and empty slots count as below 10%; the frame is excluded and keeps its own 0% loss rule). The check runs continuously while flying after any condition change. Launch is not refused; the satellite is lost in flight when the check runs. Confirmed 30 December 2026. |
+| D-131 | Provisional rules confirmed: the New Run starter stock values; the last-satellite dismantle guard; the fixed PDU requirement for launch; and station-only repair of a surviving fixed PDU (no emergency in-flight PDU repair), with a destroyed PDU replaced by a built spare. Confirmed 30 December 2026. |
+| D-132 | Quitting during an active flight (including closing the window) marks the active satellite as lost debris and saves that before exit; the next start resumes at the station without it. Quitting from the station menu does not lose a satellite. Confirmed 30 December 2026. |
 
 ---
 
@@ -1300,7 +1310,7 @@ These questions are intentionally left open. They should be answered collaborati
 - What is the relationship between fuel-bank size, fuel mass, and total satellite mass?
 
 ## 17.6 Failure and recovery
-- The owner answered on 30 December 2026: condition warnings at 80%, 50%, and 30%, and satellite loss as the failure outcome. Which condition the warnings track, which parts count as "all installed components", when the check runs, and whether launch is refused remain open.
+- The owner answered on 30 December 2026 (D-129 to D-132): collision damage splits 75% frame / 25% installed parts split equally across installed slot parts and the fixed PDU; condition warnings at 80%, 50%, and 30% for each part separately; loss when all eight slots and the PDU are below 10%; quit during flight marks the active satellite lost. Final balance shares, recovery rates, and base-collision damage remain open.
 - Are fuel exhaustion and all components below 10% the only satellite-failure conditions?
 - What other collision or system failures can disable a satellite?
 - How long can a lost satellite remain recoverable, and at what rates do parts drift apart and degrade?
@@ -1374,10 +1384,13 @@ For future design and implementation work:
 
 # 20. Change log
 
-## 30 December 2026 — Owner answers on collision damage and the section 9.1 failure rule
+## 30 December 2026 — Owner answers on collision damage, failure warnings, provisional rules, and quit behaviour
 
-- Recorded owner answers: collision damage to installed parts uses a fixed share (D-129); the section 9.1 failure rule gives condition warnings at 80%, 50%, and 30%, and the outcome is satellite loss (D-130).
-- The focused follow-up questions cover the share size and split, the scrap-mix multiplier scope, the warning target, the component set for the loss check, the check timing, and whether launch is refused. The provisional rules that were not in the D-125 list (starter stock, last-satellite dismantle guard, PDU repair, PDU launch requirement, quit during flight) are also sent for confirmation.
+- Recorded owner answers (D-129 to D-132): one collision splits its damage 75% to the frame (scrap-mix multiplier on the frame share only) and 25% to installed parts, split equally across the eight slot parts and the fixed PDU (D-129); condition warnings at 80%, 50%, and 30% for the frame and each part separately, with satellite loss when all eight slots and the PDU are below 10% (destroyed parts and empty slots count; the frame is excluded), checked continuously while flying, and launch is not refused (D-130); New Run starter stock, the last-satellite dismantle guard, and the PDU launch requirement are confirmed, and the fixed PDU is station-repair only with no emergency in-flight repair (D-131); quit during flight marks the active satellite as lost debris in the save (D-132).
+- Implemented in the core, controller, and QML: `collisionDamageSplit` and `BaseCampaign::applyCollisionDamage`, `conditionWarningLevel`, `allInstalledComponentsBelowFailureCondition`, `SimulationController::updateConditionWarnings` and `evaluateFlightFailure`, station-only PDU repair (the PDU emergency repair API was removed), and `prepareForQuit`/`quitApplication` plus the QML window `onClosing` hook. Collision messages now name damaged parts and destroyed parts; part destruction and emergency repair on installed slot parts are reachable in play.
+- PROVISIONAL implementation values (not final): collision shares 75% frame and 25% installed parts; warning thresholds 80/50/30%; failure threshold below 10% condition. These are easy to replace.
+- Balance consequence to note (not a design change): with the provisional 75/25 split across nine installed parts, the frame reaches 0% long before installed parts reach the warning bands (about 3.7% installed-part loss when the frame is destroyed). The all-components-below-10% loss rule and installed-part warnings therefore need another damage source or a later balance change to occur through collisions alone.
+- Tests: core tests cover the 75/25 split, equal part share, empty slots, scrap-mix scope, part destruction, frame cap, warning bands, and the failure rule; controller tests cover split collision wear, per-part warnings, the all-parts loss rule, launch with failing parts, PDU emergency-repair exclusion, and quit-during-flight save/loss. Local checks on the branch: 26 of 26 CTest tests, 33 controller test cases, 11 QML tests, offscreen smoke OK, local WebAssembly build OK. CI on the pushed head is checked after the push.
 - Achievements and Easter eggs content, final balance values, and base power/upkeep/failure rules remain open for an owner brainstorm.
 
 ## 29 December 2026 — Milestone C controller/QML wiring and provisional values
@@ -1388,7 +1401,7 @@ For future design and implementation work:
 - Implemented confirmed menu and docking rules (30 December 2026, branch `feature/milestone-c-menu-fixes`): the top bar has a SETTINGS placeholder button and the main station menu lists Hangar, Construction shop, Achievements, Easter eggs, Launch first, followed by Base Storage / Cargo Transfer, Save, New Run, and Quit (D-088, D-123). Docking opens the Base Storage / Cargo Transfer panel automatically (D-122). Settings is refused with a message during an active flight. Controller tests cover the menu order, the Settings placeholder and the automatic docking screen.
 - Completed the construction loop in the station menu: the construction shop lists compatible stored parts for each empty slot, removes installed parts back to storage, and the root menu has a base storage / cargo transfer panel showing all stored materials and loose parts. A Settings placeholder item exists in the main menu.
 - The replacement-PDU install item appears only when the active satellite has no PDU (a constructed frame arrives with its fixed PDU fitted). The in-flight footer shows frame condition with one decimal.
-- Known prototype reachability limits (not design decisions): collisions damage only the frame (D-126), so emergency repair on installed parts has no damaged part to act on in normal flight yet; the prototype field yields only CPU, solar-panel, and battery parts, so after losing the last launch-ready satellite only New Run is available (the five other slot part types have no replacement source yet). Lost-satellite debris objects are generated and recoverable once another launch-ready satellite flies. The provisional save format stores campaign time and lost-satellite debris records, so debris keeps drifting and degrading after a load.
+- Known prototype reachability limits (not design decisions): the prototype field yields only CPU, solar-panel, and battery parts, so after losing the last launch-ready satellite only New Run is available (the five other slot part types have no replacement source yet). Collisions now damage installed parts through the D-129 split; under the provisional 75/25 shares the frame still reaches 0% first. Lost-satellite debris objects are generated and recoverable once another launch-ready satellite flies. The provisional save format stores campaign time and lost-satellite debris records, so debris keeps drifting and degrading after a load.
 - Achievements, Easter eggs, and Settings screens are placeholders only; their content remains open.
 - Local verification (not committed): the controller and core were built and run with g++ against temporary Qt stub headers. A live flight run confirmed first salvage (3.5 kg at about 350 simulated seconds), collision damage from close passes of the large wrecks (frame fell to 89.4%), automatic docking at about 5068 simulated seconds, cargo unload, save, base drain, and the storage panel; a station large repair then restored the frame to 100%. A multi-flight run (ten coasting flights without repairs) wore the frame from 100% to 0% and triggered the lost-satellite transition on flight 10 (SIGNAL LOST, empty hangar, launch screen shows NO SATELLITE, save and backup written). On 29 December 2026 the branch was also built and tested locally with a real Qt 6.8.3 toolchain: the native build succeeded, CTest passed 26 of 26 tests (including the Qt Test controller suite and the Qt Quick Test keyboard-handler suite with 11 passed), and the app stayed up for the 5-second offscreen startup check with no QML errors. The build defines QT_NO_KEYWORDS because the Qt-free core uses `slots` as a struct member name. The provisional save format now stores campaign time and lost-satellite debris records. The WebAssembly build with Qt 6.8.3 wasm_singlethread and Emscripten 3.1.56 also succeeded locally and produced all five runtime files; headless-Chrome browser checks were not run locally. A menu harness covered save/backup/load, spare-PDU build, dismantle, fit and remove parts, launch, New Run confirmation, and emergency repair. Real Qt/WebAssembly CI validation on the pushed head is still required.
 

@@ -797,6 +797,9 @@ void SimulationController::resetPrototypeNavigationState()
     salvageField_ = core::buildPrototypeSalvageField();
     addLostSalvageToField();
     emergencyTracker_.reset();
+    frameWarningLevel_ = 0;
+    slotWarningLevels_.fill(0);
+    pduWarningLevel_ = 0;
     collisionLatch_.clear();
     activeTransferPreview_ = core::TransferTrajectoryPreview{};
     hasActiveTransferPreview_ = false;
@@ -1083,6 +1086,8 @@ void SimulationController::deploySatellite()
     Q_EMIT navigationChanged();
     Q_EMIT flightStatusChanged();
     Q_EMIT salvageChanged();
+    updateConditionWarnings();
+    evaluateFlightFailure();
 }
 
 void SimulationController::startSimulation()
@@ -1524,8 +1529,18 @@ void SimulationController::loadSavedCampaign()
     Q_EMIT campaignChanged();
 }
 
+void SimulationController::prepareForQuit()
+{
+    if (state_ == State::Running || state_ == State::Paused) {
+        // D-132: quitting during an active flight loses the active satellite.
+        // Mark it as lost debris and save that before the application exits.
+        loseActiveSatellite();
+    }
+}
+
 void SimulationController::quitApplication()
 {
+    prepareForQuit();
     QCoreApplication::quit();
 }
 
@@ -2306,13 +2321,32 @@ void SimulationController::handleCollisionCheck()
             const double relativeVy = runtime_.state().velocityKmPerSecond.y
                 - contact.velocityKmPerSecond.y;
             const double relativeSpeed = std::hypot(relativeVx, relativeVy);
-            const double loss =
-                campaign_.applyCollisionToFrame(*active, relativeSpeed);
-            if (loss > 0.0) {
-                setFlightComputerMessage(
+            // D-129: the collision splits its damage between the frame and the
+            // installed parts. D-130: the part share goes to the frame and each
+            // installed part; each part's condition warning is checked below.
+            const core::CollisionDamageResult damage =
+                campaign_.applyCollisionDamage(*active, relativeSpeed);
+            if (damage.frameLoss > 0.0 || damage.damagedParts > 0) {
+                QString message =
                     QStringLiteral("IMPACT: %1. FRAME CONDITION -%2%.")
                         .arg(QString::fromStdString(contact.name))
-                        .arg(loss * 100.0, 0, 'f', 1));
+                        .arg(damage.frameLoss * 100.0, 0, 'f', 1);
+                if (damage.damagedParts > 0
+                    && damage.installedPartLossPerPart > 0.0) {
+                    message += QStringLiteral(" %1 INSTALLED PART(S) TAKING -%2% EACH.")
+                        .arg(damage.damagedParts)
+                        .arg(damage.installedPartLossPerPart * 100.0, 0, 'f', 2);
+                }
+                if (damage.destroyedParts > 0) {
+                    QStringList names;
+                    for (const std::string &name : damage.destroyedPartNames) {
+                        names << QString::fromStdString(name).toUpper();
+                    }
+                    message += QStringLiteral(" DESTROYED: %1.")
+                        .arg(names.join(QStringLiteral(", ")));
+                }
+                setFlightComputerMessage(message);
+                updateConditionWarnings();
                 Q_EMIT campaignChanged();
             }
             if (!(active->frameCondition > 0.0)) {
@@ -2322,6 +2356,63 @@ void SimulationController::handleCollisionCheck()
         } else if (contact.distanceKm > core::provisional::CollisionRadiusKm * 1.5) {
             collisionLatch_.erase(contact.id);
         }
+    }
+    // D-130: the all-components-below-10% check runs continuously while flying.
+    evaluateFlightFailure();
+}
+
+void SimulationController::updateConditionWarnings()
+{
+    const core::HangarSatellite *active = campaign_.activeSatellite();
+    if (active == nullptr) {
+        return;
+    }
+    QStringList warnings;
+    auto check = [&warnings](const QString &name, double condition,
+                             int &storedLevel, bool present) {
+        if (!present) {
+            storedLevel = 0;
+            return;
+        }
+        const int level = core::conditionWarningLevel(condition);
+        if (level > storedLevel) {
+            warnings << QStringLiteral("%1 AT %2% (BELOW %3%)")
+                .arg(name)
+                .arg(condition * 100.0, 0, 'f', 0)
+                .arg(core::provisional::ConditionWarningThresholds[
+                         static_cast<std::size_t>(level - 1)] * 100.0,
+                     0, 'f', 0);
+        }
+        storedLevel = level;
+    };
+    check(QStringLiteral("FRAME"), active->frameCondition,
+          frameWarningLevel_, true);
+    for (std::size_t index = 0; index < active->slots.size(); ++index) {
+        const bool present = active->slots[index].has_value();
+        check(present ? componentDisplayName(*active->slots[index]).toUpper()
+                      : QString(),
+              present ? active->slots[index]->condition : 0.0,
+              slotWarningLevels_[index], present);
+    }
+    check(QStringLiteral("PDU"),
+          active->pdu.has_value() ? active->pdu->condition : 0.0,
+          pduWarningLevel_, active->pdu.has_value());
+    if (!warnings.isEmpty()) {
+        setFlightComputerMessage(
+            QStringLiteral("CONDITION WARNING: %1.")
+                .arg(warnings.join(QStringLiteral("; "))));
+    }
+}
+
+void SimulationController::evaluateFlightFailure()
+{
+    if (state_ != State::Running && state_ != State::Paused) {
+        return;
+    }
+    const core::HangarSatellite *active = campaign_.activeSatellite();
+    if (active != nullptr
+        && core::allInstalledComponentsBelowFailureCondition(*active)) {
+        loseActiveSatellite();
     }
 }
 
@@ -2361,6 +2452,65 @@ void SimulationController::runCollisionCheckForTest()
 {
     handleCollisionCheck();
 }
+
+void SimulationController::setFrameConditionForTest(double condition)
+{
+    core::HangarSatellite *active = campaign_.activeSatellite();
+    if (active != nullptr && std::isfinite(condition)) {
+        active->frameCondition =
+            std::clamp(condition, 0.0, active->frameMaxCondition());
+    }
+}
+
+void SimulationController::setPartConditionsForTest(
+    double slotCondition,
+    double pduCondition)
+{
+    core::HangarSatellite *active = campaign_.activeSatellite();
+    if (active == nullptr) {
+        return;
+    }
+    if (std::isfinite(slotCondition)) {
+        for (auto &slot : active->slots) {
+            if (slot.has_value()) {
+                slot->condition = std::clamp(slotCondition, 0.0, 1.0);
+            }
+        }
+    }
+    if (active->pdu.has_value() && std::isfinite(pduCondition)) {
+        active->pdu->condition = std::clamp(pduCondition, 0.0, 1.0);
+    }
+}
+
+double SimulationController::slotConditionForTest(int slotIndex) const
+{
+    const core::HangarSatellite *active = campaign_.activeSatellite();
+    if (active == nullptr || slotIndex < 0
+        || static_cast<std::size_t>(slotIndex) >= active->slots.size()) {
+        return 0.0;
+    }
+    const auto &slot = active->slots[static_cast<std::size_t>(slotIndex)];
+    return slot.has_value() ? slot->condition : 0.0;
+}
+
+double SimulationController::pduConditionForTest() const
+{
+    const core::HangarSatellite *active = campaign_.activeSatellite();
+    return active != nullptr && active->pdu.has_value()
+        ? active->pdu->condition
+        : 0.0;
+}
+
+void SimulationController::evaluateFlightChecksForTest()
+{
+    updateConditionWarnings();
+    evaluateFlightFailure();
+}
+
+void SimulationController::prepareQuitForTest()
+{
+    prepareForQuit();
+}
 #endif
 
 void SimulationController::emergencyRepair()
@@ -2385,15 +2535,9 @@ void SimulationController::emergencyRepair()
             bestSlot = static_cast<int>(index);
         }
     }
-    bool repairPdu = false;
-    if (active->pdu.has_value() && !emergencyTracker_.pduUsed
-        && active->pdu->condition < bestCondition) {
-        bestCondition = active->pdu->condition;
-        repairPdu = true;
-    }
     std::string error;
     bool repaired = false;
-    if (bestSlot >= 0 && !repairPdu) {
+    if (bestSlot >= 0) {
         repaired = campaign_.emergencyRepairSlotComponent(
             *active, static_cast<std::size_t>(bestSlot), cargoHold_,
             emergencyTracker_, &error);
@@ -2406,18 +2550,13 @@ void SimulationController::emergencyRepair()
                              *active->slots[static_cast<std::size_t>(bestSlot)]).toUpper())
                     .arg(condition * 100.0, 0, 'f', 0));
         }
-    } else if (repairPdu) {
-        repaired = campaign_.emergencyRepairPdu(
-            *active, cargoHold_, emergencyTracker_, &error);
-        if (repaired) {
-            setFlightComputerMessage(
-                QStringLiteral("EMERGENCY REPAIR: PDU NOW AT %1%. ONE REPAIR PER PART PER FLIGHT.")
-                    .arg(active->pdu->condition * 100.0, 0, 'f', 0));
-        }
     } else {
+        // D-131: the fixed PDU is station-repair only. Destroyed parts leave
+        // empty slots and must be replaced.
         error = "Nothing damaged that can still be repaired this flight.";
     }
     if (repaired) {
+        updateConditionWarnings();
         updateSalvagePresentation();
         Q_EMIT campaignChanged();
         Q_EMIT salvageChanged();

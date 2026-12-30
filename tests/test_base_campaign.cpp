@@ -196,29 +196,102 @@ void testCollisionDamageUsesSpeedAndVariant()
                                         FrameVariant::StandardMetal), 0.0),
             "non-finite speed is ignored");
 
+    const CollisionDamageSplit zeroSplit =
+        collisionDamageSplit(0.0, FrameVariant::StandardMetal);
+    require(near(zeroSplit.frameLoss, 0.0)
+                && near(zeroSplit.installedPartsTotal, 0.0),
+            "zero relative speed causes no split damage");
+
+    const CollisionDamageSplit reference =
+        collisionDamageSplit(2.0, FrameVariant::StandardMetal);
+    require(near(reference.frameLoss,
+                 provisional::CollisionDamageAtReferenceSpeed
+                     * provisional::CollisionFrameShare),
+            "the frame takes its fixed share of the reference hit");
+    require(near(reference.installedPartsTotal,
+                 provisional::CollisionDamageAtReferenceSpeed
+                     * provisional::CollisionInstalledPartsShare),
+            "installed parts take their fixed share of the reference hit");
+    require(near(reference.frameLoss + reference.installedPartsTotal,
+                 provisional::CollisionDamageAtReferenceSpeed),
+            "the collision split adds up to the full hit");
+
     const double slow = collisionConditionLoss(1.0, FrameVariant::StandardMetal);
     const double fast = collisionConditionLoss(2.0, FrameVariant::StandardMetal);
     require(fast > slow && slow > 0.0, "faster impacts cause more damage");
-    require(near(fast, provisional::CollisionDamageAtReferenceSpeed),
-            "reference speed causes the calibrated damage");
 
-    const double standard = collisionConditionLoss(2.0, FrameVariant::StandardMetal);
-    const double scrap = collisionConditionLoss(2.0, FrameVariant::ScrapMix);
-    require(scrap > standard, "the scrap mix frame takes more impact damage");
+    const CollisionDamageSplit standard =
+        collisionDamageSplit(2.0, FrameVariant::StandardMetal);
+    const CollisionDamageSplit scrap =
+        collisionDamageSplit(2.0, FrameVariant::ScrapMix);
+    require(scrap.frameLoss > standard.frameLoss,
+            "the scrap mix frame takes more impact damage");
+    require(near(scrap.installedPartsTotal, standard.installedPartsTotal),
+            "the scrap-mix multiplier applies to the frame share only");
 
-    HangarSatellite satellite = createStarterSatellite();
-    const double applied = collisionConditionLoss(2.0, FrameVariant::StandardMetal);
+    // A collision splits its damage across the frame, the eight slot parts,
+    // and the fixed PDU (D-129).
     BaseCampaign campaign;
-    require(near(campaign.applyCollisionToFrame(satellite, 2.0), applied),
-            "collision applies the speed-based loss to the frame");
-    require(near(satellite.frameCondition, 1.0 - applied), "frame condition drops");
-    require(satellite.isLaunchReady(), "a lightly damaged frame can still launch");
+    HangarSatellite &satellite = *campaign.activeSatellite();
+    const double frameBefore = satellite.frameCondition;
+    const CollisionDamageResult result =
+        campaign.applyCollisionDamage(satellite, 2.0);
+    require(near(result.frameLoss, standard.frameLoss),
+            "the frame takes its share of the hit");
+    require(near(satellite.frameCondition, frameBefore - standard.frameLoss),
+            "frame condition drops by the frame share");
+    require(result.damagedParts == 9,
+            "all eight slot parts and the PDU take the installed-part share");
+    const double expectedPerPart = standard.installedPartsTotal / 9.0;
+    require(near(result.installedPartLossPerPart, expectedPerPart),
+            "the installed-part share is split equally");
+    require(near(satellite.slots[0]->condition, 1.0 - expectedPerPart),
+            "a slot part loses its equal share");
+    require(near(satellite.pdu->condition, 1.0 - expectedPerPart),
+            "the fixed PDU loses its equal share");
+    require(result.destroyedParts == 0, "a reference hit destroys no parts");
+    require(satellite.isLaunchReady(), "a lightly damaged satellite can still launch");
 
-    const double remainingCondition = satellite.frameCondition;
-    require(near(campaign.applyCollisionToFrame(satellite, 100.0), remainingCondition),
+    // Empty slots take no share: with two slot parts and no PDU, the share is
+    // split over the two installed parts only.
+    HangarSatellite partial = createEmptySatellite(
+        FrameVariant::StandardMetal, "partial", "PARTIAL");
+    partial.pdu.reset();
+    partial.slots[0] = part("partial-cpu", ComponentFamily::Cpu);
+    partial.slots[1] = part("partial-thruster", ComponentFamily::Thruster);
+    const CollisionDamageResult partialResult =
+        campaign.applyCollisionDamage(partial, 2.0);
+    require(partialResult.damagedParts == 2,
+            "empty slots take no collision share");
+    require(!partial.slots[2].has_value(), "an empty slot stays empty");
+    require(near(partial.slots[0]->condition,
+                 1.0 - standard.installedPartsTotal / 2.0),
+            "the installed-part share is split over the installed parts only");
+
+    // A part that reaches 0% condition is destroyed (D-127) and named.
+    HangarSatellite fragile = createStarterSatellite();
+    for (auto &slot : fragile.slots) {
+        slot->condition = 0.001;
+    }
+    fragile.pdu->condition = 0.001;
+    const CollisionDamageResult destroyed =
+        campaign.applyCollisionDamage(fragile, 2.0);
+    require(destroyed.destroyedParts == 9,
+            "a collision can destroy every installed part");
+    require(destroyed.destroyedPartNames.size() == 9,
+            "destroyed parts are reported by name");
+    require(!fragile.slots[0].has_value() && !fragile.pdu.has_value(),
+            "destroyed parts leave their slots");
+
+    // A severe collision is capped at the remaining frame condition.
+    HangarSatellite heavy = createStarterSatellite();
+    heavy.frameCondition = 0.05;
+    const CollisionDamageResult heavyResult =
+        campaign.applyCollisionDamage(heavy, 100.0);
+    require(near(heavyResult.frameLoss, 0.05),
             "a severe collision is capped at the remaining frame condition");
-    require(near(satellite.frameCondition, 0.0), "frame condition cannot go below zero");
-    require(!satellite.isLaunchReady(), "a destroyed frame cannot launch");
+    require(near(heavy.frameCondition, 0.0), "frame condition cannot go below zero");
+    require(!heavy.isLaunchReady(), "a destroyed frame cannot launch");
 }
 
 void testCargoUnloadAndPreparationKit()
@@ -488,20 +561,68 @@ void testEmergencyInFlightRepair()
     require(campaign.emergencyRepairSlotComponent(satellite, 2, cargo, tracker, &error),
             "a new flight resets the emergency repair limit");
 
-    // Frame is excluded: there is no emergency frame repair API, and the frame
-    // cannot be damaged and repaired through component helpers.
-    satellite.pdu->condition = 0.50;
-    require(!campaign.emergencyRepairPdu(satellite, cargo, tracker, &error),
-            "PDU emergency repair also needs onboard stock");
-    require(cargo.addMaterial(CargoMaterial::OrdinaryMetal, 1.0),
-            "onboard ordinary metal is stored");
-    CargoHold emptyCargo(20.0);
-    require(campaign.emergencyRepairPdu(satellite, cargo, tracker, &error),
-            "PDU emergency repair succeeds with onboard stock");
-    require(tracker.pduUsed, "PDU emergency repair is tracked separately");
-    satellite.pdu->condition = 0.50;
-    require(!campaign.emergencyRepairPdu(satellite, emptyCargo, tracker, &error),
-            "PDU emergency repair is limited to once per flight");
+    // Frame and fixed PDU are excluded: the frame cannot be repaired in
+    // flight, and the PDU is station-repair only (D-131). Station PDU repair
+    // is covered in testStationRepairs.
+    require(satellite.pdu.has_value() && near(satellite.pdu->condition, 1.0),
+            "emergency slot repair leaves the fixed PDU untouched");
+}
+
+void testConditionWarningsAndFailureRule()
+{
+    require(conditionWarningLevel(1.0) == 0,
+            "full condition is above the warning bands");
+    require(conditionWarningLevel(0.81) == 0, "above 80% has no warning");
+    require(conditionWarningLevel(0.80) == 1, "80% or below is the first warning");
+    require(conditionWarningLevel(0.65) == 1,
+            "between 80% and 50% stays in the first band");
+    require(conditionWarningLevel(0.50) == 2, "50% or below is the second warning");
+    require(conditionWarningLevel(0.31) == 2,
+            "between 50% and 30% stays in the second band");
+    require(conditionWarningLevel(0.30) == 3, "30% or below is the third warning");
+    require(conditionWarningLevel(0.05) == 3, "below 30% stays in the third band");
+    require(conditionWarningLevel(std::numeric_limits<double>::quiet_NaN()) == 0,
+            "non-finite condition has no warning");
+
+    HangarSatellite satellite = createStarterSatellite();
+    require(!allInstalledComponentsBelowFailureCondition(satellite),
+            "a full satellite does not meet the failure rule");
+    for (auto &slot : satellite.slots) {
+        slot->condition = 0.09;
+    }
+    satellite.pdu->condition = 0.09;
+    require(allInstalledComponentsBelowFailureCondition(satellite),
+            "all slot parts and the PDU below 10% meet the failure rule");
+
+    satellite.pdu->condition = 0.10;
+    require(!allInstalledComponentsBelowFailureCondition(satellite),
+            "a PDU at exactly 10% is not below 10%");
+    satellite.pdu->condition = 0.09;
+    satellite.slots[3]->condition = 0.10;
+    require(!allInstalledComponentsBelowFailureCondition(satellite),
+            "one slot part at exactly 10% is not below 10%");
+    satellite.slots[3].reset();
+    require(allInstalledComponentsBelowFailureCondition(satellite),
+            "an empty slot counts as below 10%");
+    satellite.pdu.reset();
+    require(allInstalledComponentsBelowFailureCondition(satellite),
+            "a missing PDU counts as below 10%");
+
+    // The frame is not part of this check; it has its own 0% loss rule.
+    HangarSatellite healthyParts = createStarterSatellite();
+    healthyParts.frameCondition = 0.0;
+    require(!allInstalledComponentsBelowFailureCondition(healthyParts),
+            "the frame condition does not trigger the all-components rule");
+    satellite.pdu = makeStarterComponent(StarterPduDefinitionId);
+    satellite.pdu->condition = 0.06;
+    for (auto &slot : satellite.slots) {
+        if (slot.has_value()) {
+            slot->condition = 0.06;
+        }
+    }
+    satellite.frameCondition = 1.0;
+    require(allInstalledComponentsBelowFailureCondition(satellite),
+            "the all-components rule ignores a healthy frame");
 }
 
 void testZeroConditionDestructionAndBaseDrain()
@@ -1037,6 +1158,7 @@ int main()
     testTypedSlotsAndLaunchRule();
     testConstructionRecipesAndVariants();
     testCollisionDamageUsesSpeedAndVariant();
+    testConditionWarningsAndFailureRule();
     testCargoUnloadAndPreparationKit();
     testDismantlingAndHangar();
     testStationRepairs();
