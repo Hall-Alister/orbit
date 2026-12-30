@@ -2507,6 +2507,35 @@ void SimulationController::evaluateFlightChecksForTest()
     evaluateFlightFailure();
 }
 
+int SimulationController::captureSalvageAtForTest(double xKm, double yKm)
+{
+    if ((state_ != State::Running && state_ != State::Paused)
+        || !std::isfinite(xKm) || !std::isfinite(yKm)) {
+        return 0;
+    }
+    core::OrbitalState captureState = runtime_.state();
+    captureState.positionKm = {xKm, yKm};
+    std::vector<core::SalvageEvent> events;
+    if (!salvageField_.processCapturePasses(
+            captureState, salvageSettings_.captureRadiusKm,
+            cargoHold_, events)) {
+        return 0;
+    }
+    if (!events.empty()) {
+        handleSalvageEvents(events);
+        updateSalvagePresentation();
+        Q_EMIT salvageChanged();
+    }
+    return static_cast<int>(events.size());
+}
+
+void SimulationController::dockAtStationForTest()
+{
+    if (state_ == State::Running || state_ == State::Paused) {
+        dockAtStation();
+    }
+}
+
 void SimulationController::prepareQuitForTest()
 {
     prepareForQuit();

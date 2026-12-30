@@ -283,8 +283,8 @@ void testPrototypeFieldIsDeterministicAndStartsWithSmallAndLargeDebris()
 {
     SalvageField first = buildPrototypeSalvageField();
     SalvageField second = buildPrototypeSalvageField();
-    require(first.size() == 4 && second.size() == 4,
-            "prototype field has four deterministic objects");
+    require(first.size() == 9 && second.size() == 9,
+            "prototype field has nine deterministic engineering objects");
 
     const OrbitalState satellite = circularState();
     const auto firstContacts = first.contacts(satellite.positionKm);
@@ -346,7 +346,7 @@ void testPrototypeFieldIsDeterministicAndStartsWithSmallAndLargeDebris()
     }
     require(capturedPanel, "solar panel shard is captured on the first pass");
     require(elapsed < 900.0, "the first pass happens within the first orbit");
-    require(first.size() < 4, "captured prototype debris is removed");
+    require(first.size() < 9, "captured prototype debris is removed");
     require(cargo.totalMassKg() > 0.0,
             "prototype capture puts salvage in cargo");
 }

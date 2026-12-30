@@ -13,6 +13,11 @@ constexpr std::uint64_t SmallPanelShardId = 1001;
 constexpr std::uint64_t SmallAvionicsId = 1002;
 constexpr std::uint64_t LargeTrussId = 1003;
 constexpr std::uint64_t LargeBatteryCaskId = 1004;
+constexpr std::uint64_t ThrusterDebrisId = 1005;
+constexpr std::uint64_t FuelTankDebrisId = 1006;
+constexpr std::uint64_t ScoopDebrisId = 1007;
+constexpr std::uint64_t CablesDebrisId = 1008;
+constexpr std::uint64_t InsulationDebrisId = 1009;
 
 // Prototype deployment orbit radius. Debris orbits cross this radius at a
 // clear angle and have different periods from the satellite, so debris does
@@ -175,6 +180,77 @@ SalvageField buildPrototypeSalvageField()
                 0.45, 0.50, 3.0))
     };
     (void)field.add(LargeBatteryCaskId, std::move(batteryCask));
+
+    // Provisional engineering test scenario additions (D-125): these small,
+    // deterministic crossings make every first-version slot family
+    // recoverable. Values are test content, not final salvage rules/balance.
+    SalvageObjectDefinition thruster;
+    thruster.name = "Thruster Assembly";
+    thruster.sizeClass = DebrisSizeClass::Small;
+    thruster.state = crossingOrbit(7600.0, 0.08, 342.0, -1.0);
+    thruster.passYields = {
+        materialYieldWithComponent(
+            {{CargoMaterial::ScrapMetal, 1.0}},
+            prototypeComponent(
+                "Salvaged Thruster", ComponentFamily::Thruster,
+                0.45, 0.55, 14.0))
+    };
+    (void)field.add(ThrusterDebrisId, std::move(thruster));
+
+    SalvageObjectDefinition fuelTank;
+    fuelTank.name = "Fuel Tank Section";
+    fuelTank.sizeClass = DebrisSizeClass::Small;
+    fuelTank.state = crossingOrbit(7700.0, 0.09, 334.0, -1.0);
+    fuelTank.passYields = {
+        materialYieldWithComponent(
+            {
+                {CargoMaterial::OrdinaryMetal, 4.0},
+                {CargoMaterial::Electronics, 1.0},
+            },
+            prototypeComponent(
+                "Salvaged Fuel Tank", ComponentFamily::FuelTank,
+                0.45, 0.55, 8.0))
+    };
+    (void)field.add(FuelTankDebrisId, std::move(fuelTank));
+
+    SalvageObjectDefinition scoop;
+    scoop.name = "Collection Scoop";
+    scoop.sizeClass = DebrisSizeClass::Small;
+    scoop.state = crossingOrbit(7500.0, 0.07, 326.0, -1.0);
+    scoop.passYields = {
+        materialYieldWithComponent(
+            {{CargoMaterial::ScrapMetal, 1.0}},
+            prototypeComponent(
+                "Salvaged Collection Scoop", ComponentFamily::CollectionScoop,
+                0.45, 0.55, 6.0))
+    };
+    (void)field.add(ScoopDebrisId, std::move(scoop));
+
+    SalvageObjectDefinition cables;
+    cables.name = "Cable Harness";
+    cables.sizeClass = DebrisSizeClass::Small;
+    cables.state = crossingOrbit(7650.0, 0.08, 318.0, -1.0);
+    cables.passYields = {
+        materialYieldWithComponent(
+            {{CargoMaterial::Cables, 1.0}},
+            prototypeComponent(
+                "Salvaged Cable Harness", ComponentFamily::Cables,
+                0.45, 0.55, 1.5))
+    };
+    (void)field.add(CablesDebrisId, std::move(cables));
+
+    SalvageObjectDefinition insulation;
+    insulation.name = "Insulation Blanket";
+    insulation.sizeClass = DebrisSizeClass::Small;
+    insulation.state = crossingOrbit(7750.0, 0.10, 310.0, -1.0);
+    insulation.passYields = {
+        materialYieldWithComponent(
+            {{CargoMaterial::Insulation, 1.0}},
+            prototypeComponent(
+                "Salvaged Insulation Blanket", ComponentFamily::Insulation,
+                0.45, 0.55, 2.0))
+    };
+    (void)field.add(InsulationDebrisId, std::move(insulation));
 
     return field;
 }

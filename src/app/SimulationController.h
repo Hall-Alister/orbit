@@ -232,6 +232,8 @@ public:
     [[nodiscard]] double slotConditionForTest(int slotIndex) const;
     [[nodiscard]] double pduConditionForTest() const;
     void evaluateFlightChecksForTest();
+    int captureSalvageAtForTest(double xKm, double yKm);
+    void dockAtStationForTest();
     void prepareQuitForTest();
 #endif
 

@@ -17,9 +17,10 @@ struct PrototypeSalvageSettings final {
 // Large prototype objects use a fixed three-pass placeholder recovery count.
 inline constexpr int PrototypeLargeDebrisPassCount = 3;
 
-// Builds the small deterministic prototype debris field used by the playable
-// slice. It contains small and large objects, raw-material yields, and a few
-// component instances. Values and positions are engineering placeholders.
+// Builds the deterministic prototype engineering test scenario used by the
+// playable slice. It contains all eight first-version slot component
+// families, raw materials, and small/large objects. Contents, values, and
+// positions are D-125 placeholders, not final salvage rules or balance.
 [[nodiscard]] SalvageField buildPrototypeSalvageField();
 
 } // namespace orbit::core

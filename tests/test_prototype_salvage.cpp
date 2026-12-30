@@ -2,10 +2,12 @@
 #include "core/OrbitalSimulation.h"
 #include "core/PrototypeSalvage.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
 #include <map>
+#include <set>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -29,7 +31,7 @@ void require(bool condition, std::string_view message)
 void testDebrisDoesNotTravelWithSatellite()
 {
     SalvageField field = buildPrototypeSalvageField();
-    require(field.size() == 4, "the prototype field has four objects");
+    require(field.size() == 9, "the provisional test field has nine objects");
 
     const double mu =
         OrbitalSimulation::EarthGravitationalParameterKm3PerSecond2;
@@ -78,15 +80,92 @@ void testDebrisDoesNotTravelWithSatellite()
     // The remaining large wrecks must have separated from the satellite; if
     // debris travelled with the satellite, the distance would stay small.
     const auto contacts = field.contacts(satellite.positionKm);
-    require(contacts.size() == 2, "the two large wrecks remain");
+    require(contacts.size() >= 2,
+            "large wrecks and later deterministic crossings remain");
+    bool solarTrussRemains = false;
+    bool batteryCaskRemains = false;
     for (const auto &contact : contacts) {
+        if (contact.sizeClass != DebrisSizeClass::Large) {
+            continue;
+        }
+        if (contact.name == "Solar Truss Wreck") {
+            solarTrussRemains = true;
+        } else if (contact.name == "Battery Cask Wreck") {
+            batteryCaskRemains = true;
+        }
         require(contact.distanceKm > 500.0,
-                "debris leaves the capture envelope and separates from the satellite");
+                "large debris separates after a capture pass");
         require(contact.passesCompleted == 1,
                 "large wrecks keep one pass after the satellite moves on");
         require(!contact.inCaptureEnvelope,
                 "large wrecks are outside the capture envelope after the pass");
     }
+    require(solarTrussRemains && batteryCaskRemains,
+            "the two original large wrecks remain after their first pass");
+}
+
+void testEverySlotFamilyAndPreparationMaterialsAreRecoverable()
+{
+    using Family = ComponentFamily;
+    SalvageField field = buildPrototypeSalvageField();
+    CargoHold cargo(20.0);
+    std::set<Family> recoveredFamilies;
+    double recoveredTotalKg = 0.0;
+    double maxCargoLoadKg = 0.0;
+    double recoveredScrapKg = 0.0;
+    double recoveredOrdinaryMetalKg = 0.0;
+    double recoveredElectronicsKg = 0.0;
+    const auto objects = field.contacts({0.0, 0.0});
+
+    for (const SalvageContactSnapshot &object : objects) {
+        // Repeated deterministic entries stand in for separate orbits. Each
+        // pass still goes through SalvageField's capture and release latch.
+        for (int pass = 0; pass < object.passesRequired; ++pass) {
+            const OrbitalState outside{{1'000'000.0, 0.0}, {0.0, 0.0}};
+            std::vector<SalvageEvent> events;
+            require(field.processCapturePasses(outside, 400.0, cargo, events),
+                    "release hysteresis succeeds between test passes");
+            const OrbitalState atObject{object.positionKm, object.velocityKmPerSecond};
+            events.clear();
+            require(field.processCapturePasses(atObject, 400.0, cargo, events),
+                    "prototype object capture succeeds");
+            for (const SalvageEvent &event : events) {
+                if (event.type == SalvageEvent::Type::CargoFull) {
+                    maxCargoLoadKg = std::max(maxCargoLoadKg, cargo.totalMassKg());
+                    cargo.clear(); // model unloading between separate flights
+                    --pass; // retry the blocked pass after the release below
+                    break;
+                }
+                recoveredTotalKg += event.chunkMassKg;
+            }
+            for (const ComponentState &component : cargo.components().components()) {
+                recoveredFamilies.insert(component.family);
+            }
+            recoveredScrapKg += cargo.materialMassKg(CargoMaterial::ScrapMetal);
+            recoveredOrdinaryMetalKg += cargo.materialMassKg(CargoMaterial::OrdinaryMetal);
+            recoveredElectronicsKg += cargo.materialMassKg(CargoMaterial::Electronics);
+            maxCargoLoadKg = std::max(maxCargoLoadKg, cargo.totalMassKg());
+            // Each field object is its own convenient 20 kg flight load.
+            cargo.clear();
+        }
+    }
+
+    const std::set<Family> expected{
+        Family::Thruster, Family::FuelTank, Family::Cpu, Family::SolarPanel,
+        Family::Battery, Family::CollectionScoop, Family::Cables,
+        Family::Insulation};
+    require(recoveredFamilies == expected,
+            "all eight first-version slot families are recoverable");
+    require(recoveredTotalKg > 20.0,
+            "the whole deterministic field yields more than one cargo load");
+    require(maxCargoLoadKg <= 20.0,
+            "every recovered pass fits the provisional cargo limit");
+    require(recoveredScrapKg >= 5.0,
+            "field materials can cover the provisional preparation kit scrap");
+    require(recoveredOrdinaryMetalKg >= 4.0,
+            "field materials can cover the spare PDU metal recipe");
+    require(recoveredElectronicsKg >= 2.0,
+            "field materials can cover preparation and spare PDU electronics");
 }
 
 } // namespace
@@ -94,6 +173,7 @@ void testDebrisDoesNotTravelWithSatellite()
 int main()
 {
     testDebrisDoesNotTravelWithSatellite();
+    testEverySlotFamilyAndPreparationMaterialsAreRecoverable();
 
     std::cout << "All Orbit Janitor prototype salvage tests passed.\n";
     return EXIT_SUCCESS;

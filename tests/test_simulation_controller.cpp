@@ -45,6 +45,35 @@ QByteArray readWholeFile(const QString &path)
     return file.readAll();
 }
 
+bool captureNamedDebris(
+    orbit::app::SimulationController &controller,
+    const QString &name,
+    int passes = 1)
+{
+    for (int pass = 0; pass < passes; ++pass) {
+        QVariantMap target;
+        for (const QVariant &entry : controller.debrisContacts()) {
+            const QVariantMap contact = entry.toMap();
+            if (contact.value(QStringLiteral("name")).toString() == name) {
+                target = contact;
+                break;
+            }
+        }
+        if (target.isEmpty()
+            || controller.captureSalvageAtForTest(
+                   target.value(QStringLiteral("xKm")).toDouble(),
+                   target.value(QStringLiteral("yKm")).toDouble()) <= 0) {
+            return false;
+        }
+        if (passes > 1 && pass + 1 < passes) {
+            if (controller.captureSalvageAtForTest(1'000'000.0, 0.0) != 0) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 } // namespace
 
 class SimulationControllerTests final : public QObject {
@@ -72,7 +101,7 @@ private Q_SLOTS:
         QCOMPARE(controller.cargoMassKg(), 0.0);
         QCOMPARE(controller.cargoRemainingKg(), 20.0);
         QVERIFY(std::abs(controller.totalSatelliteMassKg() - 110.0) < 1e-12);
-        QCOMPARE(controller.debrisContacts().size(), 4);
+        QCOMPARE(controller.debrisContacts().size(), 9);
         QVERIFY(!controller.nearestDebrisName().isEmpty());
         QVERIFY(!controller.nearestDebrisDetail().isEmpty());
         QVERIFY(controller.cargoMaterialEntries().isEmpty());
@@ -154,7 +183,7 @@ private Q_SLOTS:
         QVERIFY(std::abs(controller.cargoMassKg() - 3.5) < 1e-9);
         QCOMPARE(controller.cargoMaterialEntries().size(), 2);
         QVERIFY(controller.cargoComponentEntries().isEmpty());
-        QCOMPARE(controller.debrisContacts().size(), 3);
+        QCOMPARE(controller.debrisContacts().size(), 8);
         QVERIFY(std::abs(
                     controller.cargoRemainingKg()
                     - (controller.cargoCapacityKg() - controller.cargoMassKg()))
@@ -170,12 +199,12 @@ private Q_SLOTS:
         QVERIFY(controller.nearestDebrisName() != QStringLiteral("Solar Panel Shard"));
 
         const QVariantList before = controller.debrisContacts();
-        QVERIFY(before.size() == 3);
+        QVERIFY(before.size() == 8);
         const double beforeX = before[0].toMap().value(QStringLiteral("xKm")).toDouble();
         const double beforeY = before[0].toMap().value(QStringLiteral("yKm")).toDouble();
         QTest::qWait(150);
         const QVariantList after = controller.debrisContacts();
-        QVERIFY(after.size() == 3);
+        QVERIFY(after.size() == 8);
         const double afterX = after[0].toMap().value(QStringLiteral("xKm")).toDouble();
         const double afterY = after[0].toMap().value(QStringLiteral("yKm")).toDouble();
         QVERIFY(beforeX != afterX || beforeY != afterY);
@@ -184,7 +213,7 @@ private Q_SLOTS:
         QCOMPARE(controller.cargoMassKg(), 0.0);
         QVERIFY(controller.cargoMaterialEntries().isEmpty());
         QVERIFY(controller.cargoComponentEntries().isEmpty());
-        QCOMPARE(controller.debrisContacts().size(), 4);
+        QCOMPARE(controller.debrisContacts().size(), 9);
     }
 
     void cargoMassReducesManualThrustAcceleration()
@@ -844,6 +873,156 @@ private Q_SLOTS:
         QVERIFY(controller.stationMenuItems()[hangarIndex]
                     .toMap().value(QStringLiteral("detail")).toString()
                     .contains(QStringLiteral("0 SATELLITE")));
+
+        qunsetenv("ORBIT_JANITOR_SAVE_DIR");
+    }
+
+    void prototypeExpeditionLoopCanRebuildAfterSatelliteLoss()
+    {
+        QTemporaryDir saveDir;
+        QVERIFY(saveDir.isValid());
+        qputenv("ORBIT_JANITOR_SAVE_DIR", saveDir.path().toUtf8());
+
+        orbit::app::SimulationController controller;
+        controller.openStationMenu();
+        activateMenuItemById(controller, QStringLiteral("launch"));
+        activateMenuItemById(controller, QStringLiteral("launchNow"));
+        QVERIFY(controller.isRunning());
+        controller.pauseSimulation();
+
+        // Preserve the simple onboarding shard when it is still in the field,
+        // then capture the CPU/solar crossing. Docking uses the real
+        // unload/save/menu path.
+        bool panelShardAvailable = false;
+        for (const QVariant &entry : controller.debrisContacts()) {
+            if (entry.toMap().value(QStringLiteral("name")).toString()
+                == QStringLiteral("Solar Panel Shard")) {
+                panelShardAvailable = true;
+                break;
+            }
+        }
+        if (panelShardAvailable) {
+            QVERIFY(captureNamedDebris(controller, QStringLiteral("Solar Panel Shard")));
+        }
+        (void)captureNamedDebris(controller, QStringLiteral("Avionics Module"));
+        bool hasCpu = false;
+        for (const QVariant &entry : controller.cargoComponentEntries()) {
+            if (entry.toMap().value(QStringLiteral("family")).toString()
+                == QStringLiteral("CPU")) {
+                hasCpu = true;
+            }
+        }
+        QVERIFY(hasCpu);
+        QVERIFY(controller.cargoMassKg() <= controller.cargoCapacityKg());
+        QVERIFY(controller.cargoMassKg() >= 5.0);
+        controller.dockAtStationForTest();
+        QVERIFY(controller.isDocked());
+        QCOMPARE(controller.stationScreen(), QStringLiteral("storage"));
+        QCOMPARE(controller.cargoMassKg(), 0.0);
+        QVERIFY(QFile::exists(saveDir.filePath(QStringLiteral("campaign.save"))));
+
+        // Unloaded goods and starter stock support station reinvestment.
+        activateMenuItemById(controller, QStringLiteral("back"));
+        activateMenuItemById(controller, QStringLiteral("shop"));
+        controller.setFrameConditionForTest(0.8);
+        activateMenuItemById(controller, QStringLiteral("repairTarget:frame"));
+        activateMenuItemById(controller, QStringLiteral("doRepair:small"));
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("REPAIR COMPLETE")));
+        QVERIFY(std::abs(controller.frameConditionPercent() - 100.0) < 1e-9);
+        activateMenuItemById(controller, QStringLiteral("back"));
+        activateMenuItemById(controller, QStringLiteral("buildPdu"));
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("SPARE PDU BUILT")));
+
+        // Collect remaining component families across cargo-limited sorties.
+        // The deterministic field is reset on docking, so each sortie selects
+        // a different useful subset from the same provisional scenario.
+        const auto flyCaptureAndDock = [&controller](
+            std::initializer_list<std::pair<QString, int>> targets) {
+            controller.launchExpedition();
+            QVERIFY(controller.isRunning());
+            controller.pauseSimulation();
+            for (const auto &target : targets) {
+                QVERIFY(captureNamedDebris(
+                    controller, target.first, target.second));
+            }
+            QVERIFY(controller.cargoMassKg() <= controller.cargoCapacityKg());
+            controller.dockAtStationForTest();
+            QVERIFY(controller.isDocked());
+            QCOMPARE(controller.cargoMassKg(), 0.0);
+        };
+        flyCaptureAndDock({{QStringLiteral("Thruster Assembly"), 1}});
+        flyCaptureAndDock({
+            {QStringLiteral("Fuel Tank Section"), 1},
+            {QStringLiteral("Solar Panel Shard"), 1},
+        });
+        flyCaptureAndDock({
+            {QStringLiteral("Collection Scoop"), 1},
+            {QStringLiteral("Cable Harness"), 1},
+            {QStringLiteral("Insulation Blanket"), 1},
+            {QStringLiteral("Solar Panel Shard"), 1},
+        });
+        flyCaptureAndDock({{QStringLiteral("Solar Truss Wreck"), 3}});
+        flyCaptureAndDock({{QStringLiteral("Battery Cask Wreck"), 3}});
+
+        // Loss is reached through the existing collision/flight failure path.
+        controller.launchExpedition();
+        QVERIFY(controller.isRunning());
+        controller.pauseSimulation();
+        QVERIFY(controller.addCollisionContactForTest(
+                    QStringLiteral("TEST LOSS WRECK"), 100.0, 0.0) > 0);
+        QVERIFY(controller.isDocked());
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("SIGNAL LOST")));
+        QVERIFY(readWholeFile(saveDir.filePath(QStringLiteral("campaign.save")))
+                    .contains("LOSSSAT"));
+
+        // The recovered families plus the New Run stock can build and fit a
+        // replacement. The empty frame supplies its fixed PDU fitting.
+        activateMenuItemById(controller, QStringLiteral("shop"));
+        activateMenuItemById(controller, QStringLiteral("build:standard"));
+        int installed = 0;
+        for (int step = 0; step < 16; ++step) {
+            QString installId;
+            for (const QVariant &entry : controller.stationMenuItems()) {
+                const QString id = entry.toMap().value(QStringLiteral("id")).toString();
+                if (id.startsWith(QStringLiteral("install:"))) {
+                    installId = id;
+                    break;
+                }
+            }
+            if (installId.isEmpty()) {
+                break;
+            }
+            activateMenuItemById(controller, installId);
+            ++installed;
+        }
+        QCOMPARE(installed, 8);
+        activateMenuItemById(controller, QStringLiteral("back"));
+        activateMenuItemById(controller, QStringLiteral("launch"));
+        const int launchNowIndex = menuIndexOf(controller, QStringLiteral("launchNow"));
+        QVERIFY(launchNowIndex >= 0);
+        QVERIFY(controller.stationMenuItems()[launchNowIndex]
+                    .toMap().value(QStringLiteral("detail")).toString()
+                    .contains(QStringLiteral("READY /")));
+        activateMenuItemById(controller, QStringLiteral("launchNow"));
+        QVERIFY(controller.isRunning());
+        controller.pauseSimulation();
+        controller.dockAtStationForTest();
+        QVERIFY(controller.isDocked());
+
+        // Docking saved the replacement campaign; a fresh controller restores
+        // a launch-ready satellite and the prior loss record.
+        const QByteArray savedCampaign = readWholeFile(
+            saveDir.filePath(QStringLiteral("campaign.save")));
+        QVERIFY(savedCampaign.contains("LOSSSAT"));
+        orbit::app::SimulationController loaded;
+        loaded.loadSavedCampaign();
+        loaded.openStationMenu();
+        activateMenuItemById(loaded, QStringLiteral("launch"));
+        const int loadedLaunchNow = menuIndexOf(loaded, QStringLiteral("launchNow"));
+        QVERIFY(loadedLaunchNow >= 0);
+        QVERIFY(loaded.stationMenuItems()[loadedLaunchNow]
+                    .toMap().value(QStringLiteral("detail")).toString()
+                    .contains(QStringLiteral("READY /")));
 
         qunsetenv("ORBIT_JANITOR_SAVE_DIR");
     }
