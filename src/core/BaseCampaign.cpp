@@ -103,6 +103,59 @@ void consumeRepairStock(
     }
 }
 
+struct RepairCost final {
+    double gain = 0.0;
+    double costKg = 0.0;
+    std::vector<CargoMaterial> materials;
+};
+
+[[nodiscard]] RepairCost computeRepairCost(
+    ComponentFamily family,
+    double currentCondition,
+    double maximumCondition,
+    RepairSize size)
+{
+    RepairCost cost;
+    cost.materials = repairMaterialsFor(family);
+    const double requested = repairConditionGain(size);
+    const double newCondition =
+        std::min(maximumCondition, currentCondition + requested);
+    cost.gain = std::max(0.0, newCondition - currentCondition);
+    cost.costKg = cost.gain * repairKgPerFullConditionFor(family);
+    return cost;
+}
+
+[[nodiscard]] RepairQuote makeRepairQuote(
+    ComponentFamily family,
+    double currentCondition,
+    double maximumCondition,
+    RepairSize size,
+    const BaseStorage &storage)
+{
+    RepairQuote quote;
+    quote.currentCondition = currentCondition;
+    quote.maximumCondition = maximumCondition;
+    quote.requestedGain = repairConditionGain(size);
+    quote.haveKg = repairStockMassKg(repairMaterialsFor(family), storage);
+    if (!(currentCondition > 0.0)) {
+        quote.materials = repairMaterialsFor(family);
+        quote.status = RepairQuoteStatus::Destroyed;
+        return quote;
+    }
+    if (currentCondition >= maximumCondition - ComparisonTolerance) {
+        quote.materials = repairMaterialsFor(family);
+        quote.status = RepairQuoteStatus::AtMaximum;
+        return quote;
+    }
+    const RepairCost cost =
+        computeRepairCost(family, currentCondition, maximumCondition, size);
+    quote.materials = cost.materials;
+    quote.gain = cost.gain;
+    quote.costKg = cost.costKg;
+    quote.status = RepairQuoteStatus::Ready;
+    return quote;
+}
+
 void setError(std::string *error, std::string_view message)
 {
     if (error != nullptr) {
@@ -335,17 +388,62 @@ Vector2 prototypeStationPositionKm(double simulationSeconds) noexcept
     return {radius * std::cos(angle), radius * std::sin(angle)};
 }
 
-double collisionConditionLoss(
+CollisionDamageSplit collisionDamageSplit(
     double relativeSpeedKmPerS,
     FrameVariant variant) noexcept
 {
     if (!std::isfinite(relativeSpeedKmPerS) || relativeSpeedKmPerS <= 0.0) {
-        return 0.0;
+        return {};
     }
     const double ratio =
         relativeSpeedKmPerS / provisional::CollisionReferenceSpeedKmPerS;
-    return provisional::CollisionDamageAtReferenceSpeed * ratio * ratio
+    const double hit =
+        provisional::CollisionDamageAtReferenceSpeed * ratio * ratio;
+    if (!(hit > 0.0)) {
+        return {};
+    }
+    CollisionDamageSplit split;
+    split.frameLoss = hit * provisional::CollisionFrameShare
         * frameImpactDamageMultiplier(variant);
+    split.installedPartsTotal =
+        hit * provisional::CollisionInstalledPartsShare;
+    return split;
+}
+
+double collisionConditionLoss(
+    double relativeSpeedKmPerS,
+    FrameVariant variant) noexcept
+{
+    return collisionDamageSplit(relativeSpeedKmPerS, variant).frameLoss;
+}
+
+int conditionWarningLevel(double condition) noexcept
+{
+    if (!std::isfinite(condition)) {
+        return 0;
+    }
+    int level = 0;
+    for (const double threshold : provisional::ConditionWarningThresholds) {
+        if (condition <= threshold) {
+            ++level;
+        }
+    }
+    return level;
+}
+
+bool allInstalledComponentsBelowFailureCondition(
+    const HangarSatellite &satellite) noexcept
+{
+    const double threshold = provisional::ComponentFailureConditionThreshold;
+    for (const auto &slot : satellite.slots) {
+        if (slot.has_value() && !(slot->condition < threshold)) {
+            return false;
+        }
+    }
+    if (satellite.pdu.has_value() && !(satellite.pdu->condition < threshold)) {
+        return false;
+    }
+    return true;
 }
 
 // --- BasePowerState --------------------------------------------------------
@@ -390,6 +488,13 @@ bool BasePowerState::advanceSimSeconds(double simulationSeconds) noexcept
 }
 
 // --- BaseCampaign ----------------------------------------------------------
+
+double repairConditionGain(RepairSize size) noexcept
+{
+    return size == RepairSize::Small
+        ? provisional::SmallRepairConditionGain
+        : provisional::LargeRepairConditionGain;
+}
 
 BaseCampaign::BaseCampaign()
 {
@@ -635,13 +740,6 @@ bool BaseCampaign::consumePreparationKit(
     return true;
 }
 
-double BaseCampaign::conditionGainFor(RepairSize size) noexcept
-{
-    return size == RepairSize::Small
-        ? provisional::SmallRepairConditionGain
-        : provisional::LargeRepairConditionGain;
-}
-
 bool BaseCampaign::repairFrame(
     std::size_t satelliteIndex,
     RepairSize size,
@@ -661,18 +759,14 @@ bool BaseCampaign::repairFrame(
         setError(error, "Frame is already at maximum condition.");
         return false;
     }
-    const double newCondition = std::min(
-        maximum, satellite.frameCondition + conditionGainFor(size));
-    const double gain = newCondition - satellite.frameCondition;
-    const auto materials = repairMaterialsFor(ComponentFamily::Frame);
-    const double costKg =
-        gain * repairKgPerFullConditionFor(ComponentFamily::Frame);
-    if (!hasRepairStock(storage_, materials, costKg)) {
+    const RepairCost cost = computeRepairCost(
+        ComponentFamily::Frame, satellite.frameCondition, maximum, size);
+    if (!hasRepairStock(storage_, cost.materials, cost.costKg)) {
         setError(error, "Not enough repair material.");
         return false;
     }
-    consumeRepairStock(storage_, materials, costKg);
-    satellite.frameCondition = newCondition;
+    consumeRepairStock(storage_, cost.materials, cost.costKg);
+    satellite.frameCondition += cost.gain;
     return true;
 }
 
@@ -699,18 +793,14 @@ bool BaseCampaign::repairPdu(
         setError(error, "The PDU is already at maximum condition.");
         return false;
     }
-    const double newCondition =
-        std::min(1.0, pdu.condition + conditionGainFor(size));
-    const double gain = newCondition - pdu.condition;
-    const auto materials = repairMaterialsFor(ComponentFamily::Pdu);
-    const double costKg =
-        gain * repairKgPerFullConditionFor(ComponentFamily::Pdu);
-    if (!hasRepairStock(storage_, materials, costKg)) {
+    const RepairCost cost = computeRepairCost(
+        ComponentFamily::Pdu, pdu.condition, 1.0, size);
+    if (!hasRepairStock(storage_, cost.materials, cost.costKg)) {
         setError(error, "Not enough repair material.");
         return false;
     }
-    consumeRepairStock(storage_, materials, costKg);
-    pdu.condition = newCondition;
+    consumeRepairStock(storage_, cost.materials, cost.costKg);
+    pdu.condition += cost.gain;
     return true;
 }
 
@@ -742,19 +832,65 @@ bool BaseCampaign::repairSlotComponent(
         setError(error, "Component is already at maximum condition.");
         return false;
     }
-    const double newCondition =
-        std::min(1.0, component.condition + conditionGainFor(size));
-    const double gain = newCondition - component.condition;
-    const auto materials = repairMaterialsFor(component.family);
-    const double costKg =
-        gain * repairKgPerFullConditionFor(component.family);
-    if (!hasRepairStock(storage_, materials, costKg)) {
+    const RepairCost cost = computeRepairCost(
+        component.family, component.condition, 1.0, size);
+    if (!hasRepairStock(storage_, cost.materials, cost.costKg)) {
         setError(error, "Not enough repair material.");
         return false;
     }
-    consumeRepairStock(storage_, materials, costKg);
-    component.condition = newCondition;
+    consumeRepairStock(storage_, cost.materials, cost.costKg);
+    component.condition += cost.gain;
     return true;
+}
+
+RepairQuote BaseCampaign::quoteFrameRepair(
+    std::size_t satelliteIndex,
+    RepairSize size) const
+{
+    if (satelliteIndex >= hangar_.size()) {
+        return RepairQuote{};
+    }
+    const HangarSatellite &satellite = hangar_[satelliteIndex];
+    return makeRepairQuote(
+        ComponentFamily::Frame, satellite.frameCondition,
+        satellite.frameMaxCondition(), size, storage_);
+}
+
+RepairQuote BaseCampaign::quotePduRepair(
+    std::size_t satelliteIndex,
+    RepairSize size) const
+{
+    if (satelliteIndex >= hangar_.size()) {
+        return RepairQuote{};
+    }
+    const HangarSatellite &satellite = hangar_[satelliteIndex];
+    if (!satellite.pdu.has_value()) {
+        RepairQuote quote;
+        quote.status = RepairQuoteStatus::MissingTarget;
+        return quote;
+    }
+    return makeRepairQuote(
+        ComponentFamily::Pdu, satellite.pdu->condition, 1.0, size, storage_);
+}
+
+RepairQuote BaseCampaign::quoteSlotRepair(
+    std::size_t satelliteIndex,
+    std::size_t slotIndex,
+    RepairSize size) const
+{
+    if (satelliteIndex >= hangar_.size()) {
+        return RepairQuote{};
+    }
+    if (slotIndex >= StarterFrameSlotCount
+        || !hangar_[satelliteIndex].slots[slotIndex].has_value()) {
+        RepairQuote quote;
+        quote.status = RepairQuoteStatus::MissingTarget;
+        return quote;
+    }
+    const ComponentState &component =
+        *hangar_[satelliteIndex].slots[slotIndex];
+    return makeRepairQuote(
+        component.family, component.condition, 1.0, size, storage_);
 }
 
 bool BaseCampaign::buildSparePdu(std::string *error)
@@ -849,58 +985,74 @@ bool BaseCampaign::emergencyRepairSlotComponent(
     return true;
 }
 
-bool BaseCampaign::emergencyRepairPdu(
-    HangarSatellite &satellite,
-    CargoHold &cargo,
-    EmergencyRepairTracker &tracker,
-    std::string *error)
+namespace {
+std::string componentDisplayNameFor(const ComponentState &component)
 {
-    if (tracker.pduUsed) {
-        setError(error, "Emergency repair already used for the PDU this flight.");
-        return false;
+    const ComponentDefinition *definition =
+        findComponentDefinition(component.definitionId);
+    if (definition != nullptr) {
+        return std::string(definition->displayName);
     }
-    if (!satellite.pdu.has_value() || !(satellite.pdu->condition > 0.0)) {
-        setError(error, "The PDU is destroyed and must be replaced.");
-        return false;
-    }
-    ComponentState &pdu = *satellite.pdu;
-    if (pdu.condition >= 1.0 - ComparisonTolerance) {
-        setError(error, "The PDU is already at maximum condition.");
-        return false;
-    }
-    const double gain = std::min(
-        provisional::EmergencyRepairConditionGain, 1.0 - pdu.condition);
-    const auto materials = repairMaterialsFor(ComponentFamily::Pdu);
-    const double costKg =
-        gain * repairKgPerFullConditionFor(ComponentFamily::Pdu);
-    if (!hasRepairStock(cargo, materials, costKg)) {
-        setError(error, "Not enough loose repair stock on board.");
-        return false;
-    }
-    consumeRepairStock(cargo, materials, costKg);
-    pdu.condition += gain;
-    tracker.pduUsed = true;
-    return true;
+    return component.definitionId;
 }
+} // namespace
 
-double BaseCampaign::applyCollisionToFrame(
+CollisionDamageResult BaseCampaign::applyCollisionDamage(
     HangarSatellite &satellite,
     double relativeSpeedKmPerS) noexcept
 {
-    if (!(satellite.frameCondition > 0.0)) {
-        return 0.0;
+    CollisionDamageResult result;
+    const CollisionDamageSplit split =
+        collisionDamageSplit(relativeSpeedKmPerS, satellite.frameVariant);
+    if (split.frameLoss > 0.0 && satellite.frameCondition > 0.0) {
+        result.frameLoss = std::min(satellite.frameCondition, split.frameLoss);
+        satellite.frameCondition -= result.frameLoss;
+        if (satellite.frameCondition < 0.0) {
+            satellite.frameCondition = 0.0;
+        }
     }
-    const double loss = collisionConditionLoss(
-        relativeSpeedKmPerS, satellite.frameVariant);
-    if (!(loss > 0.0)) {
-        return 0.0;
+    if (!(split.installedPartsTotal > 0.0)) {
+        return result;
     }
-    const double applied = std::min(satellite.frameCondition, loss);
-    satellite.frameCondition -= applied;
-    if (satellite.frameCondition < 0.0) {
-        satellite.frameCondition = 0.0;
+    std::size_t installedCount = satellite.filledSlotCount();
+    if (satellite.pdu.has_value()) {
+        ++installedCount;
     }
-    return applied;
+    if (installedCount == 0) {
+        return result;
+    }
+    const double perPart =
+        split.installedPartsTotal / static_cast<double>(installedCount);
+    result.installedPartLossPerPart = perPart;
+    for (std::size_t index = 0; index < satellite.slots.size(); ++index) {
+        if (!satellite.slots[index].has_value()) {
+            continue;
+        }
+        const std::string name =
+            componentDisplayNameFor(*satellite.slots[index]);
+        const DamageResult damage =
+            damageSlotComponent(satellite, index, perPart);
+        if (damage == DamageResult::None) {
+            continue;
+        }
+        ++result.damagedParts;
+        if (damage == DamageResult::Destroyed) {
+            ++result.destroyedParts;
+            result.destroyedPartNames.push_back(name);
+        }
+    }
+    if (satellite.pdu.has_value()) {
+        const std::string name = componentDisplayNameFor(*satellite.pdu);
+        const DamageResult damage = damagePdu(satellite, perPart);
+        if (damage != DamageResult::None) {
+            ++result.damagedParts;
+            if (damage == DamageResult::Destroyed) {
+                ++result.destroyedParts;
+                result.destroyedPartNames.push_back(name);
+            }
+        }
+    }
+    return result;
 }
 
 DamageResult BaseCampaign::damageSlotComponent(

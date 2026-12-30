@@ -33,40 +33,44 @@
 | Keyboard mismatch | The station menu message says "M CLOSES AT THE MAIN MENU", but the keyboard handler ignored M while docked. | Docked M now calls `toggleStationMenu()`, matching the Escape/Backspace back behaviour; QML keyboard test added. |
 | `.gitignore` | Local helper binaries, logs, and env files were not ignored. | Added `/tools/`, `*.log`, `.env`, `.env.*`. |
 
-## Open recommendations that need owner action
+## Repository settings applied with owner permission (30 December 2026)
 
-These change GitHub repository settings, which `AGENTS.md` reserves for explicit owner approval. They were not changed.
+- Dependabot alerts enabled; no open alerts. Dependabot security updates enabled.
+- CodeQL default setup configured for C/C++, Python, and Actions (default query suite, weekly schedule). First analysis run passed with 0 code-scanning alerts.
+- Required action SHA pinning enabled (`sha_pinning_required: true`); all workflow actions are pinned to full commit SHAs.
+- `main` branch protection: added after the menu-fix pull request merge, requiring a pull request and the passing `Linux / Qt 6.8` and `Browser / Qt 6.8 WebAssembly` checks.
 
-1. Enable Dependabot alerts and security updates for the repository (Settings → Code security).
-2. Turn on CodeQL default setup (or add a CodeQL workflow) for C++ and Python analysis.
-3. Enable required action SHA pinning (`sha_pinning_required`) if available for the repository.
-4. Protect `main`: require a pull request and a passing `Linux / Qt 6.8` and `Browser / Qt 6.8 WebAssembly` check before merge.
-5. Confirm secret-scanning alerts are empty in the Security tab (the token could not read them).
+## Remaining recommendation
+
+- Confirm secret-scanning alerts are empty in the Security tab (the token could not read them; secret scanning and push protection are enabled).
 
 ## Open branch and merge state
 
-- `main` is at `a56f1a4` (PR #19). PR #20 merged into `feature/milestone-a-flight` at `1268f69` after PR #19 was merged, so `main` does not contain Milestone B or C.
-- `feature/milestone-b-salvage` is 21 commits ahead of `main` and has no open pull request. Bringing it into `main` is a merge that needs owner approval.
+- PR #21 merged `feature/milestone-b-salvage` into `main` at `3d4db3a` on 30 December 2026. `main` now contains Milestone B and the Milestone C slice; Build and test passed on the merge commit.
+- PR #26 merged `feature/milestone-c-menu-fixes` into `main` at `673fffa` on 30 December 2026; the D-122 and D-123 fixes and their tests are on `main`.
+- PR #27 merged `feature/core-rules-and-controller-tests` into `main` at `49b824d` on 30 December 2026; the core rule deduplication, controller test hooks, new controller tests, and dead-field cleanup are on `main`.
+- Branch `feature/collision-warnings-and-loss-rule` carries the D-129 to D-132 implementation (split collision damage, condition warnings and all-components failure rule, station-only PDU repair, quit-during-flight loss) and its tests. Local checks: 26 of 26 CTest tests, 33 controller test cases, 11 QML tests, offscreen smoke OK, local WebAssembly build OK. CI on the pushed head is checked after the push.
 - Old merged feature branches remain on the remote; deleting branches is a destructive action and was not done.
 
 ## Design and specification gaps found (for owner decision)
 
 These came from the read-only spec review against `DESIGN.md`. They are gameplay or interface decisions, not security defects, and were not silently changed.
 
-1. **Top bar and menu order (D-088, D-123):** the top bar lacks the Settings button, and the main station menu includes Base Storage, Save, New Run, Settings, and Quit, with Achievements and Easter eggs last instead of the confirmed order Hangar, Construction shop, Achievements, Easter eggs, Launch.
-2. **Docking panel (D-122):** docking opens the root menu; the cargo transfer panel does not open automatically.
-3. **Quit during an expedition (section 9.4):** quitting does not mark the active satellite lost. Manual save is now refused in flight, but the quit-loss rule is not implemented.
-4. **Collision damage scope:** only the frame takes collision damage, so emergency repair, part destruction, and spare-PDU replacement cannot be reached in normal play yet.
-5. **Failure conditions (section 9.1):** "all installed components below 10% condition" is not checked; fuel exhaustion only stops thrust.
-6. **Provisional rules not in the D-125 list:** New Run starter stock, the "cannot dismantle the last satellite" guard, repairing a surviving PDU, and requiring the PDU for launch are implemented provisionally and recorded in the change log; confirm or replace them.
-7. **Controller rule duplication:** `SimulationController` repeats recipe text and repair cost calculations that also live in the core. A later refactor should move those queries into `BaseCampaign` so menu text cannot drift from the rules.
+1. **Top bar and menu order (D-088, D-123) — fixed on `feature/milestone-c-menu-fixes`:** the top bar now has a SETTINGS placeholder button (available at the station; refused with a message in flight), and the main station menu order is Hangar, Construction shop, Achievements, Easter eggs, Launch, then Base Storage / Cargo Transfer, Save, New Run, and Quit.
+2. **Docking panel (D-122) — fixed on `feature/milestone-c-menu-fixes`:** automatic docking now opens the Base Storage / Cargo Transfer panel; Back returns to the main station menu.
+3. **Quit during an expedition (section 9.4) — answered and implemented on `feature/collision-warnings-and-loss-rule` (D-132):** quitting during an active flight, including closing the window, marks the active satellite as lost debris and saves that before exit; the next start resumes at the station without it. A manual save during flight is still refused. Quitting from the station does not lose a satellite.
+4. **Collision damage scope — answered and implemented on `feature/collision-warnings-and-loss-rule` (D-129):** one collision splits its damage: the frame takes 75% (the scrap-mix multiplier applies to the frame share only) and installed parts take 25% in total, split equally across the eight slot parts and the fixed PDU. Installed parts can now be damaged and destroyed, and emergency repair on slot parts is reachable in play. Balance note: under the provisional 75/25 shares the frame reaches 0% long before installed parts reach the warning bands, so part destruction and the all-components rule rarely occur from collisions alone.
+5. **Failure conditions (section 9.1) — answered and implemented on `feature/collision-warnings-and-loss-rule` (D-130):** condition warnings at 80%, 50%, and 30% for the frame and each installed part separately; the satellite is lost when all eight slots and the PDU are below 10% condition (destroyed parts and empty slots count; the frame is excluded and keeps its 0% rule), checked continuously while flying after any condition change. Launch is not refused; the satellite is lost in flight when the check runs.
+6. **Provisional rules — confirmed (D-131):** New Run starter stock, the "cannot dismantle the last satellite" guard, and the PDU launch requirement are confirmed as implemented. The fixed PDU is station-repair only (no emergency in-flight repair); a destroyed PDU is replaced with a built spare.
+7. **Controller rule duplication — fixed on `feature/core-rules-and-controller-tests`:** shop recipe details now come from the core recipe functions, and the station repair menu uses `BaseCampaign` repair quotes (`quoteFrameRepair`, `quotePduRepair`, `quoteSlotRepair`) instead of repeating cost, gain, materials, and stock logic. Dead `ComponentDefinition` fields and unused helpers (`findComponentDefinitionForFamily`, `SalvageField::findEntry`) were removed.
 
 ## Verified checks in this pass
 
+- Branch `feature/collision-warnings-and-loss-rule` (30 December 2026): native build OK; `ctest` passed 26 of 26 tests, including 33 controller test cases in `orbit_app_tests` and 11 QML tests in `orbit_qml_tests`; the offscreen startup smoke test stayed up for its 5-second window with only the Fontconfig warning; the local WebAssembly build succeeded. New tests cover the 75/25 collision split, per-part condition warnings, the all-parts-below-10% loss rule, launch with failing parts, station-only PDU repair, and quit-during-flight loss.
 - Local native build with Qt 6.8.3: success.
-- `ctest`: 26 of 26 tests passed (includes 25 controller tests in `orbit_app_tests` and 11 QML tests in `orbit_qml_tests`).
+- `ctest` on `feature/core-rules-and-controller-tests`: 26 of 26 tests passed, including 28 controller test cases in `orbit_app_tests` and 11 QML tests in `orbit_qml_tests`. New controller tests cover collision frame wear and contact latching, the lost-satellite transition, and base power drain and warning. `test_base_campaign` also checks that repair quotes match the repair actions.
 - Offscreen startup smoke test: the application stayed up for the 5-second window with no QML errors (only a Fontconfig warning because no font configuration file exists in the sandbox).
 - Python CI helper tests: 5 tests passed.
 - Local WebAssembly build: success (all five runtime files present).
-- GitHub Actions run [52651306542](https://github.com/grepm/orbit/actions/runs/52651306542) passed both Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly on `b9a50f6`; the latest documentation-only head is recorded in [STATUS.md](../STATUS.md).
+- GitHub Actions run [52651306542](https://github.com/grepm/orbit/actions/runs/52651306542) passed both Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly on `b9a50f6`; run [52654604641](https://github.com/grepm/orbit/actions/runs/52654604641) passed both jobs on the PR #21 merge `3d4db3a`; run [52656077052](https://github.com/grepm/orbit/actions/runs/52656077052) passed both jobs on `ab13929` for the menu and docking fixes (27 controller tests locally).
 - Not verified: visual inspection of the UI, headless Chrome browser checks locally, real Chromebook/device input, and the GitHub settings that need owner action.

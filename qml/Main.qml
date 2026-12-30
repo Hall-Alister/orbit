@@ -12,6 +12,9 @@ ApplicationWindow {
     minimumHeight: 620
     title: "Orbit Janitor"
     color: Theme.background
+    // D-132: closing the window during an active flight loses the active
+    // satellite. The controller marks it as lost debris and saves that first.
+    onClosing: simulationController.quitApplication()
 
     SimulationController {
         id: simulationController
@@ -69,6 +72,12 @@ ApplicationWindow {
                 color: Theme.accent
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSmall
+            }
+
+            Button {
+                text: "SETTINGS"
+                focusPolicy: Qt.NoFocus
+                onClicked: simulationController.openSettings()
             }
 
             Button {
