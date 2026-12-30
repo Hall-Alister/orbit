@@ -217,6 +217,17 @@ public:
     Q_INVOKABLE void loadSavedCampaign();
     Q_INVOKABLE void quitApplication();
 
+#ifdef ORBIT_ENABLE_TEST_HOOKS
+    // Deterministic test hooks. Only the controller test target enables them;
+    // they are not part of the application or QML API.
+    void advanceBasePowerForTest(double simulatedSeconds);
+    std::uint64_t addCollisionContactForTest(
+        const QString &name,
+        double relativeVelocityXKmPerS,
+        double relativeVelocityYKmPerS);
+    void runCollisionCheckForTest();
+#endif
+
 Q_SIGNALS:
     void telemetryChanged();
     void stateChanged();
@@ -270,6 +281,7 @@ private:
     void dockAtStation();
     void loseActiveSatellite();
     void handleCollisionCheck();
+    void advanceCampaignSimulation(double simulatedSeconds);
     void updateBasePowerPresentation();
     bool writeSaveFile();
     void refreshStationMenu();
@@ -331,6 +343,9 @@ private:
     bool hasLastTrailPoint_ = false;
     core::Vector2 lastTrailPointKm_{};
     double previewRefreshAccumulatorSeconds_ = 0.0;
+#ifdef ORBIT_ENABLE_TEST_HOOKS
+    std::uint64_t nextTestCollisionId_ = 900000;
+#endif
 };
 
 } // namespace orbit::app

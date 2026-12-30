@@ -146,10 +146,26 @@ QString repairMaterialList(const std::vector<core::CargoMaterial> &materials)
 
 QString repairSizeGainText(core::RepairSize size)
 {
-    const double gain = size == core::RepairSize::Small
-        ? core::provisional::SmallRepairConditionGain
-        : core::provisional::LargeRepairConditionGain;
-    return QStringLiteral("%1%").arg(gain * 100.0, 0, 'f', 0);
+    return QStringLiteral("%1%")
+        .arg(core::repairConditionGain(size) * 100.0, 0, 'f', 0);
+}
+
+QString materialCostList(
+    const std::vector<core::MaterialCost> &recipe,
+    const core::BaseStorage &storage)
+{
+    QStringList costs;
+    QStringList have;
+    for (const core::MaterialCost &cost : recipe) {
+        costs << QStringLiteral("%1 KG %2")
+            .arg(cost.massKg, 0, 'f', 1)
+            .arg(materialLabel(cost.material).toUpper());
+        have << QStringLiteral("%1 KG")
+            .arg(storage.materialMassKg(cost.material), 0, 'f', 1);
+    }
+    return QStringLiteral("COSTS %1 (HAVE %2)")
+        .arg(costs.join(QStringLiteral(" + ")),
+             have.join(QStringLiteral(" / ")));
 }
 }
 
@@ -1217,9 +1233,7 @@ void SimulationController::onTimerTick()
     if (stepsThisTick > 0) {
         const double simulatedDeltaSeconds =
             static_cast<double>(stepsThisTick) * runtime_.fixedStepSeconds();
-        campaign_.advanceTime(simulatedDeltaSeconds);
-        (void)campaign_.basePower().advanceSimSeconds(simulatedDeltaSeconds);
-        updateBasePowerPresentation();
+        advanceCampaignSimulation(simulatedDeltaSeconds);
 
         (void)salvageField_.advanceFixedSteps(
             stepsThisTick, runtime_.fixedStepSeconds());
@@ -1396,6 +1410,13 @@ QString SimulationController::frameConditionText() const
         .arg(active->frameCondition * 100.0, 0, 'f', 1)
         .arg(QString::fromStdString(
             std::string(core::frameVariantName(active->frameVariant))));
+}
+
+void SimulationController::advanceCampaignSimulation(double simulatedSeconds)
+{
+    campaign_.advanceTime(simulatedSeconds);
+    (void)campaign_.basePower().advanceSimSeconds(simulatedSeconds);
+    updateBasePowerPresentation();
 }
 
 void SimulationController::updateBasePowerPresentation()
@@ -1961,17 +1982,20 @@ void SimulationController::refreshStationMenu()
         stationHeader_ = QStringLiteral("CONSTRUCTION SHOP");
         add(QStringLiteral("build:standard"),
             QStringLiteral("BUILD SATELLITE: STANDARD METAL FRAME"),
-            QStringLiteral("COSTS 30 KG ORDINARY METAL (HAVE %1 KG)")
-                .arg(campaign_.storage().materialMassKg(core::CargoMaterial::OrdinaryMetal), 0, 'f', 1));
+            materialCostList(
+                core::starterFrameRecipe(core::FrameVariant::StandardMetal),
+                campaign_.storage()));
         add(QStringLiteral("build:scrap"),
             QStringLiteral("BUILD SATELLITE: SCRAP MIX FRAME"),
-            QStringLiteral("COSTS 22 KG SCRAP + 10 KG ORDINARY (HAVE %1 / %2 KG)")
-                .arg(campaign_.storage().materialMassKg(core::CargoMaterial::ScrapMetal), 0, 'f', 1)
-                .arg(campaign_.storage().materialMassKg(core::CargoMaterial::OrdinaryMetal), 0, 'f', 1));
+            materialCostList(
+                core::starterFrameRecipe(core::FrameVariant::ScrapMix),
+                campaign_.storage()));
         add(QStringLiteral("dismantle"), QStringLiteral("DISMANTLE ACTIVE SATELLITE"),
-            QStringLiteral("RETURNS PARTS + 50% FRAME MATERIALS"));
+            QStringLiteral("RETURNS PARTS + %1% FRAME MATERIALS")
+                .arg(core::provisional::DismantleFrameMaterialRecoveryShare
+                         * 100.0, 0, 'f', 0));
         add(QStringLiteral("buildPdu"), QStringLiteral("BUILD SPARE PDU"),
-            QStringLiteral("COSTS 4 KG ORDINARY METAL + 1 KG ELECTRONICS"));
+            materialCostList(core::sparePduRecipe(), campaign_.storage()));
         if (active != nullptr && !active->pdu.has_value()) {
             add(QStringLiteral("installPdu"), QStringLiteral("INSTALL REPLACEMENT PDU"),
                 QStringLiteral("USES A SPARE PDU FROM STORAGE"));
@@ -2015,12 +2039,16 @@ void SimulationController::refreshStationMenu()
                 QStringLiteral("REPAIR FRAME (%1)")
                     .arg(QString::fromStdString(std::string(
                         core::frameVariantName(active->frameVariant)))),
-                QStringLiteral("CONDITION %1% / METAL SHEETING")
-                    .arg(active->frameCondition * 100.0, 0, 'f', 0));
+                QStringLiteral("CONDITION %1% / %2")
+                    .arg(active->frameCondition * 100.0, 0, 'f', 0)
+                    .arg(repairMaterialList(
+                        core::repairMaterialsFor(core::ComponentFamily::Frame))));
             if (active->pdu.has_value()) {
                 add(QStringLiteral("repairTarget:pdu"), QStringLiteral("REPAIR PDU"),
-                    QStringLiteral("CONDITION %1% / ORDINARY METAL OR SCRAP")
-                        .arg(active->pdu->condition * 100.0, 0, 'f', 0));
+                    QStringLiteral("CONDITION %1% / %2")
+                        .arg(active->pdu->condition * 100.0, 0, 'f', 0)
+                        .arg(repairMaterialList(
+                            core::repairMaterialsFor(core::ComponentFamily::Pdu))));
             }
             for (std::size_t index = 0; index < active->slots.size(); ++index) {
                 if (!active->slots[index].has_value()) {
@@ -2038,61 +2066,48 @@ void SimulationController::refreshStationMenu()
     }
     case StationScreen::Repair: {
         stationHeader_ = QStringLiteral("STATION REPAIR  /  INSTANT  /  SMALL OR LARGE");
-        const auto repairPlan = [this, active](core::RepairSize size) {
-            const double requestedGain = size == core::RepairSize::Small
-                ? core::provisional::SmallRepairConditionGain
-                : core::provisional::LargeRepairConditionGain;
-            if (active == nullptr) {
+        const auto repairPlan = [this](core::RepairSize size) {
+            if (campaign_.activeSatellite() == nullptr) {
                 return QStringLiteral("NO ACTIVE SATELLITE");
             }
-            double current = 0.0;
-            double maximum = 1.0;
-            double kgPerFull = 0.0;
-            std::vector<core::CargoMaterial> materials;
+            const std::size_t activeIndex = campaign_.activeSatelliteIndex();
+            core::RepairQuote quote;
             if (repairTarget_ == QStringLiteral("frame")) {
-                current = active->frameCondition;
-                maximum = active->frameMaxCondition();
-                kgPerFull = core::repairKgPerFullConditionFor(core::ComponentFamily::Frame);
-                materials = core::repairMaterialsFor(core::ComponentFamily::Frame);
+                quote = campaign_.quoteFrameRepair(activeIndex, size);
             } else if (repairTarget_ == QStringLiteral("pdu")) {
-                if (!active->pdu.has_value()) {
+                quote = campaign_.quotePduRepair(activeIndex, size);
+                if (quote.status == core::RepairQuoteStatus::MissingTarget) {
                     return QStringLiteral("PDU MISSING: BUILD AND INSTALL A SPARE PDU");
                 }
-                current = active->pdu->condition;
-                kgPerFull = core::repairKgPerFullConditionFor(core::ComponentFamily::Pdu);
-                materials = core::repairMaterialsFor(core::ComponentFamily::Pdu);
             } else if (repairTarget_.startsWith(QStringLiteral("slot:"))) {
                 bool converted = false;
                 const int slot = repairTarget_.mid(5).toInt(&converted);
-                if (!converted || slot < 0
-                    || slot >= static_cast<int>(active->slots.size())
-                    || !active->slots[static_cast<std::size_t>(slot)].has_value()) {
+                if (!converted || slot < 0) {
                     return QStringLiteral("SLOT EMPTY OR DESTROYED: REPLACE THE PART");
                 }
-                const core::ComponentState &part =
-                    *active->slots[static_cast<std::size_t>(slot)];
-                current = part.condition;
-                kgPerFull = core::repairKgPerFullConditionFor(part.family);
-                materials = core::repairMaterialsFor(part.family);
+                quote = campaign_.quoteSlotRepair(
+                    activeIndex, static_cast<std::size_t>(slot), size);
+                if (quote.status == core::RepairQuoteStatus::MissingTarget) {
+                    return QStringLiteral("SLOT EMPTY OR DESTROYED: REPLACE THE PART");
+                }
             } else {
                 return QStringLiteral("NO REPAIR TARGET");
             }
-            if (!(current > 0.0)) {
+            switch (quote.status) {
+            case core::RepairQuoteStatus::Ready:
+                return QStringLiteral("COSTS %1 KG %2 (HAVE %3 KG)")
+                    .arg(quote.costKg, 0, 'f', 2)
+                    .arg(repairMaterialList(quote.materials))
+                    .arg(quote.haveKg, 0, 'f', 1);
+            case core::RepairQuoteStatus::Destroyed:
                 return QStringLiteral("DESTROYED: REPLACE THE PART");
-            }
-            if (current >= maximum - 1e-12) {
+            case core::RepairQuoteStatus::AtMaximum:
                 return QStringLiteral("ALREADY AT MAXIMUM CONDITION");
+            case core::RepairQuoteStatus::MissingTarget:
+            case core::RepairQuoteStatus::NoSatellite:
+            default:
+                return QStringLiteral("NO ACTIVE SATELLITE");
             }
-            const double gain = std::min(maximum, current + requestedGain) - current;
-            const double costKg = gain * kgPerFull;
-            double haveKg = 0.0;
-            for (const core::CargoMaterial material : materials) {
-                haveKg += campaign_.storage().materialMassKg(material);
-            }
-            return QStringLiteral("COSTS %1 KG %2 (HAVE %3 KG)")
-                .arg(costKg, 0, 'f', 2)
-                .arg(repairMaterialList(materials))
-                .arg(haveKg, 0, 'f', 1);
         };
         add(QStringLiteral("doRepair:small"),
             QStringLiteral("SMALL REPAIR: +%1 CONDITION").arg(repairSizeGainText(core::RepairSize::Small)),
@@ -2309,6 +2324,44 @@ void SimulationController::handleCollisionCheck()
         }
     }
 }
+
+#ifdef ORBIT_ENABLE_TEST_HOOKS
+void SimulationController::advanceBasePowerForTest(double simulatedSeconds)
+{
+    advanceCampaignSimulation(simulatedSeconds);
+}
+
+std::uint64_t SimulationController::addCollisionContactForTest(
+    const QString &name,
+    double relativeVelocityXKmPerS,
+    double relativeVelocityYKmPerS)
+{
+    const core::OrbitalState state = runtime_.state();
+    core::SalvageObjectDefinition definition;
+    definition.name = name.toStdString();
+    definition.sizeClass = core::DebrisSizeClass::Small;
+    definition.state.positionKm = state.positionKm;
+    definition.state.velocityKmPerSecond = {
+        state.velocityKmPerSecond.x - relativeVelocityXKmPerS,
+        state.velocityKmPerSecond.y - relativeVelocityYKmPerS,
+    };
+    core::SalvageYield yield;
+    yield.materials.push_back(
+        core::MaterialYield{core::CargoMaterial::ScrapMetal, 0.1});
+    definition.passYields.push_back(std::move(yield));
+    const std::uint64_t id = nextTestCollisionId_++;
+    if (!salvageField_.add(id, std::move(definition))) {
+        return 0;
+    }
+    handleCollisionCheck();
+    return id;
+}
+
+void SimulationController::runCollisionCheckForTest()
+{
+    handleCollisionCheck();
+}
+#endif
 
 void SimulationController::emergencyRepair()
 {

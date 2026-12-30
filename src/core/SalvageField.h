@@ -113,7 +113,6 @@ private:
         bool inCaptureEnvelope = false;
     };
 
-    [[nodiscard]] Entry *findEntry(std::uint64_t id) noexcept;
     [[nodiscard]] const OrbitalDebris *findDebris(std::uint64_t id) const noexcept;
 
     OrbitalDebrisField debris_;

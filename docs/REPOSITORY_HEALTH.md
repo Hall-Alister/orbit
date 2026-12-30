@@ -47,7 +47,8 @@
 ## Open branch and merge state
 
 - PR #21 merged `feature/milestone-b-salvage` into `main` at `3d4db3a` on 30 December 2026. `main` now contains Milestone B and the Milestone C slice; Build and test passed on the merge commit.
-- `feature/milestone-c-menu-fixes` carries the D-122 and D-123 fixes and the related tests.
+- PR #26 merged `feature/milestone-c-menu-fixes` into `main` at `673fffa` on 30 December 2026; the D-122 and D-123 fixes and their tests are on `main`.
+- `feature/core-rules-and-controller-tests` carries the core rule deduplication, controller test hooks, the new controller tests, and dead-field cleanup.
 - Old merged feature branches remain on the remote; deleting branches is a destructive action and was not done.
 
 ## Design and specification gaps found (for owner decision)
@@ -60,12 +61,12 @@ These came from the read-only spec review against `DESIGN.md`. They are gameplay
 4. **Collision damage scope:** only the frame takes collision damage, so emergency repair, part destruction, and spare-PDU replacement cannot be reached in normal play yet.
 5. **Failure conditions (section 9.1):** "all installed components below 10% condition" is not checked; fuel exhaustion only stops thrust.
 6. **Provisional rules not in the D-125 list:** New Run starter stock, the "cannot dismantle the last satellite" guard, repairing a surviving PDU, and requiring the PDU for launch are implemented provisionally and recorded in the change log; confirm or replace them.
-7. **Controller rule duplication:** `SimulationController` repeats recipe text and repair cost calculations that also live in the core. A later refactor should move those queries into `BaseCampaign` so menu text cannot drift from the rules.
+7. **Controller rule duplication — fixed on `feature/core-rules-and-controller-tests`:** shop recipe details now come from the core recipe functions, and the station repair menu uses `BaseCampaign` repair quotes (`quoteFrameRepair`, `quotePduRepair`, `quoteSlotRepair`) instead of repeating cost, gain, materials, and stock logic. Dead `ComponentDefinition` fields and unused helpers (`findComponentDefinitionForFamily`, `SalvageField::findEntry`) were removed.
 
 ## Verified checks in this pass
 
 - Local native build with Qt 6.8.3: success.
-- `ctest`: 26 of 26 tests passed (includes 25 controller tests in `orbit_app_tests` and 11 QML tests in `orbit_qml_tests`).
+- `ctest` on `feature/core-rules-and-controller-tests`: 26 of 26 tests passed, including 28 controller test cases in `orbit_app_tests` and 11 QML tests in `orbit_qml_tests`. New controller tests cover collision frame wear and contact latching, the lost-satellite transition, and base power drain and warning. `test_base_campaign` also checks that repair quotes match the repair actions.
 - Offscreen startup smoke test: the application stayed up for the 5-second window with no QML errors (only a Fontconfig warning because no font configuration file exists in the sandbox).
 - Python CI helper tests: 5 tests passed.
 - Local WebAssembly build: success (all five runtime files present).

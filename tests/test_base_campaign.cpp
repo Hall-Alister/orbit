@@ -941,6 +941,94 @@ void testSaveParserStrictness()
             "rejected saves leave the campaign unchanged");
 }
 
+void testRepairQuotesMatchRepairActions()
+{
+    BaseCampaign campaign;
+    std::string error;
+
+    require(near(repairConditionGain(RepairSize::Small), 0.20),
+            "a small repair gains 20% condition");
+    require(near(repairConditionGain(RepairSize::Large), 0.50),
+            "a large repair gains 50% condition");
+
+    require(campaign.quoteFrameRepair(0, RepairSize::Small).status
+                == RepairQuoteStatus::AtMaximum,
+            "a full frame reports no repair is needed");
+    require(campaign.quoteFrameRepair(5, RepairSize::Small).status
+                == RepairQuoteStatus::NoSatellite,
+            "a missing satellite has no repair quote");
+
+    campaign.activeSatellite()->frameCondition = 0.40;
+    const RepairQuote frameQuote = campaign.quoteFrameRepair(0, RepairSize::Small);
+    require(frameQuote.status == RepairQuoteStatus::Ready,
+            "a damaged frame has a ready repair quote");
+    require(near(frameQuote.gain, 0.20), "the frame quote reports the gain");
+    require(near(frameQuote.costKg, 0.20 * 12.0),
+            "the frame quote uses the metal sheeting rate");
+    require(frameQuote.materials.size() == 1
+                && frameQuote.materials[0] == CargoMaterial::MetalSheeting,
+            "the frame quote lists metal sheeting only");
+    require(near(frameQuote.haveKg,
+                 campaign.storage().materialMassKg(CargoMaterial::MetalSheeting)),
+            "the frame quote reports the available stock");
+
+    const double sheetingBefore =
+        campaign.storage().materialMassKg(CargoMaterial::MetalSheeting);
+    require(campaign.repairFrame(0, RepairSize::Small, &error),
+            "the quoted frame repair succeeds");
+    require(near(campaign.activeSatellite()->frameCondition, 0.60),
+            "the repair applies exactly the quoted gain");
+    require(near(sheetingBefore - campaign.storage().materialMassKg(CargoMaterial::MetalSheeting),
+                 frameQuote.costKg),
+            "the repair spends exactly the quoted cost");
+
+    // The last point of a partial repair is capped and priced on the real gain.
+    campaign.activeSatellite()->slots[0]->condition = 0.90;
+    const RepairQuote cappedQuote = campaign.quoteSlotRepair(0, 0, RepairSize::Small);
+    require(cappedQuote.status == RepairQuoteStatus::Ready,
+            "a damaged component has a ready repair quote");
+    require(near(cappedQuote.gain, 0.10), "a small repair caps at full condition");
+    require(near(cappedQuote.costKg, 0.10 * 5.0),
+            "the component quote uses the general repair rate");
+    require(cappedQuote.materials.size() == 2
+                && cappedQuote.materials[0] == CargoMaterial::OrdinaryMetal
+                && cappedQuote.materials[1] == CargoMaterial::ScrapMetal,
+            "a general component quote lists metal in use order");
+
+    campaign.activeSatellite()->slots[6]->condition = 0.80;
+    const RepairQuote cableQuote = campaign.quoteSlotRepair(0, 6, RepairSize::Small);
+    require(cableQuote.materials.size() == 1
+                && cableQuote.materials[0] == CargoMaterial::Cables,
+            "a cable repair quote lists loose cables only");
+    require(near(cableQuote.costKg, 0.20 * 1.5),
+            "the cable quote uses the connection repair rate");
+
+    campaign.activeSatellite()->pdu->condition = 0.70;
+    const RepairQuote pduQuote = campaign.quotePduRepair(0, RepairSize::Small);
+    require(pduQuote.status == RepairQuoteStatus::Ready,
+            "a damaged PDU has a ready repair quote");
+    require(near(pduQuote.costKg, 0.20 * 5.0),
+            "the PDU quote uses the general repair rate");
+
+    campaign.activeSatellite()->pdu.reset();
+    require(campaign.quotePduRepair(0, RepairSize::Small).status
+                == RepairQuoteStatus::MissingTarget,
+            "a missing PDU reports a missing target");
+
+    campaign.activeSatellite()->slots[1].reset();
+    require(campaign.quoteSlotRepair(0, 1, RepairSize::Small).status
+                == RepairQuoteStatus::MissingTarget,
+            "an empty slot reports a missing target");
+    require(campaign.quoteSlotRepair(0, 99, RepairSize::Small).status
+                == RepairQuoteStatus::MissingTarget,
+            "an invalid slot reports a missing target");
+
+    campaign.activeSatellite()->slots[2]->condition = 0.0;
+    require(campaign.quoteSlotRepair(0, 2, RepairSize::Small).status
+                == RepairQuoteStatus::Destroyed,
+            "a component at zero condition reports destroyed");
+}
+
 } // namespace
 
 int main()
@@ -952,6 +1040,7 @@ int main()
     testCargoUnloadAndPreparationKit();
     testDismantlingAndHangar();
     testStationRepairs();
+    testRepairQuotesMatchRepairActions();
     testEmergencyInFlightRepair();
     testZeroConditionDestructionAndBaseDrain();
     testStationRadiusAndSaveRoundTrip();
