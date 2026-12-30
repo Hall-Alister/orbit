@@ -34,6 +34,7 @@
 - Controller salvage integration: passive capture during ordinary/manual flight, debris advance with fixed steps, cargo presentation and total mass including cargo, cargo-aware manual flight and transfer plan/preview mass, cargo-full flight-computer message, and cargo/debris reset on stow or deploy.
 - Flight-computer status messages, propellant kg/bar, predicted post-burn orbit, transfer progress, cargo/salvage display, and a dynamic Canvas viewport with satellite movement, current orbit, highlighted selected arc/orbit, muted alternative plan, flight trail, thrust marker, debris markers, pass progress, dashed capture envelope, legend, cargo readout, and keyboard hint.
 - Component state model with confirmed families and separate opaque rarity/definition identifiers, inherent quality, normalised condition, and physical mass.
+- Controller condition telemetry exposes the frame, installed parts in slot order, and fixed PDU to QML with core-owned D-130 warning/destroyed labels; controller and QML tests cover direct condition hooks and station repair updates.
 - Component inventory with individual instances and aggregate mass, without arbitrary capacity or slot rules.
 - Satellite assembly with ownership, install/uninstall and inventory transfers, family counts, and installed mass. Rejected transfers preserve both owners.
 - Satellite mass aggregation from caller-supplied non-component dry mass, installed component mass, and propellant mass.

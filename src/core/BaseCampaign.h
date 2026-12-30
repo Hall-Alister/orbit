@@ -180,6 +180,9 @@ struct CollisionDamageSplit final {
 // thresholds (80%, 50%, 30%) the condition has reached: 0 (above 80%) to 3
 // (at or below 30%).
 [[nodiscard]] int conditionWarningLevel(double condition) noexcept;
+// D-130 display classification for a frame or installed component. Threshold
+// decisions stay in the core so UI adapters only present the result.
+[[nodiscard]] std::string_view conditionStatusLabel(double condition) noexcept;
 
 // D-130: section 9.1 failure rule. True when all eight slots are empty or hold
 // a part below 10% condition, and the fixed PDU is missing or below 10%

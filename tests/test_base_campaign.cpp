@@ -583,6 +583,19 @@ void testConditionWarningsAndFailureRule()
     require(conditionWarningLevel(0.05) == 3, "below 30% stays in the third band");
     require(conditionWarningLevel(std::numeric_limits<double>::quiet_NaN()) == 0,
             "non-finite condition has no warning");
+    require(conditionStatusLabel(1.0) == "OPERATIONAL",
+            "full condition is labelled operational");
+    require(conditionStatusLabel(0.80) == "DAMAGED",
+            "the 80% warning band is labelled damaged");
+    require(conditionStatusLabel(0.50) == "SEVERELY DAMAGED",
+            "the 50% warning band is labelled severely damaged");
+    require(conditionStatusLabel(0.30) == "CRITICAL",
+            "the 30% warning band is labelled critical");
+    require(conditionStatusLabel(0.0) == "DESTROYED",
+            "zero condition is labelled destroyed");
+    require(conditionStatusLabel(std::numeric_limits<double>::quiet_NaN())
+                == "UNKNOWN",
+            "non-finite condition is not presented as healthy");
 
     HangarSatellite satellite = createStarterSatellite();
     require(!allInstalledComponentsBelowFailureCondition(satellite),
