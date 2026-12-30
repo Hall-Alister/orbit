@@ -81,6 +81,8 @@ Milestone C adds `ComponentCatalog` (typed slot kinds, the eight-slot starter-fr
 
 Save files are written atomically with `QSaveFile` into `campaign.save`, and the previous save is rotated into the single `campaign.backup` snapshot with the same atomic replacement. Loading rejects files larger than 1 MiB, validates every field in the Qt-free parser, falls back to the backup snapshot when the primary save is missing or damaged, and reports a new campaign only when neither file is valid. Manual save is refused while an expedition is active; the last station save stays the recovery point.
 
+Docking opens the Base Storage / Cargo Transfer screen automatically (D-122). The main station menu follows the D-123 order (Hangar, Construction shop, Achievements, Easter eggs, Launch, then the remaining station options), and the Settings placeholder is opened from the top-bar SETTINGS button (D-088); it is refused with a message during an active flight. Both behaviours are covered by controller tests.
+
 ## Supply-chain and repository security
 
 All workflow actions are pinned to full commit SHAs with the release tag in a comment, and `.github/dependabot.yml` opens weekly update pull requests for `github-actions`. The CI workflow uses `permissions: contents: read`; the manual Pages workflow keeps `contents: read` at workflow level, gives the build job only `pages: read`, and gives `pages: write` and `id-token: write` only to the deploy job. CI Chrome smoke servers bind to `127.0.0.1`. `ORBIT_JANITOR_SAVE_DIR` is a documented test and development override; a release build trusts the same user environment as the rest of the application data directory.

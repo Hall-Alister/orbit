@@ -702,6 +702,76 @@ private Q_SLOTS:
         qunsetenv("ORBIT_JANITOR_SAVE_DIR");
     }
 
+    void settingsIsTopBarPlaceholderAndRootMenuOrderMatchesDesign()
+    {
+        QTemporaryDir saveDir;
+        QVERIFY(saveDir.isValid());
+        qputenv("ORBIT_JANITOR_SAVE_DIR", saveDir.path().toUtf8());
+
+        orbit::app::SimulationController controller;
+        controller.openSettings();
+        QVERIFY(controller.isDocked());
+        QCOMPARE(controller.stationScreen(), QStringLiteral("settings"));
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("PLACEHOLDER")));
+        controller.menuBack();
+        QCOMPARE(controller.stationScreen(), QStringLiteral("root"));
+
+        // D-123 confirmed order: Hangar, Construction shop, Achievements,
+        // Easter eggs, Launch. The remaining station options follow, and
+        // Settings is not a main-menu entry.
+        QStringList ids;
+        for (const QVariant &entry : controller.stationMenuItems()) {
+            ids.append(entry.toMap().value(QStringLiteral("id")).toString());
+        }
+        QCOMPARE(ids,
+                 (QStringList{QStringLiteral("hangar"),
+                              QStringLiteral("shop"),
+                              QStringLiteral("achievements"),
+                              QStringLiteral("easterEggs"),
+                              QStringLiteral("launch"),
+                              QStringLiteral("storage"),
+                              QStringLiteral("save"),
+                              QStringLiteral("newRun"),
+                              QStringLiteral("quit")}));
+        controller.menuBack();
+        QVERIFY(!controller.isDocked());
+
+        // Settings from the top bar is refused during an active expedition.
+        controller.openStationMenu();
+        activateMenuItemById(controller, QStringLiteral("launch"));
+        activateMenuItemById(controller, QStringLiteral("launchNow"));
+        QVERIFY(controller.isRunning());
+        controller.openSettings();
+        QCOMPARE(controller.state(), QStringLiteral("RUNNING"));
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("SETTINGS")));
+        controller.stopSimulation();
+
+        qunsetenv("ORBIT_JANITOR_SAVE_DIR");
+    }
+
+    void automaticDockingOpensCargoTransferPanelAndSaves()
+    {
+        QTemporaryDir saveDir;
+        QVERIFY(saveDir.isValid());
+        qputenv("ORBIT_JANITOR_SAVE_DIR", saveDir.path().toUtf8());
+
+        orbit::app::SimulationController controller;
+        controller.deploySatellite();
+        QVERIFY(controller.isRunning());
+        // Prototype coast rate is 120x, so the first docking pass is about
+        // 5,000 simulated seconds (about 42 real seconds).
+        QTRY_VERIFY_WITH_TIMEOUT(controller.isDocked(), 90000);
+        QCOMPARE(controller.state(), QStringLiteral("DOCKED"));
+        QCOMPARE(controller.stationScreen(), QStringLiteral("storage"));
+        QVERIFY(controller.stationHeader().contains(QStringLiteral("BASE STORAGE")));
+        QVERIFY(QFile::exists(saveDir.filePath(QStringLiteral("campaign.save"))));
+
+        controller.menuBack();
+        QCOMPARE(controller.stationScreen(), QStringLiteral("root"));
+
+        qunsetenv("ORBIT_JANITOR_SAVE_DIR");
+    }
+
     void requestNewRunNeedsConfirmation()
     {
         orbit::app::SimulationController controller;

@@ -3,7 +3,8 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 // Keyboard-driven station menu overlay (D-122, D-123): hangar, construction
-// shop, repairs, launch pop-up, Achievements, Easter eggs, save, and New Run.
+// shop, Achievements, Easter eggs, Launch, storage/cargo transfer, save, and
+// New Run. Settings is a top-bar placeholder, not a menu entry.
 // The controller supplies the menu model and the selected index; this file
 // only presents them. Visible while the satellite is docked.
 Rectangle {
