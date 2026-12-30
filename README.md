@@ -91,12 +91,12 @@ These systems must follow the confirmed decisions in [DESIGN.md](DESIGN.md). Unr
 - Press `[` or `]` to select the previous or next prototype transfer plan.
 - Press `Enter` to commit the selected prototype transfer after deploying the satellite.
 - Press `Backspace` to abort the active transfer.
-- Press `R` for an emergency repair of a damaged installed part (once per part per flight, from loose cargo stock).
+- Press `R` for an emergency repair of a damaged installed slot part (once per part per flight, from loose cargo stock). The fixed PDU and the frame cannot be repaired in flight.
 - Press `M` while stowed to open the station menu. While docked, use Up/Down or W/S to move, Enter to activate, and Escape or Backspace to go back; `M` closes the menu at the main screen.
 - Fly inside the station radius to dock automatically: cargo unloads into base storage, the campaign saves with one backup, and the station menu opens.
 - Fly the satellite through a debris object's capture envelope to collect it automatically. Debris markers and the dashed green capture envelope are shown in the viewport; cargo mass and debris pass progress are shown in the telemetry panel. Large wrecks require three passes, each on a separate envelope entry, and pause if the next chunk will not fit.
 
-Manual steering is locked while an automatic transfer burn is running. Passive salvage capture is paused during an active automatic transfer burn for this prototype, although the debris field keeps moving. Cargo is lost when the satellite is stowed or redeployed; docking at the base unloads it and saves the campaign. The prototype transfer plans, 400 km capture radius, 20 kg cargo limit, 3-pass large-debris count, four-object field, yields, component quality/condition, 120x coast time scale, station orbit, collision damage, construction recipes, starter stock, and base drain are engineering placeholders. They are not final destinations, route geometry, pacing, or balance, and manual waypoint plotting remains deferred.
+Manual steering is locked while an automatic transfer burn is running. Passive salvage capture is paused during an active automatic transfer burn for this prototype, although the debris field keeps moving. Cargo is lost when the satellite is stowed or redeployed; docking at the base unloads it and saves the campaign. The prototype transfer plans, 400 km capture radius, 20 kg cargo limit, 3-pass large-debris count, four-object field, yields, component quality/condition, 120x coast time scale, station orbit, collision damage shares, construction recipes, starter stock, and base drain are engineering placeholders. They are not final destinations, route geometry, pacing, or balance, and manual waypoint plotting remains deferred.
 
 ## Build the native application
 

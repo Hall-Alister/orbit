@@ -21,6 +21,7 @@
 #include <QVariant>
 #include <QtQml/qqmlregistration.h>
 
+#include <array>
 #include <cstdint>
 #include <set>
 #include <string>
@@ -226,6 +227,12 @@ public:
         double relativeVelocityXKmPerS,
         double relativeVelocityYKmPerS);
     void runCollisionCheckForTest();
+    void setFrameConditionForTest(double condition);
+    void setPartConditionsForTest(double slotCondition, double pduCondition);
+    [[nodiscard]] double slotConditionForTest(int slotIndex) const;
+    [[nodiscard]] double pduConditionForTest() const;
+    void evaluateFlightChecksForTest();
+    void prepareQuitForTest();
 #endif
 
 Q_SIGNALS:
@@ -281,6 +288,9 @@ private:
     void dockAtStation();
     void loseActiveSatellite();
     void handleCollisionCheck();
+    void updateConditionWarnings();
+    void evaluateFlightFailure();
+    void prepareForQuit();
     void advanceCampaignSimulation(double simulatedSeconds);
     void updateBasePowerPresentation();
     bool writeSaveFile();
@@ -339,6 +349,9 @@ private:
     std::set<std::uint64_t> lostDebrisIds_;
     QString basePowerText_;
     bool basePowerWarningAnnounced_ = false;
+    int frameWarningLevel_ = 0;
+    std::array<int, core::StarterFrameSlotCount> slotWarningLevels_{};
+    int pduWarningLevel_ = 0;
     int selectedTransferIndex_ = 0;
     bool hasLastTrailPoint_ = false;
     core::Vector2 lastTrailPointKm_{};

@@ -32,6 +32,18 @@ inline constexpr double BasePowerWarningFraction = 0.25;
 // wrecks cause meaningful frame wear. Provisional, not final balance.
 inline constexpr double CollisionReferenceSpeedKmPerS = 2.0;
 inline constexpr double CollisionDamageAtReferenceSpeed = 0.25;
+// D-129 (30 December 2026): one collision splits its damage. The frame takes
+// 75% of the hit (with the frame variant's impact multiplier); installed
+// parts take 25% in total, split equally across every installed slot part and
+// the fixed PDU. Empty slots take no share. Provisional shares, not final.
+inline constexpr double CollisionFrameShare = 0.75;
+inline constexpr double CollisionInstalledPartsShare = 0.25;
+// D-130 (30 December 2026): condition warnings at 80%, 50%, and 30% for the
+// frame and each installed part separately.
+inline constexpr std::array<double, 3> ConditionWarningThresholds{
+    0.80, 0.50, 0.30};
+// D-130: the section 9.1 failure rule counts a part below 10% condition.
+inline constexpr double ComponentFailureConditionThreshold = 0.10;
 inline constexpr double DismantleFrameMaterialRecoveryShare = 0.5;
 inline constexpr double SmallRepairConditionGain = 0.20;
 inline constexpr double LargeRepairConditionGain = 0.50;
@@ -148,11 +160,33 @@ struct HangarSatellite final {
 // provisional model for the playable slice.
 [[nodiscard]] Vector2 prototypeStationPositionKm(double simulationSeconds) noexcept;
 
-// Speed-based collision damage to the frame (D-126) with the variant's impact
-// multiplier (D-115).
+// Speed-based collision damage split (D-126, D-129). The frame takes the
+// frame share, with the variant's impact multiplier (D-115). Installed parts
+// take the remaining share in total. Values are fractions of condition.
+struct CollisionDamageSplit final {
+    double frameLoss = 0.0;
+    double installedPartsTotal = 0.0;
+};
+[[nodiscard]] CollisionDamageSplit collisionDamageSplit(
+    double relativeSpeedKmPerS,
+    FrameVariant variant) noexcept;
+
+// Frame loss for a collision (the same value as collisionDamageSplit().frameLoss).
 [[nodiscard]] double collisionConditionLoss(
     double relativeSpeedKmPerS,
     FrameVariant variant) noexcept;
+
+// D-130: warning band for a condition value. Returns how many of the warning
+// thresholds (80%, 50%, 30%) the condition has reached: 0 (above 80%) to 3
+// (at or below 30%).
+[[nodiscard]] int conditionWarningLevel(double condition) noexcept;
+
+// D-130: section 9.1 failure rule. True when all eight slots are empty or hold
+// a part below 10% condition, and the fixed PDU is missing or below 10%
+// condition. Destroyed parts and empty slots count as below 10%. The frame is
+// not part of this check; the frame has its own 0% loss rule.
+[[nodiscard]] bool allInstalledComponentsBelowFailureCondition(
+    const HangarSatellite &satellite) noexcept;
 
 // Very simple provisional base drain (D-128): slow power drain that gives
 // warnings but never causes failure. Not a final base-power rule.
@@ -170,6 +204,15 @@ enum class DamageResult {
     None,
     Damaged,
     Destroyed
+};
+
+// Result of one collision on a satellite (D-129).
+struct CollisionDamageResult final {
+    double frameLoss = 0.0;
+    double installedPartLossPerPart = 0.0;
+    std::size_t damagedParts = 0;
+    std::size_t destroyedParts = 0;
+    std::vector<std::string> destroyedPartNames;
 };
 
 // A lost satellite kept as debris until its parts are salvaged. The frame
@@ -202,16 +245,15 @@ struct LostSalvageObject final {
     double nowSeconds,
     std::uint64_t firstDebrisId = 2100);
 
-// In-flight emergency repair usage tracker: one repair per component per
-// flight (D-105, D-116). Reset on every deployment.
+// In-flight emergency repair usage tracker: one repair per slot component per
+// flight (D-105, D-116). The fixed PDU is station-repair only (D-131).
+// Reset on every deployment.
 struct EmergencyRepairTracker final {
     std::array<bool, StarterFrameSlotCount> slotUsed{};
-    bool pduUsed = false;
 
     void reset() noexcept
     {
         slotUsed.fill(false);
-        pduUsed = false;
     }
 };
 
@@ -319,14 +361,11 @@ public:
         CargoHold &cargo,
         EmergencyRepairTracker &tracker,
         std::string *error = nullptr);
-    [[nodiscard]] bool emergencyRepairPdu(
-        HangarSatellite &satellite,
-        CargoHold &cargo,
-        EmergencyRepairTracker &tracker,
-        std::string *error = nullptr);
-
     // Damage. A component that reaches 0% condition is destroyed (D-127).
-    [[nodiscard]] double applyCollisionToFrame(
+    // A collision splits its damage between the frame and the installed parts
+    // (D-129). The installed-part share goes equally to each installed slot
+    // part and the fixed PDU; empty slots take no share.
+    [[nodiscard]] CollisionDamageResult applyCollisionDamage(
         HangarSatellite &satellite,
         double relativeSpeedKmPerS) noexcept;
     [[nodiscard]] DamageResult damageSlotComponent(
