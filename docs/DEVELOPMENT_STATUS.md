@@ -60,7 +60,7 @@ The Task 4 tree on local branch `feature/repeatable-prototype-loop` was verified
 - Fresh Qt 6.8.3 `wasm_singlethread` configure/build with Emscripten 3.1.56 passed; all five runtime files were non-empty.
 - `python3 -m unittest discover -s scripts -p 'test_*.py'` — 5/5 passed. `git diff --check` passed.
 
-The commits are local and unpushed because GitHub repository writes return 403 in this workspace. GitHub Actions has not run on this head. No visual UI inspection, browser interaction test, or real-device browser test was performed.
+Task 4 commit `4bc4b48` is pushed to `feature/repeatable-prototype-loop`. GitHub Actions is in progress for that head; no green CI result is claimed yet. No visual UI inspection, browser interaction test, or real-device browser test was performed.
 
 ## Next implementation boundaries
 
@@ -81,7 +81,7 @@ Browser gameplay is a desired delivery outcome for now, not just an experiment. 
 
 ## Current branches and remote state
 
-`main` is at `1ab4245` (PR #30), including Dependabot PRs #22–#25 and the Pages hidden-file fix. Task 1 (`3edf48c`) and Task 2 (`3417a33`) are combined into Task 2's local branch by merge `0c4bf20`; Task 3 documentation and Task 4 are on `feature/repeatable-prototype-loop`. GitHub writes return 403 in this workspace, so the branch is unpushed and GitHub Actions has not run on it. Combined local validation is listed above. No visual UI inspection or real-device browser test was performed.
+`main` is at `1ab4245` (PR #30), including Dependabot PRs #22–#25 and the Pages hidden-file fix. Task 1 (`3edf48c`) and Task 2 (`3417a33`) are combined by merge `0c4bf20`; Task 3 documentation and Task 4 commit `4bc4b48` are on pushed branch `feature/repeatable-prototype-loop`. GitHub Actions is in progress for Task 4. Combined local validation is listed above. No visual UI inspection or real-device browser test was performed.
 
 
 ## References
