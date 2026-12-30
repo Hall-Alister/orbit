@@ -68,5 +68,5 @@ These came from the read-only spec review against `DESIGN.md`. They are gameplay
 - Offscreen startup smoke test: the application stayed up for the 5-second window with no QML errors (only a Fontconfig warning because no font configuration file exists in the sandbox).
 - Python CI helper tests: 5 tests passed.
 - Local WebAssembly build: success (all five runtime files present).
-- GitHub Actions on the pushed head: recorded in [STATUS.md](../STATUS.md) after the push.
+- GitHub Actions run [52651306542](https://github.com/grepm/orbit/actions/runs/52651306542) passed both Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly on `b9a50f6`; the latest documentation-only head is recorded in [STATUS.md](../STATUS.md).
 - Not verified: visual inspection of the UI, headless Chrome browser checks locally, real Chromebook/device input, and the GitHub settings that need owner action.
