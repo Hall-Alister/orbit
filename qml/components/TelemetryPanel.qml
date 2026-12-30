@@ -245,6 +245,18 @@ Rectangle {
                 color: Theme.border
             }
 
+            ComponentConditionSection {
+                Layout.fillWidth: true
+                theme: Theme
+                entries: root.controller ? root.controller.componentConditionEntries : []
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                height: 1
+                color: Theme.border
+            }
+
             Label {
                 text: "SALVAGE / CARGO"
                 color: Theme.text

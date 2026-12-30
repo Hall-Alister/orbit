@@ -14,6 +14,8 @@ All salvage and cargo values are labelled engineering placeholders: 400 km deter
 
 Owner review of the browser preview found that debris appeared to travel with the satellite and that time progression felt too slow. Both corrections are implemented on the branch: prototype debris follows crossing orbits and the provisional coast rate is 120x. Final balance values remain open.
 
+The right-side telemetry panel shows the frame, every installed slot part, and the fixed PDU in stable slot order. It displays each condition percentage and uses the core's D-130 warning bands to label damaged, severely damaged, critical, and destroyed parts. These warning thresholds remain provisional and are not final balance.
+
 ## What exists
 
 - **Simulation clock and orbital dynamics:** bounded fixed-step scheduling (120 Hz default), Earth-centred 2D gravity, caller-supplied thrust acceleration, and velocity-Verlet integration.

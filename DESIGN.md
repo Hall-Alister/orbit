@@ -1393,6 +1393,11 @@ For future design and implementation work:
 - Tests: core tests cover the 75/25 split, equal part share, empty slots, scrap-mix scope, part destruction, frame cap, warning bands, and the failure rule; controller tests cover split collision wear, per-part warnings, the all-parts loss rule, launch with failing parts, PDU emergency-repair exclusion, and quit-during-flight save/loss. Local checks on the branch: 26 of 26 CTest tests, 33 controller test cases, 11 QML tests, offscreen smoke OK, local WebAssembly build OK. CI on the pushed head is checked after the push.
 - Achievements and Easter eggs content, final balance values, and base power/upkeep/failure rules remain open for an owner brainstorm.
 
+## 30 December 2026 — Component condition telemetry
+
+- Implemented the confirmed D-032 / section 8.4 / section 11.2 right-panel requirement: the panel lists the frame, each installed slot component, and the fixed PDU with condition percentages. It uses core-owned condition labels derived from the D-130 80%, 50%, and 30% warning bands and marks zero-condition components as destroyed. These labels present the existing provisional rules; they add no new balance thresholds.
+- Added deterministic core classification tests, controller tests for stable ordering and live values including station repair, and a QML test for warning/destroyed presentation.
+
 ## 29 December 2026 — Milestone C controller/QML wiring and provisional values
 
 - Wired the Milestone C core into `SimulationController` and QML: automatic docking inside the station radius with automatic cargo unload, automatic save plus one backup snapshot, keyboard-driven station menu (hangar, construction shop, launch pop-up, Achievements placeholder, Easter eggs placeholder, save, New Run with confirmation, quit), station repairs (small or large), dismantling, preparation-kit consumption on launch, emergency in-flight repair key, speed-based collision damage, and the provisional base drain with warnings in the footer and menu.

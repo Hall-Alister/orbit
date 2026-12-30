@@ -39,6 +39,7 @@ qt_add_qml_module(orbit-janitor
         qml/Theme.qml
         qml/components/OrbitalViewport.qml
         qml/components/TelemetryPanel.qml
+        qml/components/ComponentConditionSection.qml
         qml/components/FlightKeyboardHandler.qml
         qml/components/StationMenu.qml
 )

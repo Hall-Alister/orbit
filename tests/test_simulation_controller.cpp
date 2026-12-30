@@ -920,6 +920,58 @@ private Q_SLOTS:
         controller.stopSimulation();
     }
 
+    void componentConditionEntriesExposeStableLiveCampaignState()
+    {
+        orbit::app::SimulationController controller;
+        QSignalSpy campaignChanged(
+            &controller, &orbit::app::SimulationController::campaignChanged);
+
+        QVariantList entries = controller.componentConditionEntries();
+        QCOMPARE(entries.size(), 10); // Frame, eight slots, and fixed PDU.
+        QCOMPARE(entries.first().toMap().value(QStringLiteral("partName")).toString(),
+                 QStringLiteral("FRAME"));
+        QCOMPARE(entries.last().toMap().value(QStringLiteral("partName")).toString(),
+                 QStringLiteral("PDU"));
+        QCOMPARE(entries[1].toMap().value(QStringLiteral("slotLabel")).toString(),
+                 QStringLiteral("SLOT 1"));
+        QCOMPARE(entries[1].toMap().value(QStringLiteral("partName")).toString(),
+                 QStringLiteral("THRUSTER 1"));
+        QCOMPARE(entries[1].toMap().value(QStringLiteral("conditionPercent")).toDouble(),
+                 100.0);
+        QCOMPARE(entries[1].toMap().value(QStringLiteral("status")).toString(),
+                 QStringLiteral("OPERATIONAL"));
+
+        controller.setFrameConditionForTest(0.50);
+        controller.setPartConditionsForTest(0.30, 0.0);
+        entries = controller.componentConditionEntries();
+        QCOMPARE(campaignChanged.count(), 2);
+        QCOMPARE(entries[0].toMap().value(QStringLiteral("conditionPercent")).toDouble(),
+                 50.0);
+        QCOMPARE(entries[0].toMap().value(QStringLiteral("status")).toString(),
+                 QStringLiteral("SEVERELY DAMAGED"));
+        QCOMPARE(entries[1].toMap().value(QStringLiteral("conditionPercent")).toDouble(),
+                 30.0);
+        QCOMPARE(entries[1].toMap().value(QStringLiteral("status")).toString(),
+                 QStringLiteral("CRITICAL"));
+        QVERIFY(entries.last().toMap().value(QStringLiteral("destroyed")).toBool());
+        QCOMPARE(entries.last().toMap().value(QStringLiteral("status")).toString(),
+                 QStringLiteral("DESTROYED"));
+
+        // A station repair changes the same authoritative values read by this
+        // property and emits the property notifier used by QML bindings.
+        controller.setPartConditionsForTest(0.40, 0.50);
+        controller.openStationMenu();
+        activateMenuItemById(controller, QStringLiteral("shop"));
+        activateMenuItemById(controller, QStringLiteral("repairTarget:slot:0"));
+        activateMenuItemById(controller, QStringLiteral("doRepair:small"));
+        entries = controller.componentConditionEntries();
+        QCOMPARE(entries[1].toMap().value(QStringLiteral("conditionPercent")).toDouble(),
+                 60.0);
+        QCOMPARE(entries[1].toMap().value(QStringLiteral("status")).toString(),
+                 QStringLiteral("DAMAGED"));
+        QVERIFY(campaignChanged.count() >= 4);
+    }
+
     void allInstalledPartsBelowTenPercentLosesFlyingSatellite()
     {
         QTemporaryDir saveDir;

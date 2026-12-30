@@ -8,9 +8,11 @@
 #include <QStandardPaths>
 #include <QStringList>
 #include <QVariant>
+#include <QVariantMap>
 
 #include <algorithm>
 #include <cmath>
+#include <map>
 #include <string>
 #include <utility>
 #include <vector>
@@ -1405,6 +1407,48 @@ double SimulationController::frameConditionPercent() const noexcept
     return active != nullptr ? active->frameCondition * 100.0 : 0.0;
 }
 
+QVariantList SimulationController::componentConditionEntries() const
+{
+    QVariantList entries;
+    const core::HangarSatellite *active = campaign_.activeSatellite();
+    if (active == nullptr) {
+        return entries;
+    }
+
+    const auto append = [&entries](const QString &slotLabel,
+                                   const QString &partName,
+                                   double condition) {
+        QVariantMap entry;
+        entry.insert(QStringLiteral("slotLabel"), slotLabel);
+        entry.insert(QStringLiteral("partName"), partName);
+        entry.insert(QStringLiteral("conditionPercent"), condition * 100.0);
+        entry.insert(QStringLiteral("warningLevel"),
+                     core::conditionWarningLevel(condition));
+        entry.insert(QStringLiteral("status"), QString::fromStdString(
+            std::string(core::conditionStatusLabel(condition))));
+        entry.insert(QStringLiteral("destroyed"), condition == 0.0);
+        entries.append(entry);
+    };
+
+    append(QString(), QStringLiteral("FRAME"), active->frameCondition);
+    std::map<QString, int> occurrences;
+    for (std::size_t index = 0; index < active->slots.size(); ++index) {
+        const auto &slot = active->slots[index];
+        if (!slot.has_value()) {
+            continue;
+        }
+        const QString baseName = componentFamilyLabel(slot->family);
+        const int occurrence = ++occurrences[baseName];
+        append(QStringLiteral("SLOT %1").arg(static_cast<int>(index) + 1),
+               QStringLiteral("%1 %2").arg(baseName).arg(occurrence),
+               slot->condition);
+    }
+    if (active->pdu.has_value()) {
+        append(QString(), QStringLiteral("PDU"), active->pdu->condition);
+    }
+    return entries;
+}
+
 QString SimulationController::frameConditionText() const
 {
     const core::HangarSatellite *active = campaign_.activeSatellite();
@@ -2459,6 +2503,7 @@ void SimulationController::setFrameConditionForTest(double condition)
     if (active != nullptr && std::isfinite(condition)) {
         active->frameCondition =
             std::clamp(condition, 0.0, active->frameMaxCondition());
+        Q_EMIT campaignChanged();
     }
 }
 
@@ -2480,6 +2525,7 @@ void SimulationController::setPartConditionsForTest(
     if (active->pdu.has_value() && std::isfinite(pduCondition)) {
         active->pdu->condition = std::clamp(pduCondition, 0.0, 1.0);
     }
+    Q_EMIT campaignChanged();
 }
 
 double SimulationController::slotConditionForTest(int slotIndex) const

@@ -431,6 +431,22 @@ int conditionWarningLevel(double condition) noexcept
     return level;
 }
 
+std::string_view conditionStatusLabel(double condition) noexcept
+{
+    if (!std::isfinite(condition) || condition < 0.0 || condition > 1.0) {
+        return "UNKNOWN";
+    }
+    if (condition == 0.0) {
+        return "DESTROYED";
+    }
+    switch (conditionWarningLevel(condition)) {
+    case 0: return "OPERATIONAL";
+    case 1: return "DAMAGED";
+    case 2: return "SEVERELY DAMAGED";
+    default: return "CRITICAL";
+    }
+}
+
 bool allInstalledComponentsBelowFailureCondition(
     const HangarSatellite &satellite) noexcept
 {
