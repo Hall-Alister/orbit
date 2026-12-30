@@ -590,8 +590,14 @@ The owner supplied the following expanded component and system families. The fam
 - A component that reaches 0% condition is destroyed and must be replaced with another part.
 - The owner asked for a very simple provisional base drain in the overnight work: a slow power drain that gives warnings but does not cause failure yet. It is clearly labelled as provisional and replaceable.
 
+**CONFIRMED — 30 December 2026 (owner answers)**
+
+- Collision damage reaches installed parts through a fixed share. The exact share, its split across installed parts, and how the scrap-mix frame multiplier applies are open.
+- Condition warnings occur at 80%, 50%, and 30% condition. The condition that these thresholds track is open.
+
 **DETAILS OPEN**
 - Final values for all provisional balance numbers (statistics, recipes, scrap-mix effects, repair amounts, preparation kit, radii, cargo limits, collision damage, base drain).
+- The exact fixed collision-damage share, its split across installed parts, and the scrap-mix multiplier scope.
 - Final quality names and thresholds, and final rarity categories.
 - Base power, upkeep, and failure rules.
 - Whether the fixed PDU fitting can be repaired or must be replaced when destroyed.
@@ -614,6 +620,8 @@ Do not merge rarity, quality, and condition into one tier or one percentage.
 Three provisional quality levels (low, standard, high) and three provisional rarity levels (common, uncommon, rare) are confirmed for the first version (29 December 2026, Stage 1 fourth batch). Exact quality names, thresholds, final rarity categories, condition degradation, and repair curves remain open.
 
 **CONFIRMED — 29 December 2026 (sixth batch):** A component that reaches 0% condition is destroyed and must be replaced with another part. Debris collisions cause condition loss based on relative speed and a provisional damage value.
+
+**CONFIRMED — 30 December 2026:** Collision damage is shared between the frame and installed parts by a fixed share (D-129). The share size, the split across installed parts, and the scrap-mix multiplier scope are open. Condition warnings occur at 80%, 50%, and 30% condition (section 9.1).
 
 ## 8.3 Mass and performance
 
@@ -650,6 +658,7 @@ The user also described the flight computer identifying a route to find the mate
 - Station repairs are instant menu actions on an installed component. They have no time or power cost for now.
 - Debris collisions cause condition loss based on relative speed and a provisional damage value.
 - A component that reaches 0% condition is destroyed and must be replaced with another part.
+- Collision damage is shared between the frame and installed parts by a fixed share (30 December 2026). The exact share and split remain open.
 
 **UNRESOLVED**
 - Final repair amounts and the condition increase for a small or a large repair (provisional realistic values are allowed).
@@ -726,6 +735,11 @@ The later clarification established that this does **not** automatically mean th
 
 The exact interpretation of "all components below 10%" should be preserved: the conversation did not say that one component falling below 10% ends the expedition. It referred to all components.
 
+**CONFIRMED — 30 December 2026 (owner answers)**
+
+- The section 9.1 failure rule gives condition warnings at 80%, 50%, and 30% condition.
+- The outcome of the section 9.1 failure rule is loss of the satellite. It is not only a warning. The lost satellite becomes debris (section 9.2).
+
 **CONFIRMED DIRECTION — 29 December 2026**
 
 - Lost-satellite recovery can be partial or full.
@@ -736,6 +750,8 @@ The exact interpretation of "all components below 10%" should be preserved: the 
 
 **UNRESOLVED**
 Whether fuel exhaustion and the all-components-below-10% condition are the only ways to disable a satellite, or whether collision/other catastrophic events can also disable it. Exact recovery duration, drift and degradation rates, which parts are lost, base-collision damage, and whether cargo remains recoverable are also open.
+
+Still open after the 30 December 2026 answers: which condition the 80/50/30 warnings track, which parts count as "all installed components" (frame, fixed PDU, destroyed or empty slots), when the loss check runs, and whether the station refuses launch for a satellite that meets the failure condition.
 
 ## 9.2 Lost satellites become debris
 
@@ -1176,6 +1192,8 @@ This section is the short-form authority for the current design baseline.
 | D-126 | Debris collisions cause condition loss based on relative speed and a provisional damage value. Confirmed 29 December 2026. |
 | D-127 | A component that reaches 0% condition is destroyed and must be replaced with another part. Confirmed 29 December 2026. |
 | D-128 | A very simple provisional base drain (a slow power drain that gives warnings but no failure yet) is added to the overnight work as a labelled, replaceable placeholder. Confirmed 29 December 2026; base power rules remain open. |
+| D-129 | Collision damage reaches installed parts through a fixed share: the frame and the installed parts share the impact. Confirmed 30 December 2026; the exact share, the split across installed parts, and how the scrap-mix multiplier applies are open. |
+| D-130 | The section 9.1 failure rule gives condition warnings at 80%, 50%, and 30% condition, and the failure outcome is loss of the satellite. Confirmed 30 December 2026; which condition the thresholds track, the component set counted by the all-components-below-10% check, how destroyed or empty slots count, when the check runs, and whether the station refuses launch are open. |
 
 ---
 
@@ -1282,6 +1300,7 @@ These questions are intentionally left open. They should be answered collaborati
 - What is the relationship between fuel-bank size, fuel mass, and total satellite mass?
 
 ## 17.6 Failure and recovery
+- The owner answered on 30 December 2026: condition warnings at 80%, 50%, and 30%, and satellite loss as the failure outcome. Which condition the warnings track, which parts count as "all installed components", when the check runs, and whether launch is refused remain open.
 - Are fuel exhaustion and all components below 10% the only satellite-failure conditions?
 - What other collision or system failures can disable a satellite?
 - How long can a lost satellite remain recoverable, and at what rates do parts drift apart and degrade?
@@ -1354,6 +1373,12 @@ For future design and implementation work:
 ---
 
 # 20. Change log
+
+## 30 December 2026 — Owner answers on collision damage and the section 9.1 failure rule
+
+- Recorded owner answers: collision damage to installed parts uses a fixed share (D-129); the section 9.1 failure rule gives condition warnings at 80%, 50%, and 30%, and the outcome is satellite loss (D-130).
+- The focused follow-up questions cover the share size and split, the scrap-mix multiplier scope, the warning target, the component set for the loss check, the check timing, and whether launch is refused. The provisional rules that were not in the D-125 list (starter stock, last-satellite dismantle guard, PDU repair, PDU launch requirement, quit during flight) are also sent for confirmation.
+- Achievements and Easter eggs content, final balance values, and base power/upkeep/failure rules remain open for an owner brainstorm.
 
 ## 29 December 2026 — Milestone C controller/QML wiring and provisional values
 
