@@ -41,128 +41,74 @@ const std::array<ComponentDefinition, 9> &catalogStorage()
             "starter-thruster",
             "Starter Thruster",
             ComponentFamily::Thruster,
-            SlotType::Propulsion,
             14.0,
             0.5,
             "common",
-            "Thrust",
-            4500.0,
-            0.0,
-            {CargoMaterial::OrdinaryMetal, CargoMaterial::ScrapMetal},
-            GeneralRepairKgPerFullCondition,
         },
         {
             "starter-fuel-tank",
             "Starter Fuel Tank",
             ComponentFamily::FuelTank,
-            SlotType::Fuel,
             8.0,
             0.5,
             "common",
-            "Propellant capacity (kg)",
-            20.0,
-            0.0,
-            {CargoMaterial::OrdinaryMetal, CargoMaterial::ScrapMetal},
-            GeneralRepairKgPerFullCondition,
         },
         {
             "starter-cpu",
             "Starter CPU",
             ComponentFamily::Cpu,
-            SlotType::Computing,
             3.0,
             0.5,
             "common",
-            "Processing",
-            1.0,
-            15.0,
-            {CargoMaterial::OrdinaryMetal, CargoMaterial::ScrapMetal},
-            GeneralRepairKgPerFullCondition,
         },
         {
             "starter-solar-panel",
             "Starter Solar Panel",
             ComponentFamily::SolarPanel,
-            SlotType::Power,
             5.0,
             0.5,
             "common",
-            "Power output (W)",
-            160.0,
-            0.0,
-            {CargoMaterial::OrdinaryMetal, CargoMaterial::ScrapMetal},
-            GeneralRepairKgPerFullCondition,
         },
         {
             "starter-battery",
             "Starter Battery",
             ComponentFamily::Battery,
-            SlotType::Power,
             6.0,
             0.5,
             "common",
-            "Energy storage (kWh)",
-            0.6,
-            0.0,
-            {CargoMaterial::OrdinaryMetal, CargoMaterial::ScrapMetal},
-            GeneralRepairKgPerFullCondition,
         },
         {
             "starter-scoop",
             "Starter Collection Scoop",
             ComponentFamily::CollectionScoop,
-            SlotType::Utility,
             6.0,
             0.5,
             "common",
-            "Capture radius (km)",
-            400.0,
-            5.0,
-            {CargoMaterial::OrdinaryMetal, CargoMaterial::ScrapMetal},
-            GeneralRepairKgPerFullCondition,
         },
         {
             "starter-cables",
             "Starter Cables",
             ComponentFamily::Cables,
-            SlotType::Connection,
             1.5,
             0.5,
             "common",
-            "Conductance",
-            1.0,
-            0.0,
-            {CargoMaterial::Cables},
-            ConnectionRepairKgPerFullCondition,
         },
         {
             "starter-insulation",
             "Starter Insulation",
             ComponentFamily::Insulation,
-            SlotType::Protection,
             2.0,
             0.5,
             "common",
-            "Protection",
-            1.0,
-            0.0,
-            {CargoMaterial::Insulation},
-            ConnectionRepairKgPerFullCondition,
         },
         {
             // Fixed fitting of the starter frame (D-108). It does not use a slot.
             "starter-pdu",
             "Fixed Power Distribution Unit",
             ComponentFamily::Pdu,
-            SlotType::Power,
             2.0,
             0.5,
             "common",
-            "Distribution",
-            1.0,
-            2.0,
-            {CargoMaterial::OrdinaryMetal, CargoMaterial::ScrapMetal},
-            GeneralRepairKgPerFullCondition,
         },
     }};
     return catalog;
@@ -306,17 +252,6 @@ const ComponentDefinition *findComponentDefinition(
 {
     for (const ComponentDefinition &definition : catalogStorage()) {
         if (definition.definitionId == definitionId) {
-            return &definition;
-        }
-    }
-    return nullptr;
-}
-
-const ComponentDefinition *findComponentDefinitionForFamily(
-    ComponentFamily family) noexcept
-{
-    for (const ComponentDefinition &definition : catalogStorage()) {
-        if (definition.family == family) {
             return &definition;
         }
     }
