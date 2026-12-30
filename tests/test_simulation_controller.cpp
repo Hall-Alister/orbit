@@ -627,6 +627,81 @@ private Q_SLOTS:
         qunsetenv("ORBIT_JANITOR_SAVE_DIR");
     }
 
+    void saveWhileFlyingIsRefusedAndKeepsStationSave()
+    {
+        QTemporaryDir saveDir;
+        QVERIFY(saveDir.isValid());
+        qputenv("ORBIT_JANITOR_SAVE_DIR", saveDir.path().toUtf8());
+
+        orbit::app::SimulationController controller;
+        controller.openStationMenu();
+        activateMenuItemById(controller, QStringLiteral("save"));
+        const QString savePath = saveDir.filePath(QStringLiteral("campaign.save"));
+        const QByteArray stationSave = readWholeFile(savePath);
+        QVERIFY(!stationSave.isEmpty());
+
+        activateMenuItemById(controller, QStringLiteral("launch"));
+        activateMenuItemById(controller, QStringLiteral("launchNow"));
+        QVERIFY(controller.isRunning());
+        QTRY_VERIFY_WITH_TIMEOUT(controller.totalSteps() > 0, 1000);
+
+        controller.saveGame();
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("SAVE REFUSED")));
+        QCOMPARE(readWholeFile(savePath), stationSave);
+        controller.stopSimulation();
+        QCOMPARE(controller.state(), QStringLiteral("STOWED"));
+
+        qunsetenv("ORBIT_JANITOR_SAVE_DIR");
+    }
+
+    void loadFallsBackToBackupWhenPrimarySaveIsDamaged()
+    {
+        QTemporaryDir saveDir;
+        QVERIFY(saveDir.isValid());
+        qputenv("ORBIT_JANITOR_SAVE_DIR", saveDir.path().toUtf8());
+
+        orbit::app::SimulationController controller;
+        controller.openStationMenu();
+        activateMenuItemById(controller, QStringLiteral("save"));
+        activateMenuItemById(controller, QStringLiteral("shop"));
+        activateMenuItemById(controller, QStringLiteral("build:standard"));
+        activateMenuItemById(controller, QStringLiteral("back"));
+        activateMenuItemById(controller, QStringLiteral("save"));
+
+        // Damage the primary save. The backup holds the previous station save,
+        // which has only the starter satellite.
+        const QString savePath = saveDir.filePath(QStringLiteral("campaign.save"));
+        QFile saveFile(savePath);
+        QVERIFY(saveFile.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        QCOMPARE(saveFile.write("DAMAGED SAVE\n"), qint64(13));
+        saveFile.close();
+
+        orbit::app::SimulationController loaded;
+        loaded.loadSavedCampaign();
+        QVERIFY(loaded.flightComputerMessage().contains(QStringLiteral("LOADED FROM BACKUP")));
+        loaded.openStationMenu();
+        activateMenuItemById(loaded, QStringLiteral("hangar"));
+        QVERIFY(menuIndexOf(loaded, QStringLiteral("select:1")) < 0);
+        QVERIFY(menuIndexOf(loaded, QStringLiteral("select:0")) >= 0);
+
+        qunsetenv("ORBIT_JANITOR_SAVE_DIR");
+    }
+
+    void loadWithNoValidSaveStartsNewCampaign()
+    {
+        QTemporaryDir saveDir;
+        QVERIFY(saveDir.isValid());
+        qputenv("ORBIT_JANITOR_SAVE_DIR", saveDir.path().toUtf8());
+
+        orbit::app::SimulationController controller;
+        controller.loadSavedCampaign();
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("NO VALID SAVE FOUND")));
+        QVERIFY(!QFile::exists(saveDir.filePath(QStringLiteral("campaign.save"))));
+        QVERIFY(controller.stationMenuItems().isEmpty() || !controller.isDocked());
+
+        qunsetenv("ORBIT_JANITOR_SAVE_DIR");
+    }
+
     void requestNewRunNeedsConfirmation()
     {
         orbit::app::SimulationController controller;

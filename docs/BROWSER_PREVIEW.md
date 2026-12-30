@@ -24,7 +24,7 @@ The preview contains the current playable flight and salvage prototype with clea
 
 ## Test the CI artifact locally
 
-The final Milestone B WebAssembly build is attached to [PR #20 run 52477120457](https://github.com/grepm/orbit/actions/runs/52477120457) as the `orbit-janitor-webassembly` artifact.
+The latest WebAssembly build is attached to the newest successful `Build and test` run on the `feature/milestone-b-salvage` branch as the `orbit-janitor-webassembly` artifact. Open the run in the repository's Actions tab, or use the run link in [STATUS.md](../STATUS.md).
 
 1. Open the run in the repository's **Actions** tab and download `orbit-janitor-webassembly`.
 2. Unpack the ZIP file.

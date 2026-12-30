@@ -5,7 +5,8 @@ import QtQuick
 // deploy/pause/resume, X stows the expedition, R runs an emergency repair, the
 // transfer keys select, commit, or abort a prototype arc plan, and M opens the
 // station menu while stowed. While docked, the arrow keys or W/S move the menu
-// selection, Enter activates, and Escape or Backspace goes back.
+// selection, Enter activates, Escape or Backspace goes back, and M closes the
+// menu at the main screen.
 Item {
     id: root
 
@@ -72,6 +73,10 @@ Item {
             case Qt.Key_Escape:
             case Qt.Key_Backspace:
                 controller.menuBack()
+                event.accepted = true
+                return
+            case Qt.Key_M:
+                controller.toggleStationMenu()
                 event.accepted = true
                 return
             default:

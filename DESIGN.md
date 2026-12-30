@@ -1025,6 +1025,8 @@ The earlier code review reported prototype mechanics including:
 - Satellite assembly.
 - An Earth-to-Mars transfer.
 
+These prototype files were removed from the repository root on 30 December 2026 as part of repository cleanup; they remain available in Git history. The list above records the earlier review only.
+
 These are **historical prototype observations**, not automatic design requirements. Some of the original movement model differs from the confirmed orbital-navigation design. Existing code should be evaluated against this document rather than treated as the authority on intended gameplay.
 
 The old repository was Quickshell/Omarchy-oriented. The final product direction is standalone-first, with optional Omarchy integration later.

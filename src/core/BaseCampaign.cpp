@@ -1223,12 +1223,14 @@ bool deserializeCampaign(const std::string &text, BaseCampaign &campaign) noexce
             row >> tag;
             if (tag == "NEXT_ID") {
                 row >> parsed.nextSatelliteNumber_;
-                sawNextId = row.good() || !row.fail();
+                sawNextId = !row.fail();
             } else if (tag == "POWER") {
                 row >> parsed.basePower_.chargeUnits;
                 sawPower = !row.fail();
             } else if (tag == "ACTIVE") {
-                row >> parsed.activeSatelliteIndex_;
+                if (!(row >> parsed.activeSatelliteIndex_)) {
+                    return false;
+                }
             } else if (tag == "TIME") {
                 double timeSeconds = 0.0;
                 if (!(row >> timeSeconds) || !std::isfinite(timeSeconds)
@@ -1279,7 +1281,9 @@ bool deserializeCampaign(const std::string &text, BaseCampaign &campaign) noexce
                     return false;
                 }
                 int hasPdu = 0;
-                row >> hasPdu;
+                if (!(row >> hasPdu) || (hasPdu != 0 && hasPdu != 1)) {
+                    return false;
+                }
                 if (hasPdu == 1) {
                     ComponentState component;
                     if (!readComponent(row, component)
@@ -1386,7 +1390,8 @@ bool deserializeCampaign(const std::string &text, BaseCampaign &campaign) noexce
                     || currentLost.frameCondition
                         > probe.frameMaxCondition() + ComparisonTolerance
                     || !currentLost.lastState.isFinite()
-                    || !std::isfinite(currentLost.lostAtTimeSeconds)) {
+                    || !std::isfinite(currentLost.lostAtTimeSeconds)
+                    || currentLost.lostAtTimeSeconds < 0.0) {
                     return false;
                 }
                 parsed.lostSatellites_.push_back(std::move(currentLost));

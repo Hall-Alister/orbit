@@ -4,6 +4,7 @@
 #include <QDir>
 #include <QFile>
 #include <QPointF>
+#include <QSaveFile>
 #include <QStandardPaths>
 #include <QStringList>
 #include <QVariant>
@@ -86,6 +87,37 @@ QString saveFilePath()
 QString backupFilePath()
 {
     return saveDirectory() + QStringLiteral("/campaign.backup");
+}
+
+// A campaign save is text. Reject anything larger than 1 MiB so a corrupt or
+// hostile local file cannot make the application allocate without bound.
+constexpr qint64 MaximumSaveFileBytes = 1024 * 1024;
+
+bool readSaveFileBytes(const QString &path, QByteArray *data)
+{
+    QFile file(path);
+    if (!file.exists() || !file.open(QIODevice::ReadOnly)) {
+        return false;
+    }
+    if (file.size() <= 0 || file.size() > MaximumSaveFileBytes) {
+        return false;
+    }
+    *data = file.read(MaximumSaveFileBytes + 1);
+    return !data->isEmpty() && data->size() <= MaximumSaveFileBytes;
+}
+
+bool writeFileAtomically(const QString &path, const QByteArray &data)
+{
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly)) {
+        return false;
+    }
+    const qint64 written = file.write(data);
+    if (written != data.size()) {
+        file.cancelWriting();
+        return false;
+    }
+    return file.commit();
 }
 
 QString materialLabel(core::CargoMaterial material)
@@ -1399,25 +1431,29 @@ bool SimulationController::writeSaveFile()
     }
     const QString savePath = saveFilePath();
     const QString backupPath = backupFilePath();
-    if (QFile::exists(savePath)) {
-        (void)QFile::remove(backupPath);
-        if (!QFile::copy(savePath, backupPath)) {
-            return false;
-        }
-    }
-    QFile file(savePath);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+    // Rotate the previous save into the single backup snapshot first, using an
+    // atomic replacement so a crash cannot leave a half-written backup.
+    QByteArray previous;
+    if (readSaveFileBytes(savePath, &previous)
+        && !writeFileAtomically(backupPath, previous)) {
         return false;
     }
     const std::string text = core::serializeCampaign(campaign_);
     const QByteArray data = QByteArray::fromStdString(text);
-    const qint64 written = file.write(data);
-    file.close();
-    return written == data.size();
+    return writeFileAtomically(savePath, data);
 }
 
 void SimulationController::saveGame()
 {
+    // The last valid station save is the campaign recovery point (DESIGN.md
+    // section 9.4), so manual saving is refused while an expedition is active.
+    if (state_ == State::Running || state_ == State::Paused) {
+        refreshStationMenu();
+        Q_EMIT stationMenuChanged();
+        setFlightComputerMessage(
+            QStringLiteral("SAVE REFUSED: DOCK AT THE STATION TO SAVE. THE LAST STATION SAVE IS KEPT."));
+        return;
+    }
     const bool saved = writeSaveFile();
     refreshStationMenu();
     Q_EMIT stationMenuChanged();
@@ -1428,21 +1464,40 @@ void SimulationController::saveGame()
 
 void SimulationController::loadSavedCampaign()
 {
-    QFile file(saveFilePath());
-    if (file.exists() && file.open(QIODevice::ReadOnly)) {
-        const QByteArray data = file.readAll();
-        file.close();
-        core::BaseCampaign loaded;
-        if (core::deserializeCampaign(
+    bool loaded = false;
+    bool loadedFromBackup = false;
+    QByteArray data;
+    core::BaseCampaign parsed;
+    if (readSaveFileBytes(saveFilePath(), &data)
+        && core::deserializeCampaign(
+            std::string(data.constData(), static_cast<std::size_t>(data.size())),
+            parsed)) {
+        campaign_ = std::move(parsed);
+        loaded = true;
+    } else {
+        // The primary save is missing, oversized, or damaged. Try the single
+        // backup snapshot before falling back to a new campaign.
+        parsed = core::BaseCampaign{};
+        if (readSaveFileBytes(backupFilePath(), &data)
+            && core::deserializeCampaign(
                 std::string(data.constData(), static_cast<std::size_t>(data.size())),
-                loaded)) {
-            campaign_ = std::move(loaded);
+                parsed)) {
+            campaign_ = std::move(parsed);
+            loaded = true;
+            loadedFromBackup = true;
         }
     }
     refreshStationMenu();
     updateBasePowerPresentation();
-    setFlightComputerMessage(
-        QStringLiteral("CAMPAIGN LOADED. PRESS SPACE TO LAUNCH, OR PRESS M FOR THE STATION MENU."));
+    QString message;
+    if (loadedFromBackup) {
+        message = QStringLiteral("SAVE FILE IS DAMAGED OR MISSING. CAMPAIGN LOADED FROM BACKUP. PRESS SPACE TO LAUNCH, OR PRESS M FOR THE STATION MENU.");
+    } else if (loaded) {
+        message = QStringLiteral("CAMPAIGN LOADED. PRESS SPACE TO LAUNCH, OR PRESS M FOR THE STATION MENU.");
+    } else {
+        message = QStringLiteral("NO VALID SAVE FOUND. NEW CAMPAIGN STARTED. PRESS SPACE TO LAUNCH, OR PRESS M FOR THE STATION MENU.");
+    }
+    setFlightComputerMessage(message);
     Q_EMIT stationMenuChanged();
     Q_EMIT campaignChanged();
 }

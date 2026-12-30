@@ -1,0 +1,72 @@
+# Repository health and security review
+
+**Date:** 30 December 2026  
+**Repository:** https://github.com/grepm/orbit  
+**Branch reviewed:** `feature/milestone-b-salvage`  
+**Scope:** repository organisation, documentation accuracy, code security, supply-chain posture, and GitHub Actions.
+
+## How the review was done
+
+- `gh` CLI 2.108.0 was installed locally and authenticated with the project secret `grepm_orbit_freebuff` (fine-grained token for the `grepm` account; repository permissions report admin). Actions, branches, pull requests, workflow files, and repository metadata were read through the GitHub API.
+- Two read-only review passes covered the diff since `origin/main`: one for repository standards (`AGENTS.md`, architecture rules, documentation accuracy), one for the specification (`DESIGN.md` D-071 to D-128, `ROADMAP.md`).
+- A third read-only pass reviewed both workflows, the save/load path, the campaign parser, QML input, `.gitignore`, and all Git history for common secret patterns.
+- Local validation used a real Qt 6.8.3 toolchain (native release build, CTest, Qt Test controller suite, Qt Quick Test suite, offscreen startup smoke test) and the local Qt 6.8.3 WebAssembly build with Emscripten 3.1.56.
+
+## Token permissions that could and could not be checked
+
+- Allowed: reading repository metadata, branches, pull requests, workflow runs, workflow files, and Actions permissions. Reading Actions runs and workflow files worked.
+- Not allowed by this fine-grained token: the secret-scanning alerts endpoint returned 403. Secret scanning is enabled on the repository (with push protection); alert status was not read with the token.
+- Dependabot alerts returned 403 because Dependabot alerts are disabled on the repository.
+- Code scanning (CodeQL) returned 404 because no analysis has been uploaded yet.
+
+## Issues found and fixed in this pass
+
+| Area | Issue | Fix |
+|---|---|---|
+| Repository organisation | Old Quickshell prototype files (`BarWidget.qml`, `GameView.qml`, `Panel.qml`, `OrbitModel.js`, `manifest.json`) and stale backups (`DESIGN.md.backup`, `PROTOTYPE_DESIGN.md (deprecated)`) sat in the repository root. | Removed from the current tree (still in Git history); `DESIGN.md` notes this; README has a repository layout section. |
+| Documentation | README, STATUS, ROADMAP, architecture, and development status said PR #20 was open and unmerged, said CI was pending, described a 30x coast scale (code uses 120x), and omitted the Milestone C controls and behaviour. | Corrected to the merged-PR history, the current branch state, the 120x coast scale, and the R / M / station-menu controls. |
+| Supply chain | Every workflow action was pinned to a moving tag, not a commit SHA, and the Pages workflow used a different checkout version. | All actions pinned to full commit SHAs with the release tag in a comment. `.github/dependabot.yml` added for weekly `github-actions` updates. |
+| Workflow permissions | The Pages workflow granted `pages: write` and `id-token: write` to the whole workflow, including the build job that runs repository code and third-party tooling. | Workflow default is `contents: read`; the build job gets `pages: read`; only the deploy job gets `pages: write` and `id-token: write`. |
+| CI server exposure | The headless Chrome smoke tests served the build with `python3 -m http.server` on all interfaces. | Added `--bind 127.0.0.1` to both servers. |
+| Save robustness | Saves were written in place (a crash could truncate them), the backup was never used for loading, a load failure was reported as success, and there was no file-size limit. | Atomic `QSaveFile` writes for save and backup, a 1 MiB size cap, backup fallback on load, and accurate load messages. Manual save is refused during an active expedition so the last station save stays the recovery point. |
+| Save parser | `PDU` accepted values other than 0/1, `ACTIVE` did not check parse failure, and a lost-satellite record accepted a negative loss time. | Parser now rejects these; tests added in `test_base_campaign.cpp`. Controller tests added for backup fallback, no-save startup, and refused in-flight save. |
+| Keyboard mismatch | The station menu message says "M CLOSES AT THE MAIN MENU", but the keyboard handler ignored M while docked. | Docked M now calls `toggleStationMenu()`, matching the Escape/Backspace back behaviour; QML keyboard test added. |
+| `.gitignore` | Local helper binaries, logs, and env files were not ignored. | Added `/tools/`, `*.log`, `.env`, `.env.*`. |
+
+## Open recommendations that need owner action
+
+These change GitHub repository settings, which `AGENTS.md` reserves for explicit owner approval. They were not changed.
+
+1. Enable Dependabot alerts and security updates for the repository (Settings → Code security).
+2. Turn on CodeQL default setup (or add a CodeQL workflow) for C++ and Python analysis.
+3. Enable required action SHA pinning (`sha_pinning_required`) if available for the repository.
+4. Protect `main`: require a pull request and a passing `Linux / Qt 6.8` and `Browser / Qt 6.8 WebAssembly` check before merge.
+5. Confirm secret-scanning alerts are empty in the Security tab (the token could not read them).
+
+## Open branch and merge state
+
+- `main` is at `a56f1a4` (PR #19). PR #20 merged into `feature/milestone-a-flight` at `1268f69` after PR #19 was merged, so `main` does not contain Milestone B or C.
+- `feature/milestone-b-salvage` is 21 commits ahead of `main` and has no open pull request. Bringing it into `main` is a merge that needs owner approval.
+- Old merged feature branches remain on the remote; deleting branches is a destructive action and was not done.
+
+## Design and specification gaps found (for owner decision)
+
+These came from the read-only spec review against `DESIGN.md`. They are gameplay or interface decisions, not security defects, and were not silently changed.
+
+1. **Top bar and menu order (D-088, D-123):** the top bar lacks the Settings button, and the main station menu includes Base Storage, Save, New Run, Settings, and Quit, with Achievements and Easter eggs last instead of the confirmed order Hangar, Construction shop, Achievements, Easter eggs, Launch.
+2. **Docking panel (D-122):** docking opens the root menu; the cargo transfer panel does not open automatically.
+3. **Quit during an expedition (section 9.4):** quitting does not mark the active satellite lost. Manual save is now refused in flight, but the quit-loss rule is not implemented.
+4. **Collision damage scope:** only the frame takes collision damage, so emergency repair, part destruction, and spare-PDU replacement cannot be reached in normal play yet.
+5. **Failure conditions (section 9.1):** "all installed components below 10% condition" is not checked; fuel exhaustion only stops thrust.
+6. **Provisional rules not in the D-125 list:** New Run starter stock, the "cannot dismantle the last satellite" guard, repairing a surviving PDU, and requiring the PDU for launch are implemented provisionally and recorded in the change log; confirm or replace them.
+7. **Controller rule duplication:** `SimulationController` repeats recipe text and repair cost calculations that also live in the core. A later refactor should move those queries into `BaseCampaign` so menu text cannot drift from the rules.
+
+## Verified checks in this pass
+
+- Local native build with Qt 6.8.3: success.
+- `ctest`: 26 of 26 tests passed (includes 25 controller tests in `orbit_app_tests` and 11 QML tests in `orbit_qml_tests`).
+- Offscreen startup smoke test: the application stayed up for the 5-second window with no QML errors (only a Fontconfig warning because no font configuration file exists in the sandbox).
+- Python CI helper tests: 5 tests passed.
+- Local WebAssembly build: success (all five runtime files present).
+- GitHub Actions on the pushed head: recorded in [STATUS.md](../STATUS.md) after the push.
+- Not verified: visual inspection of the UI, headless Chrome browser checks locally, real Chromebook/device input, and the GitHub settings that need owner action.

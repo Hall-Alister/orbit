@@ -895,8 +895,50 @@ void testLostSatelliteSaveRoundTrip()
     badTime.replace(timePos, 5, "TIME -5 ");
     require(!deserializeCampaign(badTime, untouched),
             "a negative campaign time is rejected");
+    std::string badLossTime = text;
+    const std::size_t lossPos = badLossTime.find("LOSSSAT ");
+    const std::size_t lossEnd = badLossTime.find('\n', lossPos);
+    require(lossPos != std::string::npos && lossEnd != std::string::npos,
+            "the save has a lost satellite line");
+    const std::size_t lossTimeSpace = badLossTime.rfind(' ', lossEnd - 1);
+    require(lossTimeSpace != std::string::npos && lossTimeSpace > lossPos,
+            "the lost record has a loss time field");
+    badLossTime.replace(lossTimeSpace + 1, lossEnd - lossTimeSpace - 1, "-5");
+    require(!deserializeCampaign(badLossTime, untouched),
+            "a negative loss time is rejected");
     require(untouched.hangar().size() == 1 && untouched.lostSatellites().empty(),
             "rejected lost-record saves leave the campaign unchanged");
+}
+
+void testSaveParserStrictness()
+{
+    BaseCampaign campaign;
+    campaign.activeSatellite()->pdu.reset();
+    require(campaign.buildSatellite(FrameVariant::StandardMetal, "SECOND").has_value(),
+            "a second satellite is built for the parser test");
+    const std::string text = serializeCampaign(campaign);
+    BaseCampaign untouched;
+
+    const std::size_t pduPos = text.find("PDU 0");
+    require(pduPos != std::string::npos, "the save has an empty PDU line");
+    std::string badPduFlag = text;
+    badPduFlag.replace(pduPos, 5, "PDU 2");
+    require(!deserializeCampaign(badPduFlag, untouched),
+            "a PDU flag other than 0 or 1 is rejected");
+    std::string badPduText = text;
+    badPduText.replace(pduPos, 5, "PDU x");
+    require(!deserializeCampaign(badPduText, untouched),
+            "a non-numeric PDU flag is rejected");
+
+    const std::size_t activePos = text.find("ACTIVE 0");
+    require(activePos != std::string::npos, "the save has an active satellite line");
+    std::string badActive = text;
+    badActive.replace(activePos, 8, "ACTIVE x");
+    require(!deserializeCampaign(badActive, untouched),
+            "a malformed active satellite index is rejected");
+
+    require(untouched.hangar().size() == 1 && untouched.lostSatellites().empty(),
+            "rejected saves leave the campaign unchanged");
 }
 
 } // namespace
@@ -917,6 +959,7 @@ int main()
     testStationOrbitAndDockingTiming();
     testLostSatelliteSalvageAndDegradation();
     testLostSatelliteSaveRoundTrip();
+    testSaveParserStrictness();
 
     std::cout << "All Orbit Janitor base campaign tests passed.\n";
     return EXIT_SUCCESS;

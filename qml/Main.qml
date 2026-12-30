@@ -23,7 +23,7 @@ ApplicationWindow {
     // applies manual thrust, X stows, R does an emergency repair, M opens the
     // station menu while stowed, [ and ] select a prototype transfer, Enter
     // commits it, and Backspace aborts it. The station menu uses the arrow
-    // keys or W/S, Enter, and Escape.
+    // keys or W/S, Enter, Escape or Backspace, and M to close at the main menu.
     FlightKeyboardHandler {
         controller: simulationController
     }

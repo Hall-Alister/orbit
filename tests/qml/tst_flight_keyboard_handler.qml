@@ -39,6 +39,10 @@ TestCase {
             flightAction = "STATION"
         }
 
+        function toggleStationMenu() {
+            menuAction = "CLOSE"
+        }
+
         function emergencyRepair() {
             flightAction = "REPAIR"
         }
@@ -221,6 +225,11 @@ TestCase {
         keyPress(Qt.Key_Backspace)
         compare(controller.menuAction, "BACK")
         keyRelease(Qt.Key_Backspace)
+
+        controller.menuAction = ""
+        keyPress(Qt.Key_M)
+        compare(controller.menuAction, "CLOSE")
+        keyRelease(Qt.Key_M)
         compare(controller.transferAction, "")
     }
 
