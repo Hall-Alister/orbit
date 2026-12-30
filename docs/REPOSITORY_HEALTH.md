@@ -2,7 +2,9 @@
 
 **Date:** 30 December 2026  
 **Repository:** https://github.com/grepm/orbit  
-**Branch reviewed:** `feature/milestone-b-salvage`  
+**Historical review scope:** repository and security review dated 30 December 2026
+**Current local integration:** `feature/repeatable-prototype-loop` (Task 1 `3edf48c`, Task 2 `3417a33`, merge `0c4bf20`)
+**Current `main` baseline:** `1ab4245` (PR #30)
 **Scope:** repository organisation, documentation accuracy, code security, supply-chain posture, and GitHub Actions.
 
 ## How the review was done
@@ -16,8 +18,8 @@
 
 - Allowed: reading repository metadata, branches, pull requests, workflow runs, workflow files, and Actions permissions. Reading Actions runs and workflow files worked.
 - Not allowed by this fine-grained token: the secret-scanning alerts endpoint returned 403. Secret scanning is enabled on the repository (with push protection); alert status was not read with the token.
-- Dependabot alerts returned 403 because Dependabot alerts are disabled on the repository.
-- Code scanning (CodeQL) returned 404 because no analysis has been uploaded yet.
+- The Dependabot alerts endpoint returned 403 at the initial review; Dependabot alerts and security updates were later enabled with owner permission, as recorded below.
+- Code scanning returned 404 during the initial review; CodeQL default setup was subsequently configured and its first analysis passed, as recorded below.
 
 ## Issues found and fixed in this pass
 
@@ -44,13 +46,13 @@
 
 - Confirm secret-scanning alerts are empty in the Security tab (the token could not read them; secret scanning and push protection are enabled).
 
-## Open branch and merge state
+## Current branch and merge state
 
-- PR #21 merged `feature/milestone-b-salvage` into `main` at `3d4db3a` on 30 December 2026. `main` now contains Milestone B and the Milestone C slice; Build and test passed on the merge commit.
-- PR #26 merged `feature/milestone-c-menu-fixes` into `main` at `673fffa` on 30 December 2026; the D-122 and D-123 fixes and their tests are on `main`.
-- PR #27 merged `feature/core-rules-and-controller-tests` into `main` at `49b824d` on 30 December 2026; the core rule deduplication, controller test hooks, new controller tests, and dead-field cleanup are on `main`.
-- Branch `feature/collision-warnings-and-loss-rule` carries the D-129 to D-132 implementation (split collision damage, condition warnings and all-components failure rule, station-only PDU repair, quit-during-flight loss) and its tests. Local checks: 26 of 26 CTest tests, 33 controller test cases, 11 QML tests, offscreen smoke OK, local WebAssembly build OK. CI on the pushed head is checked after the push.
-- Old merged feature branches remain on the remote; deleting branches is a destructive action and was not done.
+- `main` is at `1ab4245` (PR #30), after PR #21, PRs #26–#28, Dependabot PRs #22–#25, and the Pages hidden-file fix.
+- Task 1 branch `feature/component-condition-panel` is at `3edf48c`; Task 2 branch `feature/repeatable-prototype-loop` is at `3417a33` and contains Task 1 through local merge `0c4bf20`.
+- The two task branches and their merge are unpushed because GitHub writes return 403 in this workspace. GitHub Actions has not run on these local commits. Older Actions results below refer to their exact historical SHAs only.
+- The combined local branch passed native Qt 6.8.3 build, 26/26 CTest, the five-second offscreen startup check (expected exit 124, no QML warnings), a fresh WebAssembly build with five runtime files, and 5 Python helper tests. It was not visually inspected; no real-device browser check was run.
+- No public deployment was performed; Pages remains manual and approval-gated.
 
 ## Design and specification gaps found (for owner decision)
 
@@ -64,13 +66,15 @@ These came from the read-only spec review against `DESIGN.md`. They are gameplay
 6. **Provisional rules — confirmed (D-131):** New Run starter stock, the "cannot dismantle the last satellite" guard, and the PDU launch requirement are confirmed as implemented. The fixed PDU is station-repair only (no emergency in-flight repair); a destroyed PDU is replaced with a built spare.
 7. **Controller rule duplication — fixed on `feature/core-rules-and-controller-tests`:** shop recipe details now come from the core recipe functions, and the station repair menu uses `BaseCampaign` repair quotes (`quoteFrameRepair`, `quotePduRepair`, `quoteSlotRepair`) instead of repeating cost, gain, materials, and stock logic. Dead `ComponentDefinition` fields and unused helpers (`findComponentDefinitionForFamily`, `SalvageField::findEntry`) were removed.
 
-## Verified checks in this pass
+## Verified checks
 
-- Branch `feature/collision-warnings-and-loss-rule` (30 December 2026): native build OK; `ctest` passed 26 of 26 tests, including 33 controller test cases in `orbit_app_tests` and 11 QML tests in `orbit_qml_tests`; the offscreen startup smoke test stayed up for its 5-second window with only the Fontconfig warning; the local WebAssembly build succeeded. New tests cover the 75/25 collision split, per-part condition warnings, the all-parts-below-10% loss rule, launch with failing parts, station-only PDU repair, and quit-during-flight loss.
-- Local native build with Qt 6.8.3: success.
-- `ctest` on `feature/core-rules-and-controller-tests`: 26 of 26 tests passed, including 28 controller test cases in `orbit_app_tests` and 11 QML tests in `orbit_qml_tests`. New controller tests cover collision frame wear and contact latching, the lost-satellite transition, and base power drain and warning. `test_base_campaign` also checks that repair quotes match the repair actions.
-- Offscreen startup smoke test: the application stayed up for the 5-second window with no QML errors (only a Fontconfig warning because no font configuration file exists in the sandbox).
-- Python CI helper tests: 5 tests passed.
-- Local WebAssembly build: success (all five runtime files present).
-- GitHub Actions run [52651306542](https://github.com/grepm/orbit/actions/runs/52651306542) passed both Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly on `b9a50f6`; run [52654604641](https://github.com/grepm/orbit/actions/runs/52654604641) passed both jobs on the PR #21 merge `3d4db3a`; run [52656077052](https://github.com/grepm/orbit/actions/runs/52656077052) passed both jobs on `ab13929` for the menu and docking fixes (27 controller tests locally).
-- Not verified: visual inspection of the UI, headless Chrome browser checks locally, real Chromebook/device input, and the GitHub settings that need owner action.
+Combined local verification on 30 December 2026, branch `feature/repeatable-prototype-loop` at merge `0c4bf20`:
+
+- Native Qt 6.8.3 configure/build passed.
+- Full CTest passed 26/26, including the controller and QML suites.
+- Five-second offscreen/software startup ended with expected timeout exit 124 and no QML warnings.
+- Fresh Qt 6.8.3 WebAssembly build with Emscripten 3.1.56 passed; HTML, JS, WASM, `qtloader.js`, and `qtlogo.svg` were all present and non-empty.
+- Python helper tests passed 5/5.
+- GitHub Actions was not run on this unpushed head. Visual UI inspection, local headless Chrome interaction, and real Chromebook/device input were not verified.
+
+Historical CI runs earlier in this document apply only to the SHAs named in those entries; they do not validate the local task branches.

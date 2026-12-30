@@ -2,7 +2,8 @@
 
 **Last updated:** 30 December 2026
 **Repository:** https://github.com/grepm/orbit
-**Baseline at writing:** `main` at `abfaf23` (PR #28 merged)
+**Main baseline:** `main` at `1ab4245` (PR #30; Dependabot #22–#25 and the Pages hidden-file fix merged)
+**Current local integration:** `feature/repeatable-prototype-loop`; Task 1 `3edf48c`, Task 2 `3417a33`, merge `0c4bf20`; unpushed (GitHub write requests return 403 in this workspace)
 **Audience:** any coding agent (Freebuff CLI, Codex, or a subagent) working on the repository, and the project owner moving development from the web client to a CLI on an Ubuntu VM.
 
 This file records decisions, conventions, tooling facts, and validation recipes that were agreed in the 29–30 December 2026 work chat but were never written into the repository, together with the exact current state of the code. Read it before you write code. `DESIGN.md` remains the authoritative gameplay specification; if this file and `DESIGN.md` disagree on gameplay, `DESIGN.md` wins and this file must be corrected.
@@ -34,7 +35,7 @@ Read these in order before the first code change:
 10. `docs/BROWSER_PREVIEW.md` — manual-only GitHub Pages workflow.
 11. Older engineering notes: `docs/ORBITAL_SIMULATION.md`, `docs/ORBITAL_ELEMENTS.md`, `docs/TRANSFER_PACING.md`.
 
-Authority order when documents disagree: the code and GitHub state must be checked; `DESIGN.md` is authoritative for gameplay decisions; direct project-owner decisions win over assistant proposals, old summaries, and convenience choices. Several documents contain stale branch or merge statements (see section 15.2). Verify against `git log`, the code, and CI.
+Authority order when documents disagree: the code and GitHub state must be checked; `DESIGN.md` is authoritative for gameplay decisions; direct project-owner decisions win over assistant proposals, old summaries, and convenience choices. Use the current branch table in section 3 and verify changes against `git log`, the code, and the applicable CI result; unpushed commits have no CI result.
 
 ---
 
@@ -54,42 +55,45 @@ This is the concise guardrail list that also appears in `AGENTS.md`.
 
 ---
 
-## 3. Current baseline (verified 30 December 2026)
+## 3. Current baseline and local integration (30 December 2026)
 
-### 3.1 Git and CI state
+### 3.1 Git and remote state
 
 | Item | State |
 |---|---|
-| `main` | `abfaf23` — "Merge pull request #28 from grepm/feature/collision-warnings-and-loss-rule" |
-| Build and test on `abfaf23` | run `52682110865`, both jobs success (`Linux / Qt 6.8`, `Browser / Qt 6.8 WebAssembly`) |
-| CodeQL on `abfaf23` | run `52682111671`, all three analyses success (`Analyze (actions)`, `Analyze (python)`, `Analyze (c-cpp)`) |
-| PR #28 head | `6f0b12f`; PR run `52681543809` and push run `52681517119` both passed both jobs |
-| PR #27 (`feature/core-rules-and-controller-tests`) | merged at `49b824d`; Build and test run `52663103658`, CodeQL run `52663102660` |
-| PR #26 (`feature/milestone-c-menu-fixes`) | merged at `673fffa` |
-| PR #21 (`feature/milestone-b-salvage`) | merged at `3d4db3a`; main then contained Milestone B and the Milestone C slice |
-| PR #19 (Milestone A) | merged at `a56f1a4` |
-| Active local branch in the chat workspace | `docs/handoff-and-agent-context` (this handoff); earlier `feature/collision-warnings-and-loss-rule` at `6f0b12f` is merged |
-| Dependabot PRs | #22, #23, #25 merged into `main` on 30 December 2026; #24 still open — see section 14.1 |
-| GitHub Pages | not enabled; deploy workflow never dispatched; public hosting needs explicit approval |
+| `main` | `1ab4245` — PR #30, including PR #21, PRs #26–#28, Dependabot #22–#25, and the Pages hidden-file fix |
+| Task 1 branch | `feature/component-condition-panel` at `3edf48c` — condition telemetry |
+| Task 2 branch | `feature/repeatable-prototype-loop` at `3417a33` before integration |
+| Current local branch | `feature/repeatable-prototype-loop` at merge `0c4bf20` plus the documentation follow-up commit recorded by `git log` |
+| GitHub writes / CI | Push is blocked by a 403 from this workspace integration. The task branches are unpushed; GitHub Actions has not run on these local commits. Historical CI results apply only to their recorded pushed heads. |
+| GitHub Pages | No deployment performed; the workflow stays manual and approval-gated. |
 
-Older merged feature branches remain on the remote (`feature/*`, `fix/*`, `test/*`, `foundation/*`, `deploy/browser-pages-preview`). Do not delete them.
+Do not claim a green Actions result for the current local branch. Do not push from this workspace.
 
-### 3.2 Recent commits and their content
+### 3.2 Task 1 — component condition telemetry
 
-- `6f0b12f` — D-129 to D-132: split collision damage (75% frame / 25% installed parts), 80/50/30% condition warnings, loss when all eight slots and the PDU are below 10%, fixed PDU made station-repair only, quit-during-flight marks the satellite lost; core/controller/QML changes and tests.
-- `340b4aa` — centralised recipe text and repair quotes in `BaseCampaign`, removed dead catalogue fields and unused helpers (`findComponentDefinitionForFamily`, `SalvageField::findEntry`), added controller test hooks and tests for collision wear, lost-satellite transition, base drain.
-- `3d4db3a` and earlier PRs — Milestone C wiring, menu/docking fixes (D-122, D-123, D-088), save hardening, supply-chain pinning, repository cleanup.
+- `SimulationController` exposes a read-only ordered list for the frame, installed typed-slot components, and fixed PDU with condition percentage and core-owned warning/destroyed classification.
+- `TelemetryPanel.qml` presents the data in a titled, keyboard-independent section. D-130 thresholds remain core-owned; no new threshold was added.
+- Core classification, controller update/order/repair, and QML presentation tests cover the feature.
+- D-129's provisional 75/25 collision split means frame failure precedes installed-part warnings in ordinary collisions. Installed-part warnings remain rare in play unless the owner changes the damage model; test hooks can set conditions directly.
 
-### 3.3 What exists in `main` now
+### 3.3 Task 2 — repeatable prototype expedition
 
-- **Flight core:** fixed-step 120 Hz simulation clock, Earth-centred 2D gravity with velocity-Verlet, orbital diagnostics (energy, angular momentum, eccentricity, periapsis, apoapsis, period), debris world, bounded propellant tank, fuel-backed lateral thrust, caller-authored transfer burn sequences, paced transfer execution (120 s real-time ceiling), fixed-step manual flight at a provisional 120x coast scale, prototype navigation (two fixed lateral-arc plans), private transfer previews and trajectory sampling.
-- **Salvage:** `CargoHold` (materials plus component instances, atomic adds, placeholder 20 kg limit), `SalvageField` (deterministic passive circular capture, 1.10x release hysteresis, fixed per-pass yields, transactional multi-pass progress, cargo-fit checks, large wrecks stay on orbit), `PrototypeSalvage` (nine-object D-125 engineering test scenario, 400 km capture, 3 passes, 65 kg total yield vs 20 kg limit, all eight first-version slot families).
-- **Station/campaign:** `ComponentCatalog` and `BaseCampaign` own typed slots (eight-slot starter frame: 1 propulsion, 1 fuel, 1 computing, 2 power, 1 utility, 1 connection, 1 protection; fixed PDU fitting), standard-metal and scrap-mix frame variants, quality levels, provisional recipes, unlimited base storage and hangar, automatic cargo unload, build/install/remove/dismantle (last-satellite dismantle guard), preparation kit, station repairs with quotes (`quoteFrameRepair`, `quotePduRepair`, `quoteSlotRepair`), one-per-flight emergency repair on slot parts only, collision damage split and crash destruction at 0%, condition warning levels and the all-components-below-10% failure check, spare PDU build and replacement, lost-satellite degradation/drift/salvage records, provisional base drain (1 unit per simulated hour from 100, warning at 25% and below, never fails), provisional line-based save serialization.
-- **Controller/QML:** automatic docking within the provisional 450 km station radius (station on a 7400 km circular orbit, initial angle 0.4655 rad), cargo unload, automatic save plus one backup, load on start, station menu (order per D-123; docking opens the Base Storage / Cargo Transfer panel per D-122), top-bar SETTINGS/SAVE/STATION/NEW RUN/QUIT, launch pop-up with preparation-kit consumption, R emergency repair, M station menu while stowed, quit in flight marks the active satellite lost and saves before exit (`Main.qml` `onClosing`), manual save refused during an active expedition.
-- **Tests:** 26 CTest tests; `orbit_app_tests` (Qt Test, headless `QCoreApplication`) had 33 controller test cases after PR #28; `orbit_qml_tests` (Qt Quick Test, offscreen software backend) had 11 cases. Core tests are plain C++ executables with no test framework.
-- **CI:** Linux job (Qt 6.8.3 via `jurplel/install-qt-action`, Release with `BUILD_TESTING=ON`, parallel 2, offscreen/software startup smoke, `ctest --output-on-failure`); browser job (Emscripten 3.1.56 via `mymindstorm/setup-emsdk`, Qt 6.8.3 `wasm_singlethread`, MinSizeRel, packaging check for five runtime files, DOM verifier, Python helper tests, headless Chrome startup smoke, real-browser keyboard interaction smoke through Chrome DevTools with screenshot artifacts). CodeQL default setup runs separately.
+- `PrototypeSalvage` now contains nine deterministic crossing-orbit objects with a 65 kg total scenario yield. All eight first-version slot families are recoverable, plus materials for the provisional preparation kit and spare-PDU recipe. Every individual yield fits the 20 kg cargo limit, so the scenario requires multiple loads. This is D-125 engineering placeholder content, not final salvage rules or balance; onboarding objects, capture hysteresis, and the three-pass large-wreck behavior remain.
+- Controller coverage proves launch, salvage, docking/unload, station reinvestment/repair, satellite loss, replacement construction/launch, and save/load. Deterministic test hooks avoid long wall-clock waits.
 
----
+### 3.4 Combined local validation
+
+- Native configure/build: `cmake -S . -B /tmp/orbit_task3_native -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=/tmp/Qt/6.8.3/gcc_64 -DBUILD_TESTING=ON && cmake --build /tmp/orbit_task3_native --parallel 4` — passed.
+- Full CTest: `QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software ctest --test-dir /tmp/orbit_task3_native --output-on-failure` — 26/26 passed, including `orbit_app_tests` and `orbit_qml_tests`.
+- Startup smoke: `set +e; timeout 5s env QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software /tmp/orbit_task3_native/orbit-janitor > /tmp/orbit_task3_smoke.log 2>&1; smoke_code=$?; cat /tmp/orbit_task3_smoke.log; printf 'smoke_exit=%s\n' "$smoke_code"; test "$smoke_code" -eq 124; ! rg -i 'qml.*(warning|error)|warning.*qml|error.*qml' /tmp/orbit_task3_smoke.log` — expected exit 124 and no QML warnings.
+- WebAssembly configure/build: `source /tmp/emsdk/emsdk_env.sh >/dev/null && /tmp/QtWasm/6.8.3/wasm_singlethread/bin/qt-cmake -S . -B /tmp/orbit_task3_wasm -G Ninja -DCMAKE_BUILD_TYPE=MinSizeRel -DBUILD_TESTING=OFF -DQT_HOST_PATH=/tmp/Qt/6.8.3/gcc_64 && cmake --build /tmp/orbit_task3_wasm --parallel 2` — passed. `for f in orbit-janitor.html orbit-janitor.js orbit-janitor.wasm qtloader.js qtlogo.svg; do test -s "/tmp/orbit_task3_wasm/$f" || exit 1; done` — all five present/non-empty.
+- Python: `python3 -m unittest discover -s scripts -p 'test_*.py'` — 5/5 passed.
+- No visual UI inspection, local headless Chrome interaction test, or real Chromebook/device test was performed. Full command lines and file checks are in the Task 3 report/commit context; do not infer browser playability from the build alone.
+
+### 3.5 Main baseline capabilities
+
+`main` at `1ab4245` contains the fixed-step orbital simulation, prototype navigation, original salvage field, station/campaign systems, save layer, D-129 to D-132 collision/condition/loss rules, and earlier CI-validated work. The two local branches above add the component condition panel and repeatable prototype expedition content/controller coverage. See `git log --graph --decorate` for exact local history.
 
 ## 4. Owner working agreements and preferences (from chat)
 
@@ -415,9 +419,9 @@ Recorded in `docs/REPOSITORY_HEALTH.md`:
 - No generated route recommendations or manual trajectory plotting; the prototype navigation slice has two fixed lateral-arc plans. Transfer previews are private simulations and never mutate the live flight.
 - Manual waypoint plotting (`P`, `W`/`A`/`D` cursor, `Enter` waypoints, `Enter` twice finalises) is designed in `DESIGN.md` but not implemented; cursor-to-orbit mapping is unresolved.
 - Passive capture pauses during an automatic transfer burn while debris keeps moving; manual steering is locked during a transfer. Hard-mode active crab-claw scoops are not implemented.
-- Browser real-device testing (Chromebook feel, storage, background-tab timing) has not been done. Visual UI inspection, local headless Chrome checks, and real-device testing remain unverified in the chat workspace; CI covers headless startup and keyboard interaction in Chrome.
-- The success path is verified by automated tests and CI, not by a human playing through the UI in this workspace.
-- Older docs still contain some pre-merge statements (see section 15.2).
+- Browser real-device testing (Chromebook feel, storage, background-tab timing) has not been done. Visual UI inspection, local headless Chrome checks, and real-device testing remain unverified for the current local commits. Historical CI covered headless startup and keyboard interaction only for the exact pushed SHAs recorded in those historical entries.
+- The current combined success path is verified by automated local tests; GitHub Actions has not run on these unpushed commits, and no human visual playthrough was done in this workspace.
+- Documentation now reflects the current baseline and local task branches (see section 14.2).
 
 ---
 
@@ -467,18 +471,16 @@ This handoff was created after auditing the full 29–30 December 2026 chat agai
 |---|---|---|---|
 | #22 | `actions/configure-pages` 5.0.0 → 6.0.0 | `deploy-browser-preview.yml` only | merged into `main` (`3dd41ad`) |
 | #23 | `actions/upload-pages-artifact` 3.0.1 → 5.0.1 | `deploy-browser-preview.yml` only | merged into `main` (`cdfc6b2`) |
-| #24 | `mymindstorm/setup-emsdk` 14 → 16 | `ci.yml` and deploy workflow | open; exercised by CI |
+| #24 | `mymindstorm/setup-emsdk` 14 → 16 | `ci.yml` and deploy workflow | merged into `main` before baseline `1ab4245` |
 | #25 | `actions/deploy-pages` 4.0.5 → 5.0.1 | `deploy-browser-preview.yml` only | merged into `main` (`d44b65f`) |
 
 - Review result: each diff changes only one pinned SHA, and each SHA matches its release tag.
 - **The `.nojekyll` fix:** `upload-pages-artifact` v4 and later omit hidden files, so `web-dist/.nojekyll` (created by the build step) would be left out. The follow-up PR adds `include-hidden-files: true` under the `with:` block of the "Upload Pages artifact" step in `.github/workflows/deploy-browser-preview.yml`.
-- #24 touches `ci.yml` and the deploy workflow; when its branch is updated, check CI on the PR head before merging. After the last merge, check CI on `main`: Build and test run plus CodeQL run on the new head. Do not merge these PRs yourself while the owner is handling them; if he asks you to merge, verify each new head and the updated `main` first.
+- All Dependabot PRs #22–#25 and the Pages hidden-file fix are included in `main` at `1ab4245`. Their historical checks do not validate the unpushed local feature commits.
 
-### 14.2 Documentation debt to clean up when convenient
+### 14.2 Documentation and handoff status
 
-- `ROADMAP.md` (last updated 29 Dec), `STATUS.md` (last updated 29 Dec), `docs/DEVELOPMENT_STATUS.md` (last updated 29 Dec), `README.md` (Milestone C described "on the branch"), `docs/ARCHITECTURE.md` (dated 28 Dec baseline), and `docs/REPOSITORY_HEALTH.md` (dated 30 Dec review of `feature/milestone-b-salvage`) contain older statements such as PR #20 unmerged, `main` at `a56f1a4`, `feature/milestone-b-salvage` as the active branch, and "CI result is checked on the pushed head". The current truth is in section 3 and in `git log`/CI. Update these when you next touch them; do not spend a session only reorganising docs (`AGENTS.md` and the owner's directive both say build the game).
-- `docs/DEVELOPMENT_STATUS.md` "Next implementation boundaries" still lists PR #20 review and the Milestone C wiring as next; both are done. Its content is superseded by section 3 above and the Milestone C/D/E sections of `ROADMAP.md`.
-- `docs/BROWSER_PREVIEW.md` says Pages is not enabled; still true. Keep the manual-only and approval-gated rule.
+The documentation cleanup was completed with the Task 3 integration. README, STATUS, ROADMAP, DESIGN, ARCHITECTURE, DEVELOPMENT_STATUS, REPOSITORY_HEALTH, and this handoff now distinguish the `main` baseline (`1ab4245`) from the unpushed local task branches. They record the nine-object/65 kg D-125 test scenario, component telemetry, exact combined local verification, and the lack of GitHub Actions results for unpushed commits. The only remaining documentation update after a later owner-approved push/merge is to record that new remote state and CI result. `docs/BROWSER_PREVIEW.md` still correctly says Pages is manual and approval-gated.
 
 ---
 
@@ -486,29 +488,27 @@ This handoff was created after auditing the full 29–30 December 2026 chat agai
 
 ### 15.1 For the owner's CLI + subagent setup on an Ubuntu VM
 
-1. Clone `grepm/orbit`, check out `main` at `abfaf23` or later, and read the section 1 file list.
-2. Install the toolchain (section 7): Qt 6.8.3 desktop, CMake, Ninja, g++ (C++20), Python 3; optionally Emscripten 3.1.56 and Qt `wasm_singlethread` for browser builds; `gh` from the GitHub CLI release tarball. Put the token in an environment variable (`GH_TOKEN`), never in a repo file.
-3. Verify the baseline: native build, `ctest` (expect 26 of 26, 33 controller cases, 11 QML cases), offscreen smoke (exit 124 after 5 s with only the Fontconfig warning), optional wasm build (five runtime files), `python3 -m unittest discover -s scripts -p 'test_*.py'` (5 tests). Compare the latest `main` CI run IDs with section 3.1.
-4. Give every subagent this file and `AGENTS.md`, a disjoint file ownership area, and a clear deliverable. Do not let two subagents edit the same file. Read every report before merging changes. Subagents can run builds and tests in parallel if the build directory is separate per agent (for example `build-agent-a`); avoid two agents writing `campaign.save` in the same home directory.
-5. For browser checks on the VM, CI already runs headless Chrome startup and keyboard interaction; local manual play with `./build/orbit-janitor` (or the WebAssembly build served on `127.0.0.1`) is still needed for UI look-and-feel. Real Chromebook testing remains the owner's.
-6. Enable GitHub Pages and dispatch the manual Pages workflow only when the owner explicitly approves public hosting.
+1. Fetch the repository and inspect local branch state before work. `main` baseline is `1ab4245`; this workspace's Task 1 and Task 2 branches are local/unpushed and GitHub writes returned 403.
+2. Install the toolchain (section 7): Qt 6.8.3 desktop, CMake, Ninja, g++ (C++20), Python 3; optionally Emscripten 3.1.56 and Qt `wasm_singlethread` for browser builds.
+3. Re-run the exact combined checks in section 3.4 if the local tree or toolchain changes. Do not treat a headless startup as browser interaction validation.
+4. Keep future parallel work in disjoint file areas and separate build directories; read each report before integrating shared files.
+5. Real visual UI and Chromebook/device interaction checks remain owner-side work. Pages remains manual and approval-gated.
 
-### 15.2 Next coding work (in priority order)
+### 15.2 Next coding and design work (in priority order)
 
-1. **Routine:** handle Dependabot PR #24 as the owner directs; verify the `.nojekyll` fix and CI on `main` after the merges. Fix the stale doc statements in section 14.2 while touching related areas.
-2. **Owner brainstorm (design, no code until answered):** Achievements and Easter eggs content; final balance values; base power, upkeep, and failure rules. Prepare the smallest useful question set from `DESIGN.md` section 17; do not invent content.
-3. **Milestone D — repeatable expedition and progression:** the provisional engineering scenario now supplies all eight slot families, and deterministic controller coverage proves preparation, multiple cargo-limited sorties, salvage, dock/unload, repair/reinvestment, last-satellite loss, replacement construction/launch, and save/load. Continue the broader loop work (navigation, fuel/component management, risk/recovery choices, final balance) using confirmed rules and ask before any unresolved value.
-4. **Milestone E — navigation:** generated route recommendations, alternative orbital paths, selection, manual plotting (`P`, `W`/`A`/`D`, `Enter`), waypoint editing, fuel reserve awareness, risk/salvage estimates, CPU-dependent prediction quality, continuous simulated transfers. Mapping from cursor/waypoint to orbital state is unresolved; ask before implementing.
-5. **Milestone F/G:** campaign systems and world building, then polish, packaging (Arch/AUR), real browser validation, save/load reliability, regression coverage, player documentation.
-6. Whenever a change touches shared application/QML/core code: run native build, `ctest`, offscreen smoke, wasm build, and the Python helper tests as applicable; push; check CI on the pushed head; merge only when authorised; check `main` Build and test and CodeQL after merging.
+1. **Owner review:** decide whether the nine-object/65 kg prototype salvage scenario is acceptable as temporary engineering content. All object yields, component quality/condition/mass, crossing orbits, and totals are explicitly provisional D-125 placeholders.
+2. **Owner brainstorm (design, no dependent code until answered):** Achievements/Easter eggs content, final balance, and base power/upkeep/failure rules. Preserve the D-125 labels and ask before replacing values with final ones.
+3. **Milestone E — manual plotting/navigation:** manual waypoint plotting and route recommendations remain blocked on owner decisions about cursor/waypoint-to-orbital-state mapping and route generation. Do not guess the mapping.
+4. **Lost-satellite recovery UX:** review whether current lost-satellite debris and station feedback need a clearer recovery path/message; this is a possible UX improvement, not a new confirmed mechanic.
+5. Continue the broader Milestone D loop using confirmed rules; final balance and risk/recovery decisions remain open. Then proceed to campaign/world building and packaging/browser validation as recorded in `ROADMAP.md`.
+6. When push access is available, the owner can decide whether to push/open a PR. Only then check Actions on the pushed head; current local commits have no CI result. Merge/deploy remains owner-controlled.
 
-### 15.3 Known gaps worth a future look (not yet owner decisions)
+### 15.3 Known limits worth a future look (not yet owner decisions)
 
-- Under the 75/25 split the frame fails before installed parts warn; if the owner wants installed-part damage to matter, the split or an additional damage source needs a decision.
-- The prototype salvage field now yields Thruster, Fuel Tank, Collection Scoop, Cables, and Insulation instances in addition to CPU, Solar Panel, and Battery. All eight slot families are recoverable from the D-125 test scenario; its 65 kg total and detailed yields remain provisional engineering content, not final salvage balance.
-- `docs/DEVELOPMENT_STATUS.md` and `ROADMAP.md` "historical" sections predate PR #21–#28 merges; clean up opportunistically.
-
----
+- Under the provisional 75/25 collision split, frame failure comes before installed components enter warning bands; installed-part warnings are rare in play. Test hooks do exercise all states. Any broader damage source or split change needs the owner's design decision.
+- Current salvage content is a nine-object, 65 kg D-125 engineering scenario, not final encounter design or balance. Confirm the placeholder scenario is useful before treating it as a long-lived test fixture.
+- Possible lost-satellite recovery UX clarity is open for review; do not invent recovery rules.
+- Final balance, base power/upkeep/failure, Achievements/Easter eggs, and Milestone E route/waypoint mapping remain owner decisions.
 
 ## 16. Quick command reference
 
@@ -550,11 +550,11 @@ python3 -m unittest discover -s scripts -p 'test_*.py'
 | `DESIGN.md` | Authoritative gameplay specification and decision register D-001 to D-132 | Current; authoritative |
 | `AGENTS.md` | Agent rules, "Active Context & Guardrails", pointer to this file | Current |
 | `docs/HANDOFF.md` | This file: working agreements, tooling, exact commands, current state | Current (30 Dec 2026) |
-| `README.md` | Player/developer overview, controls, build | Current for behaviour; some "on the branch" wording is dated |
-| `STATUS.md` | Plain-language dashboard | Dated 29 Dec; superseded in part by section 3 |
-| `ROADMAP.md` | Milestones and provisional values | Dated 29 Dec; "historical baseline" section is superseded |
-| `docs/ARCHITECTURE.md` | Module boundaries, save layer, tests | Generally current; baseline date 28 Dec |
-| `docs/DEVELOPMENT_STATUS.md` | Validation history and handoff notes | Dated 29 Dec; some next-step text is done |
-| `docs/REPOSITORY_HEALTH.md` | 30 Dec repository and security review | Dated review; settings list and gaps remain useful |
+| `README.md` | Player/developer overview, controls, build | Updated 30 Dec for the local combined branch and push/CI limitation |
+| `STATUS.md` | Plain-language dashboard | Updated 30 Dec; local checks and remote limitation recorded |
+| `ROADMAP.md` | Milestones and provisional values | Updated 30 Dec; baseline, branch, and D-125 scenario current |
+| `docs/ARCHITECTURE.md` | Module boundaries, save layer, tests | Updated 30 Dec; combined local validation and unverified items current |
+| `docs/DEVELOPMENT_STATUS.md` | Validation history and handoff notes | Updated 30 Dec; no current-branch CI claim |
+| `docs/REPOSITORY_HEALTH.md` | Repository and security review plus current local state | Updated 30 Dec; historical review scope distinguished from current branch |
 | `docs/BROWSER_PREVIEW.md` | Manual Pages workflow | Current; Pages not enabled |
 | `docs/ORBITAL_SIMULATION.md`, `docs/ORBITAL_ELEMENTS.md`, `docs/TRANSFER_PACING.md` | Older core engineering notes | Reference |
