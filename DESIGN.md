@@ -1410,6 +1410,12 @@ For future design and implementation work:
 - Implemented the confirmed D-032 / section 8.4 / section 11.2 right-panel requirement: the panel lists the frame, each installed slot component, and the fixed PDU with condition percentages. It uses core-owned condition labels derived from the D-130 80%, 50%, and 30% warning bands and marks zero-condition components as destroyed. These labels present the existing provisional rules; they add no new balance thresholds.
 - Added deterministic core classification tests, controller tests for stable ordering and live values including station repair, and a QML test for warning/destroyed presentation.
 
+## 30 December 2026 — Lost-satellite recovery visibility and attribution
+
+- The station menu now presents the identity, recorded frame variant, time since loss, last-known orbit, and count of recorded slot/PDU parts for each lost satellite. Launch and salvage feedback identify lost-satellite debris and recovered parts/materials.
+- Salvage completion is attributed to the originating lost-satellite record, and only a record whose own generated debris objects have all completed recovery is removed. This uses the existing record contents and debris objects; it adds no recovery tier, rate, parts-lost rule, or balance value.
+- Added core summary, controller visibility/recovery/save tests, and retained the existing D-125 degradation and drift placeholders without change.
+
 ## 29 December 2026 — Milestone C controller/QML wiring and provisional values
 
 - Wired the Milestone C core into `SimulationController` and QML: automatic docking inside the station radius with automatic cargo unload, automatic save plus one backup snapshot, keyboard-driven station menu (hangar, construction shop, launch pop-up, Achievements placeholder, Easter eggs placeholder, save, New Run with confirmation, quit), station repairs (small or large), dismantling, preparation-kit consumption on launch, emergency in-flight repair key, speed-based collision damage, and the provisional base drain with warnings in the footer and menu.

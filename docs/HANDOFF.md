@@ -3,7 +3,7 @@
 **Last updated:** 30 December 2026
 **Repository:** https://github.com/grepm/orbit
 **Main baseline:** `main` at `1ab4245` (PR #30; Dependabot #22–#25 and the Pages hidden-file fix merged)
-**Current local integration:** `feature/repeatable-prototype-loop`; Task 1 `3edf48c`, Task 2 `3417a33`, merge `0c4bf20`; unpushed (GitHub write requests return 403 in this workspace)
+**Current local integration:** `feature/repeatable-prototype-loop`; Task 1 `3edf48c`, Task 2 `3417a33`, merge `0c4bf20`; Task 4 changes are being validated and will be committed locally. Unpushed (GitHub write requests return 403 in this workspace).
 **Audience:** any coding agent (Freebuff CLI, Codex, or a subagent) working on the repository, and the project owner moving development from the web client to a CLI on an Ubuntu VM.
 
 This file records decisions, conventions, tooling facts, and validation recipes that were agreed in the 29–30 December 2026 work chat but were never written into the repository, together with the exact current state of the code. Read it before you write code. `DESIGN.md` remains the authoritative gameplay specification; if this file and `DESIGN.md` disagree on gameplay, `DESIGN.md` wins and this file must be corrected.
@@ -64,7 +64,7 @@ This is the concise guardrail list that also appears in `AGENTS.md`.
 | `main` | `1ab4245` — PR #30, including PR #21, PRs #26–#28, Dependabot #22–#25, and the Pages hidden-file fix |
 | Task 1 branch | `feature/component-condition-panel` at `3edf48c` — condition telemetry |
 | Task 2 branch | `feature/repeatable-prototype-loop` at `3417a33` before integration |
-| Current local branch | `feature/repeatable-prototype-loop` at merge `0c4bf20` plus the documentation follow-up commit recorded by `git log` |
+| Current local branch | `feature/repeatable-prototype-loop` at merge `0c4bf20` plus Task 3 documentation state and the in-progress Task 4 recovery-feedback work; record final Task 4 commit after validation |
 | GitHub writes / CI | Push is blocked by a 403 from this workspace integration. The task branches are unpushed; GitHub Actions has not run on these local commits. Historical CI results apply only to their recorded pushed heads. |
 | GitHub Pages | No deployment performed; the workflow stays manual and approval-gated. |
 
@@ -94,6 +94,22 @@ Do not claim a green Actions result for the current local branch. Do not push fr
 ### 3.5 Main baseline capabilities
 
 `main` at `1ab4245` contains the fixed-step orbital simulation, prototype navigation, original salvage field, station/campaign systems, save layer, D-129 to D-132 collision/condition/loss rules, and earlier CI-validated work. The two local branches above add the component condition panel and repeatable prototype expedition content/controller coverage. See `git log --graph --decorate` for exact local history.
+
+### 3.6 Task 4 — lost-satellite visibility and recovery attribution
+
+- `BaseCampaign::lostSatelliteSummaries()` returns summaries derived only from stored loss records and campaign time: name, frame variant, age, last-known position/radius, and count of present slot/PDU components.
+- `SimulationController::lostSatelliteEntries` publishes the summaries. The station menu shows recorded orbit/age and the ordinary salvage-pass hint; deployment reports tracked lost debris; salvage messages distinguish lost-satellite parts/materials.
+- Controller debris IDs are mapped to their original record IDs. Completed events remove only their own debris IDs, partial progress leaves those IDs intact, and a record is removed only when no generated objects for that record remain. Existing D-125 degradation/drift remains unchanged.
+- New deterministic tests cover summary data, station visibility, launch feedback, partial and per-record completion, and save/load. A test-only exact-ID capture hook narrows the capture envelope so the deterministic test can isolate one piece when production capture radii would collect neighboring test objects together.
+
+### 3.7 Task 4 local verification
+
+- Native configure/build: `cmake -S . -B /tmp/orbit_task4_native -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=/tmp/Qt/6.8.3/gcc_64 -DBUILD_TESTING=ON && cmake --build /tmp/orbit_task4_native --parallel 4` — passed.
+- Full tests: `QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software ctest --test-dir /tmp/orbit_task4_native --output-on-failure` — 26/26 passed, including `orbit_app_tests` and `orbit_qml_tests`.
+- Startup smoke: `set +e; timeout 5s env QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software /tmp/orbit_task4_native/orbit-janitor > /tmp/orbit_task4_startup.log 2>&1; smoke_code=$?; cat /tmp/orbit_task4_startup.log; printf 'smoke_exit=%s\n' "$smoke_code"; test "$smoke_code" -eq 124; ! rg -i 'qml.*(warning|error)|warning.*qml|error.*qml' /tmp/orbit_task4_startup.log` — exit 124 as expected, no QML warnings/errors.
+- Fresh WebAssembly configure/build: `source /tmp/emsdk/emsdk_env.sh >/dev/null && /tmp/QtWasm/6.8.3/wasm_singlethread/bin/qt-cmake -S . -B /tmp/orbit_task4_wasm -G Ninja -DCMAKE_BUILD_TYPE=MinSizeRel -DBUILD_TESTING=OFF -DQT_HOST_PATH=/tmp/Qt/6.8.3/gcc_64 && cmake --build /tmp/orbit_task4_wasm --parallel 2` — passed. Verified non-empty `orbit-janitor.html`, `orbit-janitor.js`, `orbit-janitor.wasm`, `qtloader.js`, and `qtlogo.svg`.
+- Python helpers: `python3 -m unittest discover -s scripts -p 'test_*.py'` — 5/5 passed. `git diff --check` — passed.
+- No visual UI inspection, browser interaction, real-device testing, or GitHub Actions run was performed. The branch remains unpushed because GitHub writes return 403 in this workspace.
 
 ## 4. Owner working agreements and preferences (from chat)
 
@@ -226,8 +242,8 @@ Use this as a map; the code is the final word.
 
 ### 6.4 Tests and helper scripts
 
-- `tests/test_base_campaign.cpp`, `tests/test_prototype_salvage.cpp`, `tests/test_salvage_field.cpp`, and other `test_*.cpp` — plain C++ test executables, no framework, deterministic, run through CTest. `test_base_campaign` includes save round-trip with campaign time and lost-satellite records, parser rejection cases, repair quote matching actions, collision split, warning levels, failure check, station-only PDU repair.
-- `tests/test_simulation_controller.cpp` — Qt Test with headless `QCoreApplication`; uses `ORBIT_JANITOR_SAVE_DIR` with `QTemporaryDir` (set and unset with `qputenv`/`qunsetenv`). Covers station menu flow, save/backup/load, backup fallback, no-save startup, refused in-flight save, New Run confirmation, launch, emergency repair, collision frame wear/contact latching, lost-satellite transition, base power drain and warning, docking panel, menu order, Settings refusal in flight, etc.
+- `tests/test_base_campaign.cpp`, `tests/test_prototype_salvage.cpp`, `tests/test_salvage_field.cpp`, and other `test_*.cpp` — plain C++ test executables, no framework, deterministic, run through CTest. `test_base_campaign` includes save round-trip with campaign time and lost-satellite records/summaries, parser rejection cases, repair quote matching actions, collision split, warning levels, failure check, station-only PDU repair.
+- `tests/test_simulation_controller.cpp` — Qt Test with headless `QCoreApplication`; uses `ORBIT_JANITOR_SAVE_DIR` with `QTemporaryDir` (set and unset with `qputenv`/`qunsetenv`). Covers station menu flow, save/backup/load, backup fallback, no-save startup, refused in-flight save, New Run confirmation, launch, emergency repair, collision frame wear/contact latching, lost-satellite station summaries/launch and recovery feedback, partial and per-record completion, save/load, base power drain and warning, docking panel, menu order, Settings refusal in flight, etc.
 - `tests/tst_flight_keyboard_handler.qml` — Qt Quick Test, offscreen software backend, real key events against `FlightKeyboardHandler`.
 - `scripts/check_wasm_browser_smoke.py`, `scripts/check_wasm_browser_interaction.py`, `scripts/test_check_wasm_browser_smoke.py` — CI browser checks; helper unit tests (`python3 -m unittest discover -s scripts -p 'test_*.py'`, 5 tests). Servers bind to `127.0.0.1`.
 
@@ -413,6 +429,7 @@ Recorded in `docs/REPOSITORY_HEALTH.md`:
 
 - Final balance values are not set; all numbers above are provisional.
 - The provisional debris field now yields instances from all eight first-version slot families. Controller tests exercise multiple 20 kg-limited sorties, cargo unload, replacement construction and launch after losing the starter satellite, and campaign save/load. Lost-satellite recovery still works once another launch-ready satellite exists. The expanded field remains provisional test content, not final salvage rules or balance.
+- The station menu now shows recorded lost-satellite age/orbit and recovery hints, and launch/salvage messages identify lost debris. Recovery attribution removes only a completed record's own debris. The model regenerates its D-125 lost-satellite debris when a later flight deploys; partially recovered pieces within a flight remain in that field. This reflects existing record/object generation and does not add recovery-rate or part-loss rules.
 - With the 75/25 collision split, the frame reaches 0% before installed parts reach the warning bands (about 3.7% installed-part loss); installed-part warnings, part destruction, and the all-parts-below-10% loss rule rarely trigger from collisions alone.
 - Base power has only a provisional linear drain (1 unit per simulated hour from 100, warning at 25% and below) and can never fail; base power storage, consumers, degradation, time-while-away, failure thresholds, and emergency recovery are unresolved.
 - Achievements and Easter eggs are placeholders only; no content.
@@ -480,7 +497,7 @@ This handoff was created after auditing the full 29–30 December 2026 chat agai
 
 ### 14.2 Documentation and handoff status
 
-The documentation cleanup was completed with the Task 3 integration. README, STATUS, ROADMAP, DESIGN, ARCHITECTURE, DEVELOPMENT_STATUS, REPOSITORY_HEALTH, and this handoff now distinguish the `main` baseline (`1ab4245`) from the unpushed local task branches. They record the nine-object/65 kg D-125 test scenario, component telemetry, exact combined local verification, and the lack of GitHub Actions results for unpushed commits. The only remaining documentation update after a later owner-approved push/merge is to record that new remote state and CI result. `docs/BROWSER_PREVIEW.md` still correctly says Pages is manual and approval-gated.
+Task 3 updated README, STATUS, ROADMAP, DESIGN, ARCHITECTURE, DEVELOPMENT_STATUS, REPOSITORY_HEALTH, and this handoff to distinguish the `main` baseline (`1ab4245`) from the unpushed local integration. Task 4 documentation adds recorded lost-satellite visibility, launch/salvage feedback, and per-record recovery attribution without changing the D-125 degradation/drift placeholders. Task 4 exact validation and final commit state are to be recorded below after completion. `docs/BROWSER_PREVIEW.md` still correctly says Pages is manual and approval-gated.
 
 ---
 
@@ -499,7 +516,7 @@ The documentation cleanup was completed with the Task 3 integration. README, STA
 1. **Owner review:** decide whether the nine-object/65 kg prototype salvage scenario is acceptable as temporary engineering content. All object yields, component quality/condition/mass, crossing orbits, and totals are explicitly provisional D-125 placeholders.
 2. **Owner brainstorm (design, no dependent code until answered):** Achievements/Easter eggs content, final balance, and base power/upkeep/failure rules. Preserve the D-125 labels and ask before replacing values with final ones.
 3. **Milestone E — manual plotting/navigation:** manual waypoint plotting and route recommendations remain blocked on owner decisions about cursor/waypoint-to-orbital-state mapping and route generation. Do not guess the mapping.
-4. **Lost-satellite recovery UX:** review whether current lost-satellite debris and station feedback need a clearer recovery path/message; this is a possible UX improvement, not a new confirmed mechanic.
+4. **Lost-satellite recovery UX and correctness:** station orbit/age visibility, launch feedback, salvage labels, and originating-record completion attribution are implemented and tested. New recovery mechanics remain blocked on owner decisions listed in DESIGN.md.
 5. Continue the broader Milestone D loop using confirmed rules; final balance and risk/recovery decisions remain open. Then proceed to campaign/world building and packaging/browser validation as recorded in `ROADMAP.md`.
 6. When push access is available, the owner can decide whether to push/open a PR. Only then check Actions on the pushed head; current local commits have no CI result. Merge/deploy remains owner-controlled.
 
@@ -507,7 +524,7 @@ The documentation cleanup was completed with the Task 3 integration. README, STA
 
 - Under the provisional 75/25 collision split, frame failure comes before installed components enter warning bands; installed-part warnings are rare in play. Test hooks do exercise all states. Any broader damage source or split change needs the owner's design decision.
 - Current salvage content is a nine-object, 65 kg D-125 engineering scenario, not final encounter design or balance. Confirm the placeholder scenario is useful before treating it as a long-lived test fixture.
-- Possible lost-satellite recovery UX clarity is open for review; do not invent recovery rules.
+- Lost-satellite debris is still generated from the existing recorded component/PDU/frame contents and the unchanged D-125 degradation/drift placeholders. Recovery rates, tiers, search grids, part-loss rules, base collisions, and broader recovery UX remain open; do not invent them.
 - Final balance, base power/upkeep/failure, Achievements/Easter eggs, and Milestone E route/waypoint mapping remain owner decisions.
 
 ## 16. Quick command reference

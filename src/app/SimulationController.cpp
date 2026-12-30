@@ -1021,6 +1021,11 @@ void SimulationController::handleSalvageEvents(
     for (const core::SalvageEvent &event : events) {
         const QString name = QString::fromStdString(event.name);
         const QString mass = QString::number(event.chunkMassKg, 'f', 2);
+        const bool isLostSatelliteDebris = lostDebrisOwners_.count(event.debrisId) != 0;
+        const QString prefix = isLostSatelliteDebris
+            ? (event.includesComponent ? QStringLiteral("LOST SATELLITE PART")
+                                       : QStringLiteral("LOST SATELLITE MATERIAL"))
+            : QStringLiteral("SALVAGE");
         const QString componentSuffix = event.includesComponent
             ? QStringLiteral(" / COMPONENT")
             : QString();
@@ -1028,12 +1033,14 @@ void SimulationController::handleSalvageEvents(
         switch (event.type) {
         case core::SalvageEvent::Type::SmallRecovered:
             message = QStringLiteral(
-                "SALVAGE RECOVERED: %1 / +%2 KG%3. CARGO UNSECURED UNTIL DOCKING.")
-                .arg(name).arg(mass).arg(componentSuffix);
+                "%1 RECOVERED: %2 / +%3 KG%4. CARGO UNSECURED UNTIL DOCKING.")
+                .arg(prefix).arg(name).arg(mass).arg(componentSuffix);
             break;
         case core::SalvageEvent::Type::LargeChunkRecovered:
             message = QStringLiteral(
-                "LARGE DEBRIS: %1 / PASS %2 OF %3 / +%4 KG%5. LEAVE ENVELOPE AND PASS AGAIN.")
+                "%1: %2 / PASS %3 OF %4 / +%5 KG%6. LEAVE ENVELOPE AND PASS AGAIN.")
+                .arg(isLostSatelliteDebris ? QStringLiteral("LOST SATELLITE DEBRIS")
+                                           : QStringLiteral("LARGE DEBRIS"))
                 .arg(name)
                 .arg(event.passesCompleted)
                 .arg(event.passesRequired)
@@ -1042,18 +1049,66 @@ void SimulationController::handleSalvageEvents(
             break;
         case core::SalvageEvent::Type::LargeCompleted:
             message = QStringLiteral(
-                "LARGE DEBRIS RECOVERED: %1 / +%2 KG%3. CARGO UNSECURED UNTIL DOCKING.")
+                "%1 RECOVERED: %2 / +%3 KG%4. CARGO UNSECURED UNTIL DOCKING.")
+                .arg(isLostSatelliteDebris ? QStringLiteral("LOST SATELLITE DEBRIS")
+                                           : QStringLiteral("LARGE DEBRIS"))
                 .arg(name).arg(mass).arg(componentSuffix);
             break;
         case core::SalvageEvent::Type::CargoFull:
             message = QStringLiteral(
-                "CARGO LIMIT REACHED. CANNOT RECOVER %1 YET (%2 KG CHUNK).")
+                "CARGO LIMIT REACHED. CANNOT RECOVER %1%2 YET (%3 KG CHUNK).")
+                .arg(isLostSatelliteDebris ? QStringLiteral("LOST SATELLITE / ")
+                                           : QString())
                 .arg(name).arg(mass);
             break;
         }
     }
     if (!message.isEmpty()) {
         setFlightComputerMessage(message);
+    }
+    processRecoveredLostDebris(events);
+}
+
+void SimulationController::processRecoveredLostDebris(
+    const std::vector<core::SalvageEvent> &events)
+{
+    std::set<std::string> maybeComplete;
+    for (const core::SalvageEvent &event : events) {
+        if (event.type != core::SalvageEvent::Type::SmallRecovered
+            && event.type != core::SalvageEvent::Type::LargeCompleted) {
+            continue;
+        }
+        const auto owner = lostDebrisOwners_.find(event.debrisId);
+        if (owner == lostDebrisOwners_.end()) {
+            continue;
+        }
+        maybeComplete.insert(owner->second.first);
+        lostDebrisOwners_.erase(owner);
+    }
+
+    bool removedRecord = false;
+    for (const std::string &ownerId : maybeComplete) {
+        const bool stillHasDebris = std::any_of(
+            lostDebrisOwners_.begin(), lostDebrisOwners_.end(),
+            [&ownerId](const auto &entry) { return entry.second.first == ownerId; });
+        if (stillHasDebris) {
+            continue;
+        }
+        const auto &records = campaign_.lostSatellites();
+        const auto record = std::find_if(
+            records.begin(), records.end(), [&ownerId](const auto &item) {
+                return item.originalId == ownerId;
+            });
+        if (record != records.end()) {
+            (void)campaign_.removeLostSatellite(static_cast<std::size_t>(
+                std::distance(records.begin(), record)));
+            removedRecord = true;
+        }
+    }
+    if (removedRecord) {
+        refreshStationMenu();
+        Q_EMIT stationMenuChanged();
+        Q_EMIT campaignChanged();
     }
 }
 
@@ -1079,8 +1134,14 @@ void SimulationController::deploySatellite()
     elapsedTimer_.start();
     state_ = State::Running;
     timer_.start();
-    setFlightComputerMessage(
-        QStringLiteral("ORBIT NOMINAL. A/D OR H/L BURNS. [ ] SELECTS A PROTOTYPE ARC. R EMERGENCY REPAIR. FLY THROUGH DEBRIS TO SALVAGE; LARGE WRECKS NEED MULTIPLE PASSES. RETURN TO THE BASE STATION TO DOCK."));
+    QString launchMessage = QStringLiteral(
+        "ORBIT NOMINAL. A/D OR H/L BURNS. [ ] SELECTS A PROTOTYPE ARC. R EMERGENCY REPAIR. FLY THROUGH DEBRIS TO SALVAGE; LARGE WRECKS NEED MULTIPLE PASSES. RETURN TO THE BASE STATION TO DOCK.");
+    if (!campaign_.lostSatellites().empty()) {
+        launchMessage += QStringLiteral(
+            " LOST SATELLITE DEBRIS TRACKED: %1 RECORD(S). RECOVERY REQUIRES ORDINARY SALVAGE PASSES.")
+            .arg(static_cast<int>(campaign_.lostSatellites().size()));
+    }
+    setFlightComputerMessage(launchMessage);
     refreshVisualization();
     updateSalvagePresentation();
     Q_EMIT stateChanged();
@@ -1257,23 +1318,6 @@ void SimulationController::onTimerTick()
                 && !events.empty()) {
                 handleSalvageEvents(events);
                 updateSalvagePresentation();
-                if (!lostDebrisIds_.empty()) {
-                    bool lostStillInField = false;
-                    for (const auto &remaining :
-                         salvageField_.contacts(runtime_.state().positionKm)) {
-                        if (lostDebrisIds_.count(remaining.id) != 0) {
-                            lostStillInField = true;
-                            break;
-                        }
-                    }
-                    if (!lostStillInField) {
-                        lostDebrisIds_.clear();
-                        while (!campaign_.lostSatellites().empty()) {
-                            (void)campaign_.removeLostSatellite(0);
-                        }
-                        Q_EMIT campaignChanged();
-                    }
-                }
                 salvagePresentationAccumulatorSeconds_ = 0.0;
                 salvageNotifyAccumulatorSeconds_ = 0.0;
                 Q_EMIT salvageChanged();
@@ -1445,6 +1489,26 @@ QVariantList SimulationController::componentConditionEntries() const
     }
     if (active->pdu.has_value()) {
         append(QString(), QStringLiteral("PDU"), active->pdu->condition);
+    }
+    return entries;
+}
+
+QVariantList SimulationController::lostSatelliteEntries() const
+{
+    QVariantList entries;
+    for (const core::LostSatelliteSummary &summary : campaign_.lostSatelliteSummaries()) {
+        QVariantMap entry;
+        entry.insert(QStringLiteral("originalId"), QString::fromStdString(summary.originalId));
+        entry.insert(QStringLiteral("name"), QString::fromStdString(summary.name));
+        entry.insert(QStringLiteral("frameVariant"), QString::fromStdString(
+            std::string(core::frameVariantName(summary.frameVariant))));
+        entry.insert(QStringLiteral("timeSinceLossSeconds"), summary.timeSinceLossSeconds);
+        entry.insert(QStringLiteral("lastKnownXKm"), summary.lastKnownPositionKm.x);
+        entry.insert(QStringLiteral("lastKnownYKm"), summary.lastKnownPositionKm.y);
+        entry.insert(QStringLiteral("lastKnownRadiusKm"), summary.lastKnownRadiusKm);
+        entry.insert(QStringLiteral("recoverablePieceCount"),
+                     static_cast<qulonglong>(summary.recoverablePieceCount));
+        entries.append(entry);
     }
     return entries;
 }
@@ -1972,12 +2036,17 @@ void SimulationController::refreshStationMenu()
         // Confirmed main station menu order (D-123): Hangar, Construction
         // shop, Achievements, Easter eggs, Launch. The remaining confirmed
         // station options follow; Settings lives on the top bar (D-088).
+        const QString lostSummary = campaign_.lostSatellites().empty()
+            ? QStringLiteral("NO LOST SATELLITE RECORDS")
+            : QStringLiteral("%1 LOST RECORD(S) / SEE HANGAR FOR ORBIT AND RECOVERY")
+                  .arg(static_cast<int>(campaign_.lostSatellites().size()));
         add(QStringLiteral("hangar"), QStringLiteral("HANGAR"),
-            QStringLiteral("%1 SATELLITE(S) / ACTIVE: %2")
+            QStringLiteral("%1 SATELLITE(S) / ACTIVE: %2 / %3")
                 .arg(static_cast<int>(campaign_.hangar().size()))
                 .arg(active != nullptr
                         ? QString::fromStdString(active->name)
-                        : QStringLiteral("NONE")));
+                        : QStringLiteral("NONE"))
+                .arg(lostSummary));
         add(QStringLiteral("shop"), QStringLiteral("CONSTRUCTION SHOP"),
             QStringLiteral("BUILD / FIT AND REMOVE PARTS / SPARE PDU / REPAIR / DISMANTLE"));
         add(QStringLiteral("achievements"), QStringLiteral("ACHIEVEMENTS"),
@@ -2008,6 +2077,20 @@ void SimulationController::refreshStationMenu()
                 QString::fromStdString(satellite.name)
                     + (isActive ? QStringLiteral("  [ACTIVE]") : QString()),
                 satelliteSummary(satellite));
+        }
+        for (const core::LostSatelliteSummary &lost : campaign_.lostSatelliteSummaries()) {
+            const QString orbit = QStringLiteral("LAST ORBIT %1 KM / X %2 KM / Y %3 KM")
+                .arg(lost.lastKnownRadiusKm, 0, 'f', 1)
+                .arg(lost.lastKnownPositionKm.x, 0, 'f', 1)
+                .arg(lost.lastKnownPositionKm.y, 0, 'f', 1);
+            add(QString(), QStringLiteral("LOST SATELLITE: %1")
+                    .arg(QString::fromStdString(lost.name).toUpper()),
+                QStringLiteral("FRAME %1 / AGE %2 SIM S / %3 RECOVERABLE PARTS / %4 / RECOVER BY ORDINARY SALVAGE PASSES ON A LATER FLIGHT")
+                    .arg(QString::fromStdString(std::string(
+                        core::frameVariantName(lost.frameVariant))).toUpper())
+                    .arg(lost.timeSinceLossSeconds, 0, 'f', 0)
+                    .arg(static_cast<qulonglong>(lost.recoverablePieceCount))
+                    .arg(orbit));
         }
         add(backId, QStringLiteral("BACK"), QStringLiteral("RETURN TO STATION MENU"));
         break;
@@ -2244,7 +2327,7 @@ void SimulationController::refreshStationMenu()
 
 void SimulationController::addLostSalvageToField()
 {
-    lostDebrisIds_.clear();
+    lostDebrisOwners_.clear();
     const auto &lostRecords = campaign_.lostSatellites();
     for (std::size_t recordIndex = 0; recordIndex < lostRecords.size(); ++recordIndex) {
         // Each lost satellite gets its own debris-id block (32 ids) so two lost
@@ -2260,7 +2343,10 @@ void SimulationController::addLostSalvageToField()
             definition.state = object.state;
             definition.passYields = object.passYields;
             if (salvageField_.add(object.debrisId, std::move(definition))) {
-                lostDebrisIds_.insert(object.debrisId);
+                lostDebrisOwners_.emplace(
+                    object.debrisId,
+                    std::make_pair(lostRecords[recordIndex].originalId,
+                                   object.state.positionKm));
             }
         }
     }
@@ -2277,7 +2363,7 @@ void SimulationController::dockAtStation()
     const std::size_t unloadedParts = cargoHold_.components().size();
     (void)campaign_.unloadCargo(cargoHold_);
     salvageField_ = core::buildPrototypeSalvageField();
-    lostDebrisIds_.clear();
+    lostDebrisOwners_.clear();
     collisionLatch_.clear();
     emergencyTracker_.reset();
     hasActiveTransferPreview_ = false;
@@ -2323,7 +2409,7 @@ void SimulationController::loseActiveSatellite()
     clearSteering();
     cargoHold_.clear();
     salvageField_ = core::buildPrototypeSalvageField();
-    lostDebrisIds_.clear();
+    lostDebrisOwners_.clear();
     collisionLatch_.clear();
     emergencyTracker_.reset();
     hasActiveTransferPreview_ = false;
@@ -2575,6 +2661,68 @@ int SimulationController::captureSalvageAtForTest(double xKm, double yKm)
     return static_cast<int>(events.size());
 }
 
+void SimulationController::addLostSatelliteRecordForTest(
+    const QString &name, double xKm, double yKm)
+{
+    if (!std::isfinite(xKm) || !std::isfinite(yKm)) {
+        return;
+    }
+    const std::string id = "test-lost-" + std::to_string(
+        campaign_.lostSatellites().size() + 1);
+    core::HangarSatellite testSatellite = core::createEmptySatellite(
+        core::FrameVariant::StandardMetal, id, name.toStdString());
+    testSatellite.pdu.reset();
+    const core::HangarSatellite starter = core::createStarterSatellite("test-parts");
+    testSatellite.slots[6] = starter.slots[6];
+    campaign_.hangar().push_back(std::move(testSatellite));
+    (void)campaign_.setActiveSatellite(campaign_.hangar().size() - 1);
+    const double radius = std::hypot(xKm, yKm);
+    const double speed = radius > 0.0
+        ? std::sqrt(core::OrbitalSimulation::EarthGravitationalParameterKm3PerSecond2
+                    / radius)
+        : 0.0;
+    const double angle = std::atan2(yKm, xKm);
+    const core::OrbitalState lastState{
+        {xKm, yKm}, {-speed * std::sin(angle), speed * std::cos(angle)}};
+    (void)campaign_.loseActiveSatellite(lastState);
+    refreshStationMenu();
+    (void)writeSaveFile();
+    Q_EMIT stationMenuChanged();
+    Q_EMIT campaignChanged();
+}
+
+QVariantList SimulationController::lostDebrisIdsForTest(
+    const QString &originalId) const
+{
+    QVariantList result;
+    for (const auto &[id, owner] : lostDebrisOwners_) {
+        if (owner.first == originalId.toStdString()) {
+            result.append(QVariant::fromValue<qulonglong>(id));
+        }
+    }
+    return result;
+}
+
+bool SimulationController::captureLostDebrisForTest(qulonglong debrisId)
+{
+    const auto owner = lostDebrisOwners_.find(static_cast<std::uint64_t>(debrisId));
+    if (owner == lostDebrisOwners_.end()
+        || (state_ != State::Running && state_ != State::Paused)) {
+        return false;
+    }
+    core::OrbitalState captureState = runtime_.state();
+    captureState.positionKm = owner->second.second;
+    std::vector<core::SalvageEvent> events;
+    if (!salvageField_.processCapturePasses(
+            captureState, 0.01, cargoHold_, events) || events.empty()) {
+        return false;
+    }
+    handleSalvageEvents(events);
+    updateSalvagePresentation();
+    Q_EMIT salvageChanged();
+    return true;
+}
+
 void SimulationController::dockAtStationForTest()
 {
     if (state_ == State::Running || state_ == State::Paused) {
@@ -2668,7 +2816,7 @@ void SimulationController::newRun()
     clearSteering();
     cargoHold_.clear();
     salvageField_ = core::buildPrototypeSalvageField();
-    lostDebrisIds_.clear();
+    lostDebrisOwners_.clear();
     collisionLatch_.clear();
     emergencyTracker_.reset();
     hasActiveTransferPreview_ = false;

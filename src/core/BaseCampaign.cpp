@@ -1162,6 +1162,29 @@ const std::vector<LostSatelliteRecord> &BaseCampaign::lostSatellites() const noe
     return lostSatellites_;
 }
 
+std::vector<LostSatelliteSummary> BaseCampaign::lostSatelliteSummaries() const
+{
+    std::vector<LostSatelliteSummary> summaries;
+    summaries.reserve(lostSatellites_.size());
+    for (const LostSatelliteRecord &record : lostSatellites_) {
+        LostSatelliteSummary summary;
+        summary.originalId = record.originalId;
+        summary.name = record.name;
+        summary.frameVariant = record.frameVariant;
+        summary.timeSinceLossSeconds = std::max(
+            0.0, campaignTimeSeconds_ - record.lostAtTimeSeconds);
+        summary.lastKnownPositionKm = record.lastState.positionKm;
+        summary.lastKnownRadiusKm = std::hypot(
+            record.lastState.positionKm.x, record.lastState.positionKm.y);
+        summary.recoverablePieceCount = static_cast<std::size_t>(std::count_if(
+            record.slots.begin(), record.slots.end(),
+            [](const auto &slot) { return slot.has_value(); }));
+        summary.recoverablePieceCount += record.pdu.has_value() ? 1U : 0U;
+        summaries.push_back(std::move(summary));
+    }
+    return summaries;
+}
+
 bool BaseCampaign::removeLostSatellite(std::size_t index) noexcept
 {
     if (index >= lostSatellites_.size()) {

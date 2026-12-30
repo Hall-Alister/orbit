@@ -844,6 +844,17 @@ void testLostSatelliteSalvageAndDegradation()
             "an empty hangar has no active satellite");
     require(campaign.lostSatellites().size() == 1,
             "the lost satellite is recorded for recovery");
+    auto summaries = campaign.lostSatelliteSummaries();
+    require(summaries.size() == 1 && summaries[0].name == "JANITOR-1",
+            "the read-only lost-satellite summary exposes recorded identity");
+    require(summaries[0].frameVariant == FrameVariant::StandardMetal,
+            "the summary keeps the recorded frame variant");
+    require(near(summaries[0].timeSinceLossSeconds, 0.0)
+                && near(summaries[0].lastKnownPositionKm.x, 7000.0)
+                && near(summaries[0].lastKnownRadiusKm, 7000.0),
+            "the summary exposes loss age and last-known orbit from the record");
+    require(summaries[0].recoverablePieceCount == 9,
+            "recoverable piece count includes present slot parts and PDU");
 
     const auto immediate = lostSatelliteSalvageObjects(
         campaign.lostSatellites()[0], campaign.timeSeconds());
@@ -953,6 +964,8 @@ void testLostSatelliteSaveRoundTrip()
     require(campaign.hangar().size() == 1 && campaign.hangar()[0].name == "SPARE",
             "the second satellite stays in the hangar");
     campaign.advanceTime(3600.0);
+    require(near(campaign.lostSatelliteSummaries()[0].timeSinceLossSeconds, 3600.0),
+            "summary age advances with campaign simulation time");
 
     const std::string text = serializeCampaign(campaign);
     require(text.find("LOSSSAT ") != std::string::npos,
@@ -969,6 +982,11 @@ void testLostSatelliteSaveRoundTrip()
             "campaign time is restored");
     require(loaded.lostSatellites().size() == 1,
             "the lost-satellite record is restored");
+    const auto loadedSummaries = loaded.lostSatelliteSummaries();
+    require(loadedSummaries.size() == 1
+                && loadedSummaries[0].recoverablePieceCount == 7
+                && near(loadedSummaries[0].timeSinceLossSeconds, 3600.0),
+            "save/load preserves derived lost-satellite summary values");
 
     const LostSatelliteRecord &before = campaign.lostSatellites()[0];
     const LostSatelliteRecord &after = loaded.lostSatellites()[0];

@@ -8,13 +8,15 @@
 
 ## Where the project is now
 
-`main` is at `1ab4245` (PR #30), including the Dependabot #22–#25 merges and the Pages hidden-file fix. The local `feature/repeatable-prototype-loop` branch combines Task 2 (`3417a33`) with Task 1 (`3edf48c`) in merge commit `0c4bf20`; these commits have not been pushed because this workspace's GitHub integration returns 403 for repository writes. The combined branch has passed local Qt 6.8.3 native build and 26/26 CTest tests, a five-second offscreen startup smoke (exit 124, no QML warnings), a fresh Qt WebAssembly build with all five runtime files, and 5 Python helper tests. GitHub Actions has not run on these local commits. The app includes the playable orbital flight, salvage, station/campaign loop, and live condition telemetry, but is not a complete salvage game. Final balance, base power rules, achievements content, manual plotting, and device/browser inspection remain open.
+`main` is at `1ab4245` (PR #30), including the Dependabot #22–#25 merges and the Pages hidden-file fix. The local `feature/repeatable-prototype-loop` branch combines Task 2 (`3417a33`) with Task 1 (`3edf48c`) in merge commit `0c4bf20`, with Task 3 docs and Task 4 recovery-feedback work on top. GitHub writes return 403 in this workspace, so the branch is unpushed and GitHub Actions has not run on it. Task 4 validation passed: Qt 6.8.3 native build, 26/26 CTest tests, five-second offscreen startup (exit 124, no QML warnings), fresh Qt WebAssembly build with all five runtime files, and 5 Python helper tests. Exact commands are in `docs/HANDOFF.md` section 3.7. The app includes the playable orbital flight, salvage, station/campaign loop, and live condition telemetry, but is not a complete salvage game. Final balance, base power rules, achievements content, manual plotting, and device/browser inspection remain open.
 
 All salvage and cargo values are labelled engineering placeholders: 400 km deterministic circular capture radius, 20 kg cargo mass limit, a nine-object/65 kg test field, fixed yields, and three passes for large debris. Cargo belongs to the active satellite and is lost on stow/redeploy; docking transfers it to base storage. Passive capture runs during ordinary/manual flight and is paused during an automatic transfer burn while debris continues moving.
 
 Owner review of the browser preview found that debris appeared to travel with the satellite and that time progression felt too slow. Both corrections are implemented in the current project: prototype debris follows crossing orbits and the provisional coast rate is 120x. Final balance values remain open.
 
 The right-side telemetry panel shows the frame, every installed slot part, and the fixed PDU in stable slot order. It displays each condition percentage and uses the core's D-130 warning bands to label damaged, severely damaged, critical, and destroyed parts. These warning thresholds remain provisional and are not final balance.
+
+The station menu shows each recorded lost satellite with its frame variant, time since loss, last-known position/radius, recorded recoverable slot/PDU count, and a hint to recover pieces on ordinary salvage passes during a later flight. Launch feedback reports tracked lost debris, and salvage messages distinguish recovered lost-satellite parts/materials from ordinary wrecks. Completing one record's debris removes only that record; partial recovery keeps it. Existing D-125 degradation and drift placeholders are unchanged.
 
 ## What exists
 
@@ -46,16 +48,16 @@ The preview's 7,000 km circular orbit and nine-object debris field are determini
 
 ## Latest validation
 
-The combined local branch `feature/repeatable-prototype-loop` contains Task 2 at `3417a33`, Task 1 at `3edf48c`, and their merge at `0c4bf20`. Local verification on 30 December 2026 passed: Qt 6.8.3 native configure/build; full CTest 26/26 (including controller and QML suites); five-second offscreen startup ending with expected exit 124 and no QML warnings; fresh Qt 6.8.3 WebAssembly build with all five runtime files present; and Python helper tests 5/5. Exact commands are in `docs/HANDOFF.md`.
+The local `feature/repeatable-prototype-loop` branch contains Task 2 at `3417a33`, Task 1 at `3edf48c`, and their merge at `0c4bf20`, with Task 3 docs and Task 4 recovery feedback on top. Task 4 local verification on 30 December 2026 passed: Qt 6.8.3 native configure/build; full CTest 26/26 (including controller and QML suites); five-second offscreen startup ending with expected exit 124 and no QML warnings; fresh Qt 6.8.3 WebAssembly build with all five runtime files present; and Python helper tests 5/5. Exact commands are in `docs/HANDOFF.md` section 3.7.
 
-`main` remains at `1ab4245` (PR #30), with Dependabot PRs #22–#25 and the Pages hidden-file fix merged. The task commits are local and unpushed because GitHub writes return 403 in this workspace. GitHub Actions has not run on these commits. The UI was not visually inspected and real-device browser testing was not performed.
+`main` remains at `1ab4245` (PR #30), with Dependabot PRs #22–#25 and the Pages hidden-file fix merged. Task 4 is locally verified on `feature/repeatable-prototype-loop`. The latest push attempt and remote state will be reported separately; no GitHub Actions result is claimed unless one is observed for the pushed head. The UI was not visually inspected and real-device browser testing was not performed.
 
 ## Next implementation
 
 1. Ask the owner whether the nine-object, 65 kg D-125 salvage scenario is an acceptable temporary engineering fixture; it is not final salvage design or balance.
 2. Hold an owner brainstorm on Achievements/Easter eggs, final balance, and base power/upkeep/failure rules.
 3. Keep Milestone E manual plotting blocked until cursor/waypoint-to-orbit mapping and route-generation decisions are supplied.
-4. Review whether lost-satellite recovery needs clearer UX messaging; do not add recovery rules without a decision.
+4. Lost-satellite station visibility and recovery attribution are implemented as recorded-data presentation/correctness work; any additional recovery mechanics remain open and require owner decisions.
 5. Continue broader Milestone D gameplay with confirmed rules and labelled placeholders only.
 ## Browser preview
 
@@ -65,11 +67,11 @@ The GitHub Pages workflow in [docs/BROWSER_PREVIEW.md](docs/BROWSER_PREVIEW.md) 
 
 ## Development roadmap
 
-The project now follows the Milestone A–G plan in [ROADMAP.md](ROADMAP.md). Milestone A is merged through PR #19. Milestone B and the Milestone C slice are merged into `main` through PR #21 (and the menu fixes through PR #26). Owner answers D-129 to D-132 cover the collision split, warning/loss rule, provisional rules, and quit behaviour and are implemented on `feature/collision-warnings-and-loss-rule`. Base upkeep, Achievements and Easter eggs content, and final balance remain open. Precision manual trajectory mapping, advanced route recommendations, base management, and the full campaign remain later work.
+The project follows the Milestone A–G plan in [ROADMAP.md](ROADMAP.md). `main` is at `1ab4245` (PR #30), including Dependabot PRs #22–#25 and the Pages hidden-file fix. Local feature work on `feature/repeatable-prototype-loop` includes component condition telemetry, the repeatable prototype field, and lost-satellite feedback/correctness. Base upkeep, Achievements and Easter eggs content, final balance, and precision manual trajectory mapping remain open.
 
 ## Branch and remote status
 
-`main` is at `1ab4245` (PR #30). Task 1 is `feature/component-condition-panel` at `3edf48c`; Task 2 is `feature/repeatable-prototype-loop` at `3417a33`, with Task 1 merged locally at `0c4bf20`. Neither feature branch is pushed; GitHub writes return 403 in this workspace, so there is no Actions result for the current combined head. Older PR results in the repository history cover only their named commits. No public deployment has been performed; Pages remains manual and approval-gated.
+`main` is at `1ab4245` (PR #30). Task 1 is `feature/component-condition-panel` at `3edf48c`; Task 2 is `feature/repeatable-prototype-loop` at `3417a33`, with Task 1 merged locally at `0c4bf20`; Task 4 is being committed on the integration branch. No public deployment has been performed; Pages remains manual and approval-gated.
 
 ## Important limits
 

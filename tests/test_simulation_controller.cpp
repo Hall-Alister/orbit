@@ -1151,6 +1151,80 @@ private Q_SLOTS:
         QVERIFY(campaignChanged.count() >= 4);
     }
 
+    void lostSatelliteVisibilityRecoveryAndSaveRoundTrip()
+    {
+        QTemporaryDir saveDir;
+        QVERIFY(saveDir.isValid());
+        qputenv("ORBIT_JANITOR_SAVE_DIR", saveDir.path().toUtf8());
+
+        orbit::app::SimulationController controller;
+        controller.addLostSatelliteRecordForTest(QStringLiteral("JANITOR-A"), 7000.0, 0.0);
+        controller.addLostSatelliteRecordForTest(QStringLiteral("JANITOR-B"), 0.0, 7100.0);
+        QVariantList lost = controller.lostSatelliteEntries();
+        QCOMPARE(lost.size(), 2);
+        QCOMPARE(lost[0].toMap().value(QStringLiteral("name")).toString(),
+                 QStringLiteral("JANITOR-A"));
+        QCOMPARE(lost[0].toMap().value(QStringLiteral("lastKnownRadiusKm")).toDouble(),
+                 7000.0);
+        QCOMPARE(lost[0].toMap().value(QStringLiteral("recoverablePieceCount")).toULongLong(),
+                 qulonglong(1));
+
+        controller.openStationMenu();
+        const int hangar = menuIndexOf(controller, QStringLiteral("hangar"));
+        QVERIFY(hangar >= 0);
+        QVERIFY(controller.stationMenuItems()[hangar].toMap()
+                    .value(QStringLiteral("detail")).toString()
+                    .contains(QStringLiteral("2 LOST RECORD")));
+        activateMenuItemById(controller, QStringLiteral("hangar"));
+        bool sawOrbitAndRecoveryHint = false;
+        for (const QVariant &item : controller.stationMenuItems()) {
+            const QVariantMap row = item.toMap();
+            if (row.value(QStringLiteral("label")).toString()
+                    .contains(QStringLiteral("JANITOR-A"))) {
+                const QString detail = row.value(QStringLiteral("detail")).toString();
+                sawOrbitAndRecoveryHint = detail.contains(QStringLiteral("LAST ORBIT 7000.0 KM"))
+                    && detail.contains(QStringLiteral("ORDINARY SALVAGE PASSES"));
+            }
+        }
+        QVERIFY(sawOrbitAndRecoveryHint);
+
+        // The saved station state keeps both records, including their recorded
+        // orbit data, across a controller reload.
+        orbit::app::SimulationController loaded;
+        loaded.loadSavedCampaign();
+        QCOMPARE(loaded.lostSatelliteEntries().size(), 2);
+
+        controller.deploySatellite();
+        QVERIFY(controller.flightComputerMessage().contains(
+            QStringLiteral("LOST SATELLITE DEBRIS TRACKED: 2 RECORD")));
+        const QString firstId = lost[0].toMap()
+            .value(QStringLiteral("originalId")).toString();
+        const QVariantList firstDebris = controller.lostDebrisIdsForTest(firstId);
+        QCOMPARE(firstDebris.size(), 2);
+        QVERIFY(controller.captureLostDebrisForTest(
+            firstDebris[0].toULongLong()));
+        QVERIFY2(controller.flightComputerMessage().contains(
+            QStringLiteral("LOST SATELLITE PART RECOVERED")),
+            qPrintable(controller.flightComputerMessage()));
+        QCOMPARE(controller.lostSatelliteEntries().size(), 2);
+
+        QVERIFY(controller.captureLostDebrisForTest(
+            firstDebris[1].toULongLong()));
+        lost = controller.lostSatelliteEntries();
+        QCOMPARE(lost.size(), 1);
+        QCOMPARE(lost[0].toMap().value(QStringLiteral("name")).toString(),
+                 QStringLiteral("JANITOR-B"));
+
+        controller.dockAtStationForTest();
+        orbit::app::SimulationController afterRecoverySave;
+        afterRecoverySave.loadSavedCampaign();
+        QCOMPARE(afterRecoverySave.lostSatelliteEntries().size(), 1);
+        QCOMPARE(afterRecoverySave.lostSatelliteEntries()[0].toMap()
+                     .value(QStringLiteral("name")).toString(),
+                 QStringLiteral("JANITOR-B"));
+        qunsetenv("ORBIT_JANITOR_SAVE_DIR");
+    }
+
     void allInstalledPartsBelowTenPercentLosesFlyingSatellite()
     {
         QTemporaryDir saveDir;

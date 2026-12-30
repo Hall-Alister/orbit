@@ -232,6 +232,19 @@ struct LostSatelliteRecord final {
     double lostAtTimeSeconds = 0.0;
 };
 
+// Read-only station summary derived from a lost record and campaign time.
+// Recoverable pieces count the recorded slot components and PDU; frame
+// materials remain a separate salvage object.
+struct LostSatelliteSummary final {
+    std::string originalId;
+    std::string name;
+    FrameVariant frameVariant = FrameVariant::StandardMetal;
+    double timeSinceLossSeconds = 0.0;
+    Vector2 lastKnownPositionKm{};
+    double lastKnownRadiusKm = 0.0;
+    std::size_t recoverablePieceCount = 0;
+};
+
 // One salvage object for a lost-satellite part or its frame materials.
 struct LostSalvageObject final {
     std::uint64_t debrisId = 0;
@@ -392,6 +405,7 @@ public:
     // salvage passes. A longer delay causes drift and degradation.
     [[nodiscard]] bool loseActiveSatellite(const OrbitalState &lastState);
     [[nodiscard]] const std::vector<LostSatelliteRecord> &lostSatellites() const noexcept;
+    [[nodiscard]] std::vector<LostSatelliteSummary> lostSatelliteSummaries() const;
     [[nodiscard]] bool removeLostSatellite(std::size_t index) noexcept;
 
 private:

@@ -35,6 +35,7 @@
 - Flight-computer status messages, propellant kg/bar, predicted post-burn orbit, transfer progress, cargo/salvage display, and a dynamic Canvas viewport with satellite movement, current orbit, highlighted selected arc/orbit, muted alternative plan, flight trail, thrust marker, debris markers, pass progress, dashed capture envelope, legend, cargo readout, and keyboard hint.
 - Component state model with confirmed families and separate opaque rarity/definition identifiers, inherent quality, normalised condition, and physical mass.
 - Controller condition telemetry exposes the frame, installed parts in slot order, and fixed PDU to QML with core-owned D-130 warning/destroyed labels; controller and QML tests cover direct condition hooks and station repair updates.
+- Lost-satellite summaries are derived in `BaseCampaign` from recorded loss data and campaign time. The station menu presents each name, frame variant, last-known orbit, age, and recorded slot/PDU piece count; launch and salvage messages distinguish lost-satellite debris. Controller debris IDs retain their originating record identity so partial recovery keeps a record and full recovery removes only the matching record. The existing D-125 lost-satellite degradation/drift placeholders are unchanged.
 - Component inventory with individual instances and aggregate mass, without arbitrary capacity or slot rules.
 - Satellite assembly with ownership, install/uninstall and inventory transfers, family counts, and installed mass. Rejected transfers preserve both owners.
 - Satellite mass aggregation from caller-supplied non-component dry mass, installed component mass, and propellant mass.
@@ -51,22 +52,22 @@
 
 ## Latest successful validation
 
-Combined local branch `feature/repeatable-prototype-loop` (Task 2 `3417a33` plus Task 1 `3edf48c`, merge `0c4bf20`) was verified on 30 December 2026:
+The Task 4 tree on local branch `feature/repeatable-prototype-loop` was verified on 30 December 2026:
 
-- Native Qt 6.8.3 configure/build passed in `/tmp/orbit_task3_native`.
-- `QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software ctest --test-dir /tmp/orbit_task3_native --output-on-failure` passed 26/26, including the Qt controller and QML suites.
-- Five-second offscreen startup smoke exited 124 as expected and emitted no QML warnings.
-- Fresh Qt 6.8.3 `wasm_singlethread` build with Emscripten 3.1.56 passed; all five runtime files were checked.
-- `python3 -m unittest discover -s scripts -p 'test_*.py'` passed 5 tests.
+- Native configure/build: `cmake -S . -B /tmp/orbit_task4_native -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=/tmp/Qt/6.8.3/gcc_64 -DBUILD_TESTING=ON && cmake --build /tmp/orbit_task4_native --parallel 4` — passed.
+- `QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software ctest --test-dir /tmp/orbit_task4_native --output-on-failure` — 26/26 passed, including the Qt controller and QML suites.
+- Five-second offscreen startup smoke exited 124 as expected and emitted no QML warnings or errors.
+- Fresh Qt 6.8.3 `wasm_singlethread` configure/build with Emscripten 3.1.56 passed; all five runtime files were non-empty.
+- `python3 -m unittest discover -s scripts -p 'test_*.py'` — 5/5 passed. `git diff --check` passed.
 
-The commits are local and unpushed because GitHub repository writes return 403 in this workspace. GitHub Actions has not run on this head. No visual UI inspection, local headless Chrome interaction test, or real-device browser test was performed.
+The commits are local and unpushed because GitHub repository writes return 403 in this workspace. GitHub Actions has not run on this head. No visual UI inspection, browser interaction test, or real-device browser test was performed.
 
 ## Next implementation boundaries
 
 1. Owner review whether the nine-object, 65 kg D-125 scenario is acceptable as provisional engineering content.
 2. Owner brainstorm: Achievements and Easter eggs content, final balance, and base power/upkeep/failure rules.
 3. Milestone E manual plotting remains blocked on owner decisions for cursor/waypoint-to-orbit mapping and route generation.
-4. Consider whether lost-satellite recovery needs clearer UX messaging; no new recovery mechanic is implied.
+4. Lost-satellite visibility, feedback, and per-record completion attribution are implemented. Future recovery rules, including rates, tiers, search grids, part-loss behavior, and collision outcomes, remain open in DESIGN.md.
 5. Continue broader Milestone D gameplay only from confirmed rules and explicitly provisional values.
 
 
@@ -80,7 +81,7 @@ Browser gameplay is a desired delivery outcome for now, not just an experiment. 
 
 ## Current branches and remote state
 
-`main` is at `1ab4245` (PR #30), including Dependabot PRs #22–#25 and the Pages hidden-file fix. Task 1 (`feature/component-condition-panel`, `3edf48c`) and Task 2 (`feature/repeatable-prototype-loop`, `3417a33`) are local and combined by merge `0c4bf20`. GitHub writes return 403 in this workspace, so these commits are unpushed and GitHub Actions has not run on them. Combined local validation is listed above. No visual UI inspection or real-device browser test was performed.
+`main` is at `1ab4245` (PR #30), including Dependabot PRs #22–#25 and the Pages hidden-file fix. Task 1 (`3edf48c`) and Task 2 (`3417a33`) are combined into Task 2's local branch by merge `0c4bf20`; Task 3 documentation and Task 4 are on `feature/repeatable-prototype-loop`. GitHub writes return 403 in this workspace, so the branch is unpushed and GitHub Actions has not run on it. Combined local validation is listed above. No visual UI inspection or real-device browser test was performed.
 
 
 ## References

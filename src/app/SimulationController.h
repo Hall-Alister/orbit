@@ -23,6 +23,7 @@
 
 #include <array>
 #include <cstdint>
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -112,6 +113,8 @@ class SimulationController : public QObject {
     Q_PROPERTY(double frameConditionPercent READ frameConditionPercent NOTIFY campaignChanged)
     Q_PROPERTY(QVariantList componentConditionEntries READ componentConditionEntries
                NOTIFY campaignChanged)
+    Q_PROPERTY(QVariantList lostSatelliteEntries READ lostSatelliteEntries
+               NOTIFY campaignChanged)
 
 public:
     explicit SimulationController(QObject *parent = nullptr);
@@ -190,6 +193,7 @@ public:
     [[nodiscard]] QString frameConditionText() const;
     [[nodiscard]] double frameConditionPercent() const noexcept;
     [[nodiscard]] QVariantList componentConditionEntries() const;
+    [[nodiscard]] QVariantList lostSatelliteEntries() const;
 
     Q_INVOKABLE void setSteeringLeft();
     Q_INVOKABLE void setSteeringRight();
@@ -236,6 +240,9 @@ public:
     [[nodiscard]] double pduConditionForTest() const;
     void evaluateFlightChecksForTest();
     int captureSalvageAtForTest(double xKm, double yKm);
+    void addLostSatelliteRecordForTest(const QString &name, double xKm, double yKm);
+    [[nodiscard]] QVariantList lostDebrisIdsForTest(const QString &originalId) const;
+    bool captureLostDebrisForTest(qulonglong debrisId);
     void dockAtStationForTest();
     void prepareQuitForTest();
 #endif
@@ -306,6 +313,7 @@ private:
     void setRepairTarget(const QString &target);
     void applyRepair(core::RepairSize size);
     void addLostSalvageToField();
+    void processRecoveredLostDebris(const std::vector<core::SalvageEvent> &events);
 
     core::OrbitalRuntime runtime_;
     core::PropellantTank propellantTank_;
@@ -351,7 +359,7 @@ private:
     int stationMenuIndex_ = 0;
     QString repairTarget_;
     std::set<std::uint64_t> collisionLatch_;
-    std::set<std::uint64_t> lostDebrisIds_;
+    std::map<std::uint64_t, std::pair<std::string, core::Vector2>> lostDebrisOwners_;
     QString basePowerText_;
     bool basePowerWarningAnnounced_ = false;
     int frameWarningLevel_ = 0;
