@@ -205,6 +205,7 @@ public:
     Q_INVOKABLE void launchExpedition();
     Q_INVOKABLE void openStationMenu();
     Q_INVOKABLE void toggleStationMenu();
+    Q_INVOKABLE void openSettings();
     Q_INVOKABLE void menuUp();
     Q_INVOKABLE void menuDown();
     Q_INVOKABLE void menuActivate();
@@ -240,6 +241,7 @@ private:
         Launch,
         Achievements,
         EasterEggs,
+        Settings,
         ConfirmNewRun
     };
     struct MenuItem final {

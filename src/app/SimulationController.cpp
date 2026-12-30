@@ -1343,6 +1343,7 @@ QString SimulationController::stationScreen() const
     case StationScreen::Launch: return QStringLiteral("launch");
     case StationScreen::Achievements: return QStringLiteral("achievements");
     case StationScreen::EasterEggs: return QStringLiteral("easterEggs");
+    case StationScreen::Settings: return QStringLiteral("settings");
     case StationScreen::ConfirmNewRun: return QStringLiteral("confirmNewRun");
     case StationScreen::Root:
     default: return QStringLiteral("root");
@@ -1564,6 +1565,23 @@ void SimulationController::toggleStationMenu()
     }
 }
 
+// D-088 / D-123: Settings lives on the top bar, not in the main station menu.
+// It is a placeholder screen for now and is available at the station only.
+void SimulationController::openSettings()
+{
+    if (state_ == State::Running || state_ == State::Paused) {
+        setFlightComputerMessage(
+            QStringLiteral("SETTINGS ARE AVAILABLE AT THE STATION. DOCK OR STOW TO OPEN THEM."));
+        return;
+    }
+    if (state_ == State::Stowed) {
+        openStationMenu();
+    }
+    setStationScreen(StationScreen::Settings);
+    setFlightComputerMessage(
+        QStringLiteral("SETTINGS ARE NOT DESIGNED YET. THIS SCREEN IS A PLACEHOLDER."));
+}
+
 void SimulationController::menuUp()
 {
     if (!isDocked() || currentMenu_.empty()) {
@@ -1633,8 +1651,9 @@ void SimulationController::menuActivate()
     } else if (id == QStringLiteral("storage")) {
         setStationScreen(StationScreen::Storage);
     } else if (id == QStringLiteral("settings")) {
+        setStationScreen(StationScreen::Settings);
         setFlightComputerMessage(
-            QStringLiteral("SETTINGS ARE NOT DESIGNED YET. THIS ITEM IS A PLACEHOLDER."));
+            QStringLiteral("SETTINGS ARE NOT DESIGNED YET. THIS SCREEN IS A PLACEHOLDER."));
     } else if (id.startsWith(QStringLiteral("install:"))) {
         const QStringList pieces = id.split(QLatin1Char(':'));
         bool slotOk = false;
@@ -1870,31 +1889,32 @@ void SimulationController::refreshStationMenu()
     case StationScreen::Root: {
         stationHeader_ = QStringLiteral("STATION MENU  /  BASE POWER %1%")
             .arg(campaign_.basePower().fraction() * 100.0, 0, 'f', 0);
+        // Confirmed main station menu order (D-123): Hangar, Construction
+        // shop, Achievements, Easter eggs, Launch. The remaining confirmed
+        // station options follow; Settings lives on the top bar (D-088).
         add(QStringLiteral("hangar"), QStringLiteral("HANGAR"),
             QStringLiteral("%1 SATELLITE(S) / ACTIVE: %2")
                 .arg(static_cast<int>(campaign_.hangar().size()))
                 .arg(active != nullptr
                         ? QString::fromStdString(active->name)
                         : QStringLiteral("NONE")));
+        add(QStringLiteral("shop"), QStringLiteral("CONSTRUCTION SHOP"),
+            QStringLiteral("BUILD / FIT AND REMOVE PARTS / SPARE PDU / REPAIR / DISMANTLE"));
+        add(QStringLiteral("achievements"), QStringLiteral("ACHIEVEMENTS"),
+            QStringLiteral("PLACEHOLDER"));
+        add(QStringLiteral("easterEggs"), QStringLiteral("EASTER EGGS"),
+            QStringLiteral("PLACEHOLDER"));
+        add(QStringLiteral("launch"), QStringLiteral("LAUNCH EXPEDITION"),
+            active != nullptr ? kitSummary(*active) : QStringLiteral("NO SATELLITE"));
         add(QStringLiteral("storage"), QStringLiteral("BASE STORAGE / CARGO TRANSFER"),
             QStringLiteral("%1 KG MATERIALS / %2 STORED PARTS")
                 .arg(campaign_.storage().totalMaterialMassKg(), 0, 'f', 1)
                 .arg(static_cast<int>(
                     campaign_.storage().components().components().size())));
-        add(QStringLiteral("shop"), QStringLiteral("CONSTRUCTION SHOP"),
-            QStringLiteral("BUILD / FIT AND REMOVE PARTS / SPARE PDU / REPAIR / DISMANTLE"));
-        add(QStringLiteral("launch"), QStringLiteral("LAUNCH EXPEDITION"),
-            active != nullptr ? kitSummary(*active) : QStringLiteral("NO SATELLITE"));
         add(QStringLiteral("save"), QStringLiteral("SAVE CAMPAIGN"),
             QStringLiteral("KEEPS THE PREVIOUS SAVE AS ONE BACKUP"));
         add(QStringLiteral("newRun"), QStringLiteral("NEW RUN (FACTORY RESET)"),
             QStringLiteral("ERASES ALL PROGRESS AND ALL SATELLITES"));
-        add(QStringLiteral("achievements"), QStringLiteral("ACHIEVEMENTS"),
-            QStringLiteral("PLACEHOLDER"));
-        add(QStringLiteral("easterEggs"), QStringLiteral("EASTER EGGS"),
-            QStringLiteral("PLACEHOLDER"));
-        add(QStringLiteral("settings"), QStringLiteral("SETTINGS"),
-            QStringLiteral("PLACEHOLDER"));
         add(QStringLiteral("quit"), QStringLiteral("QUIT"),
             QStringLiteral("CLOSE THE APPLICATION"));
         break;
@@ -2113,6 +2133,13 @@ void SimulationController::refreshStationMenu()
         add(backId, QStringLiteral("BACK"), QStringLiteral("RETURN TO STATION MENU"));
         break;
     }
+    case StationScreen::Settings: {
+        stationHeader_ = QStringLiteral("SETTINGS  /  PLACEHOLDER");
+        add(QString(), QStringLiteral("SETTINGS ARE NOT DESIGNED YET"),
+            QStringLiteral("THIS SCREEN IS A PLACEHOLDER"));
+        add(backId, QStringLiteral("BACK"), QStringLiteral("RETURN TO STATION MENU"));
+        break;
+    }
     case StationScreen::ConfirmNewRun:
     default: {
         stationHeader_ = QStringLiteral("NEW RUN  /  FACTORY RESET");
@@ -2181,7 +2208,8 @@ void SimulationController::dockAtStation()
     emergencyTracker_.reset();
     hasActiveTransferPreview_ = false;
     activeTransferPreview_ = core::TransferTrajectoryPreview{};
-    stationScreen_ = StationScreen::Root;
+    // D-122: the cargo transfer panel opens automatically on docking.
+    stationScreen_ = StationScreen::Storage;
     stationMenuIndex_ = 0;
     const bool saved = writeSaveFile();
     refreshStationMenu();

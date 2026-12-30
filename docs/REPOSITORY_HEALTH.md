@@ -45,17 +45,17 @@ These change GitHub repository settings, which `AGENTS.md` reserves for explicit
 
 ## Open branch and merge state
 
-- `main` is at `a56f1a4` (PR #19). PR #20 merged into `feature/milestone-a-flight` at `1268f69` after PR #19 was merged, so `main` does not contain Milestone B or C.
-- `feature/milestone-b-salvage` is 21 commits ahead of `main` and has no open pull request. Bringing it into `main` is a merge that needs owner approval.
+- PR #21 merged `feature/milestone-b-salvage` into `main` at `3d4db3a` on 30 December 2026. `main` now contains Milestone B and the Milestone C slice; Build and test passed on the merge commit.
+- `feature/milestone-c-menu-fixes` carries the D-122 and D-123 fixes and the related tests.
 - Old merged feature branches remain on the remote; deleting branches is a destructive action and was not done.
 
 ## Design and specification gaps found (for owner decision)
 
 These came from the read-only spec review against `DESIGN.md`. They are gameplay or interface decisions, not security defects, and were not silently changed.
 
-1. **Top bar and menu order (D-088, D-123):** the top bar lacks the Settings button, and the main station menu includes Base Storage, Save, New Run, Settings, and Quit, with Achievements and Easter eggs last instead of the confirmed order Hangar, Construction shop, Achievements, Easter eggs, Launch.
-2. **Docking panel (D-122):** docking opens the root menu; the cargo transfer panel does not open automatically.
-3. **Quit during an expedition (section 9.4):** quitting does not mark the active satellite lost. Manual save is now refused in flight, but the quit-loss rule is not implemented.
+1. **Top bar and menu order (D-088, D-123) — fixed on `feature/milestone-c-menu-fixes`:** the top bar now has a SETTINGS placeholder button (available at the station; refused with a message in flight), and the main station menu order is Hangar, Construction shop, Achievements, Easter eggs, Launch, then Base Storage / Cargo Transfer, Save, New Run, and Quit.
+2. **Docking panel (D-122) — fixed on `feature/milestone-c-menu-fixes`:** automatic docking now opens the Base Storage / Cargo Transfer panel; Back returns to the main station menu.
+3. **Quit during an expedition (section 9.4) — handled by the in-flight save refusal:** quitting never writes a save, and manual save during flight is refused, so the last valid station save remains the recovery point and the pre-launch state is restored on the next start. A separate lost-satellite record is not written on quit; confirm if that is the intended reading.
 4. **Collision damage scope:** only the frame takes collision damage, so emergency repair, part destruction, and spare-PDU replacement cannot be reached in normal play yet.
 5. **Failure conditions (section 9.1):** "all installed components below 10% condition" is not checked; fuel exhaustion only stops thrust.
 6. **Provisional rules not in the D-125 list:** New Run starter stock, the "cannot dismantle the last satellite" guard, repairing a surviving PDU, and requiring the PDU for launch are implemented provisionally and recorded in the change log; confirm or replace them.

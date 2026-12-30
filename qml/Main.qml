@@ -72,6 +72,12 @@ ApplicationWindow {
             }
 
             Button {
+                text: "SETTINGS"
+                focusPolicy: Qt.NoFocus
+                onClicked: simulationController.openSettings()
+            }
+
+            Button {
                 text: "SAVE"
                 focusPolicy: Qt.NoFocus
                 onClicked: simulationController.saveGame()

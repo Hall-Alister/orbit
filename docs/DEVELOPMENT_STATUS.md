@@ -72,7 +72,7 @@ The Chrome startup smoke test checks that Qt hides its loading spinner, reveals 
 
 ## First playable estimate
 
-Milestone A (first playable flight slice) is merged into `main` through PR #19. Milestone B and the first Milestone C slice are implemented and validated in Linux, QML, and browser CI on `feature/milestone-b-salvage`; `main` does not include them yet. Milestone C is implemented with base upkeep/power failure rules, final balance, and Achievements/Easter eggs content still open. The first complete browser prototype remains a narrow end-to-end salvage expedition, not the full campaign. Browser gameplay is desired for now because Arch Linux testing is unavailable. Precision manual trajectory mapping, generated route recommendations, and advanced CPU prediction are later milestones. See [ROADMAP.md](../ROADMAP.md).
+Milestone A (first playable flight slice) is merged into `main` through PR #19. Milestone B and the first Milestone C slice are merged into `main` through PR #21 at `3d4db3a`, validated in Linux, QML, and browser CI. Milestone C is implemented with base upkeep/power failure rules, final balance, and Achievements/Easter eggs content still open. The first complete browser prototype remains a narrow end-to-end salvage expedition, not the full campaign. Browser gameplay is desired for now because Arch Linux testing is unavailable. Precision manual trajectory mapping, generated route recommendations, and advanced CPU prediction are later milestones. See [ROADMAP.md](../ROADMAP.md).
 
 ## Browser publishing
 
@@ -80,7 +80,7 @@ Browser gameplay is a desired delivery outcome for now, not just an experiment. 
 
 ## Pull request consolidation
 
-PR #19 (Milestone A) is merged into `main` at `a56f1a4`, together with repository agent instructions (`AGENTS.md`). Milestone B and C remain on `feature/milestone-b-salvage` and are not merged into `main`. The branch has merged `origin/main` and records the 29 December owner decisions; the latest CI run on the pushed head passed. No public deployment has been performed; Pages still needs to be enabled and the deploy workflow manually dispatched only after explicit approval.
+PR #19 (Milestone A) is merged into `main` at `a56f1a4`, together with repository agent instructions (`AGENTS.md`). PR #21 merged `feature/milestone-b-salvage` into `main` at `3d4db3a` on 30 December 2026; `main` now contains Milestone B and C. The follow-up branch `feature/milestone-c-menu-fixes` fixes the confirmed station-menu order and docking-panel rules (D-122, D-123). No public deployment has been performed; Pages still needs to be enabled and the deploy workflow manually dispatched only after explicit approval.
 
 ## References
 
