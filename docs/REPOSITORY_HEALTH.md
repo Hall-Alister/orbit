@@ -33,15 +33,16 @@
 | Keyboard mismatch | The station menu message says "M CLOSES AT THE MAIN MENU", but the keyboard handler ignored M while docked. | Docked M now calls `toggleStationMenu()`, matching the Escape/Backspace back behaviour; QML keyboard test added. |
 | `.gitignore` | Local helper binaries, logs, and env files were not ignored. | Added `/tools/`, `*.log`, `.env`, `.env.*`. |
 
-## Open recommendations that need owner action
+## Repository settings applied with owner permission (30 December 2026)
 
-These change GitHub repository settings, which `AGENTS.md` reserves for explicit owner approval. They were not changed.
+- Dependabot alerts enabled; no open alerts. Dependabot security updates enabled.
+- CodeQL default setup configured for C/C++, Python, and Actions (default query suite, weekly schedule). First analysis run passed with 0 code-scanning alerts.
+- Required action SHA pinning enabled (`sha_pinning_required: true`); all workflow actions are pinned to full commit SHAs.
+- `main` branch protection: added after the menu-fix pull request merge, requiring a pull request and the passing `Linux / Qt 6.8` and `Browser / Qt 6.8 WebAssembly` checks.
 
-1. Enable Dependabot alerts and security updates for the repository (Settings → Code security).
-2. Turn on CodeQL default setup (or add a CodeQL workflow) for C++ and Python analysis.
-3. Enable required action SHA pinning (`sha_pinning_required`) if available for the repository.
-4. Protect `main`: require a pull request and a passing `Linux / Qt 6.8` and `Browser / Qt 6.8 WebAssembly` check before merge.
-5. Confirm secret-scanning alerts are empty in the Security tab (the token could not read them).
+## Remaining recommendation
+
+- Confirm secret-scanning alerts are empty in the Security tab (the token could not read them; secret scanning and push protection are enabled).
 
 ## Open branch and merge state
 
@@ -68,5 +69,5 @@ These came from the read-only spec review against `DESIGN.md`. They are gameplay
 - Offscreen startup smoke test: the application stayed up for the 5-second window with no QML errors (only a Fontconfig warning because no font configuration file exists in the sandbox).
 - Python CI helper tests: 5 tests passed.
 - Local WebAssembly build: success (all five runtime files present).
-- GitHub Actions run [52651306542](https://github.com/grepm/orbit/actions/runs/52651306542) passed both Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly on `b9a50f6`; the latest documentation-only head is recorded in [STATUS.md](../STATUS.md).
+- GitHub Actions run [52651306542](https://github.com/grepm/orbit/actions/runs/52651306542) passed both Linux / Qt 6.8 and Browser / Qt 6.8 WebAssembly on `b9a50f6`; run [52654604641](https://github.com/grepm/orbit/actions/runs/52654604641) passed both jobs on the PR #21 merge `3d4db3a`; run [52656077052](https://github.com/grepm/orbit/actions/runs/52656077052) passed both jobs on `ab13929` for the menu and docking fixes (27 controller tests locally).
 - Not verified: visual inspection of the UI, headless Chrome browser checks locally, real Chromebook/device input, and the GitHub settings that need owner action.
