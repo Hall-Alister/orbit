@@ -3,7 +3,7 @@
 **Last updated:** 30 December 2026
 **Repository:** https://github.com/grepm/orbit
 **Main baseline:** `main` at `1ab4245` (PR #30; Dependabot #22–#25 and the Pages hidden-file fix merged)
-**Current integration:** `feature/repeatable-prototype-loop` at pushed Task 4 commit `4bc4b48`; Task 1 `3edf48c`, Task 2 `3417a33`, Task 3 integration/docs commit `60940bd`, merge `0c4bf20`.
+**Current integration:** `feature/repeatable-prototype-loop` at pushed docs/status commit `d23fc7e`; Task 4 code commit `4bc4b48`, Task 1 `3edf48c`, Task 2 `3417a33`, Task 3 integration/docs commit `60940bd`, merge `0c4bf20`.
 **Audience:** any coding agent (Freebuff CLI, Codex, or a subagent) working on the repository, and the project owner moving development from the web client to a CLI on an Ubuntu VM.
 
 This file records decisions, conventions, tooling facts, and validation recipes that were agreed in the 29–30 December 2026 work chat but were never written into the repository, together with the exact current state of the code. Read it before you write code. `DESIGN.md` remains the authoritative gameplay specification; if this file and `DESIGN.md` disagree on gameplay, `DESIGN.md` wins and this file must be corrected.
@@ -64,8 +64,8 @@ This is the concise guardrail list that also appears in `AGENTS.md`.
 | `main` | `1ab4245` — PR #30, including PR #21, PRs #26–#28, Dependabot #22–#25, and the Pages hidden-file fix |
 | Task 1 branch | `feature/component-condition-panel` at `3edf48c` — condition telemetry |
 | Task 2 branch | `feature/repeatable-prototype-loop` at `3417a33` before integration |
-| Current branch | `feature/repeatable-prototype-loop` at pushed commit `4bc4b48` (Task 4 recovery-feedback commit) |
-| GitHub writes / CI | Push of `4bc4b48` succeeded. Its “Build and test” workflow is in progress; do not claim it passed until the run concludes. Historical CI results apply only to their recorded pushed heads. |
+| Current branch | `feature/repeatable-prototype-loop` at pushed commit `d23fc7e` (Task 4 code `4bc4b48` plus final docs/status follow-up) |
+| GitHub writes / CI | Pushes of `4bc4b48` and `d23fc7e` succeeded. “Build and test” run 359 for `d23fc7e` is queued; do not claim it passed until the run concludes. Historical CI results apply only to their recorded pushed heads. |
 | GitHub Pages | No deployment performed; the workflow stays manual and approval-gated. |
 
 Do not claim a green Actions result for the current local branch. Do not push from this workspace.
