@@ -84,6 +84,8 @@ jobs:
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: web-dist
+          # v4 and later skip dotfiles by default; the build step creates web-dist/.nojekyll.
+          include-hidden-files: true
 
   deploy:
     name: Publish browser preview

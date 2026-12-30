@@ -69,7 +69,7 @@ This is the concise guardrail list that also appears in `AGENTS.md`.
 | PR #21 (`feature/milestone-b-salvage`) | merged at `3d4db3a`; main then contained Milestone B and the Milestone C slice |
 | PR #19 (Milestone A) | merged at `a56f1a4` |
 | Active local branch in the chat workspace | `docs/handoff-and-agent-context` (this handoff); earlier `feature/collision-warnings-and-loss-rule` at `6f0b12f` is merged |
-| Open Dependabot PRs | #22, #23, #24, #25 — see section 15.1 |
+| Dependabot PRs | #22, #23, #25 merged into `main` on 30 December 2026; #24 still open — see section 14.1 |
 | GitHub Pages | not enabled; deploy workflow never dispatched; public hosting needs explicit approval |
 
 Older merged feature branches remain on the remote (`feature/*`, `fix/*`, `test/*`, `foundation/*`, `deploy/browser-pages-preview`). Do not delete them.
@@ -461,19 +461,18 @@ This handoff was created after auditing the full 29–30 December 2026 chat agai
 
 ## 14. Pending routine work
 
-### 14.1 Dependabot PRs #22–#25 (open, behind `main`, 30 Dec 2026)
+### 14.1 Dependabot PRs #22–#25 (status 30 Dec 2026)
 
-| PR | Update | Files touched | Notes |
+| PR | Update | Files touched | Status |
 |---|---|---|---|
-| #22 | `actions/configure-pages` 5.0.0 → 6.0.0 | `deploy-browser-preview.yml` only | manual workflow, not exercised by CI |
-| #23 | `actions/upload-pages-artifact` 3.0.1 → 5.0.1 | `deploy-browser-preview.yml` only | **needs `include-hidden-files: true`** on the "Upload Pages artifact" step |
-| #24 | `mymindstorm/setup-emsdk` 14 → 16 | `ci.yml` and deploy workflow | exercised by CI; passed on its head |
-| #25 | `actions/deploy-pages` 4.0.5 → 5.0.1 | `deploy-browser-preview.yml` only | manual workflow, not exercised by CI |
+| #22 | `actions/configure-pages` 5.0.0 → 6.0.0 | `deploy-browser-preview.yml` only | merged into `main` (`3dd41ad`) |
+| #23 | `actions/upload-pages-artifact` 3.0.1 → 5.0.1 | `deploy-browser-preview.yml` only | merged into `main` (`cdfc6b2`) |
+| #24 | `mymindstorm/setup-emsdk` 14 → 16 | `ci.yml` and deploy workflow | open; exercised by CI |
+| #25 | `actions/deploy-pages` 4.0.5 → 5.0.1 | `deploy-browser-preview.yml` only | merged into `main` (`d44b65f`) |
 
 - Review result: each diff changes only one pinned SHA, and each SHA matches its release tag.
-- The owner said he would stack the PRs onto `main` and push the updates himself before merging. Suggested merge order is #22, #23, #24, #25; diffs touch different lines so any order works.
-- **Fix for #23:** `upload-pages-artifact` v4 and later omit hidden files, so `web-dist/.nojekyll` (created by the deploy step) will be left out. Add `include-hidden-files: true` under the `with:` block of the "Upload Pages artifact" step in #23, or open a small follow-up PR after #23 merges.
-- After the last merge, check CI on `main`: Build and test run plus CodeQL run on the new head. Check the PR head CI again if #24's branch is updated. Do not merge these PRs yourself while the owner is handling them; if he asks you to merge, verify each new head and the updated `main` first.
+- **The `.nojekyll` fix:** `upload-pages-artifact` v4 and later omit hidden files, so `web-dist/.nojekyll` (created by the build step) would be left out. The follow-up PR adds `include-hidden-files: true` under the `with:` block of the "Upload Pages artifact" step in `.github/workflows/deploy-browser-preview.yml`.
+- #24 touches `ci.yml` and the deploy workflow; when its branch is updated, check CI on the PR head before merging. After the last merge, check CI on `main`: Build and test run plus CodeQL run on the new head. Do not merge these PRs yourself while the owner is handling them; if he asks you to merge, verify each new head and the updated `main` first.
 
 ### 14.2 Documentation debt to clean up when convenient
 
@@ -492,11 +491,11 @@ This handoff was created after auditing the full 29–30 December 2026 chat agai
 3. Verify the baseline: native build, `ctest` (expect 26 of 26, 33 controller cases, 11 QML cases), offscreen smoke (exit 124 after 5 s with only the Fontconfig warning), optional wasm build (five runtime files), `python3 -m unittest discover -s scripts -p 'test_*.py'` (5 tests). Compare the latest `main` CI run IDs with section 3.1.
 4. Give every subagent this file and `AGENTS.md`, a disjoint file ownership area, and a clear deliverable. Do not let two subagents edit the same file. Read every report before merging changes. Subagents can run builds and tests in parallel if the build directory is separate per agent (for example `build-agent-a`); avoid two agents writing `campaign.save` in the same home directory.
 5. For browser checks on the VM, CI already runs headless Chrome startup and keyboard interaction; local manual play with `./build/orbit-janitor` (or the WebAssembly build served on `127.0.0.1`) is still needed for UI look-and-feel. Real Chromebook testing remains the owner's.
-6. Enable GitHub Pages and dispatch the manual Pages workflow only when the owner explicitly approves public hosting (and after the #23 `.nojekyll` fix).
+6. Enable GitHub Pages and dispatch the manual Pages workflow only when the owner explicitly approves public hosting.
 
 ### 15.2 Next coding work (in priority order)
 
-1. **Routine:** handle Dependabot PRs #22–#25 as the owner directs; ensure the `.nojekyll` fix lands in #23 or a follow-up; verify CI on `main` after the merges. Fix the stale doc statements in section 14.2 while touching related areas.
+1. **Routine:** handle Dependabot PR #24 as the owner directs; verify the `.nojekyll` fix and CI on `main` after the merges. Fix the stale doc statements in section 14.2 while touching related areas.
 2. **Owner brainstorm (design, no code until answered):** Achievements and Easter eggs content; final balance values; base power, upkeep, and failure rules. Prepare the smallest useful question set from `DESIGN.md` section 17; do not invent content.
 3. **Milestone D — repeatable expedition and progression:** connect flight, salvage, and base into a loop (preparation, deployment, navigation, salvage, fuel/component management, risk/recovery, docking, saving, reinvestment, another expedition). Use the confirmed expedition-loss and single-active-expedition rules. Ask before any unresolved value.
 4. **Milestone E — navigation:** generated route recommendations, alternative orbital paths, selection, manual plotting (`P`, `W`/`A`/`D`, `Enter`), waypoint editing, fuel reserve awareness, risk/salvage estimates, CPU-dependent prediction quality, continuous simulated transfers. Mapping from cursor/waypoint to orbital state is unresolved; ask before implementing.
