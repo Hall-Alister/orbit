@@ -69,15 +69,9 @@ struct ComponentDefinition final {
     std::string_view definitionId;
     std::string_view displayName;
     ComponentFamily family = ComponentFamily::Cpu;
-    SlotType slotType = SlotType::Computing;
     double massKg = 1.0;
     double quality = 0.5;
     std::string_view rarityId;
-    std::string_view roleStatName;
-    double roleStatValue = 0.0;
-    double powerDrawWatts = 0.0;
-    std::vector<CargoMaterial> repairMaterials;
-    double repairKgPerFullCondition = 5.0;
 };
 
 inline constexpr std::string_view StarterPduDefinitionId = "starter-pdu";
@@ -85,8 +79,6 @@ inline constexpr std::string_view StarterPduDefinitionId = "starter-pdu";
 [[nodiscard]] std::span<const ComponentDefinition> componentCatalog() noexcept;
 [[nodiscard]] const ComponentDefinition *findComponentDefinition(
     std::string_view definitionId) noexcept;
-[[nodiscard]] const ComponentDefinition *findComponentDefinitionForFamily(
-    ComponentFamily family) noexcept;
 
 // Builds a fresh component instance from a catalogue definition at full
 // condition and the definition's lowest (starter) quality.

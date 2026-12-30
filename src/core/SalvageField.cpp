@@ -286,14 +286,6 @@ bool SalvageField::empty() const noexcept
     return entries_.empty();
 }
 
-SalvageField::Entry *SalvageField::findEntry(std::uint64_t id) noexcept
-{
-    const auto found = std::find_if(
-        entries_.begin(), entries_.end(),
-        [id](const Entry &entry) { return entry.id == id; });
-    return found == entries_.end() ? nullptr : &(*found);
-}
-
 const OrbitalDebris *SalvageField::findDebris(std::uint64_t id) const noexcept
 {
     const auto &items = debris_.items();

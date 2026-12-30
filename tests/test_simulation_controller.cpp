@@ -702,6 +702,336 @@ private Q_SLOTS:
         qunsetenv("ORBIT_JANITOR_SAVE_DIR");
     }
 
+    void settingsIsTopBarPlaceholderAndRootMenuOrderMatchesDesign()
+    {
+        QTemporaryDir saveDir;
+        QVERIFY(saveDir.isValid());
+        qputenv("ORBIT_JANITOR_SAVE_DIR", saveDir.path().toUtf8());
+
+        orbit::app::SimulationController controller;
+        controller.openSettings();
+        QVERIFY(controller.isDocked());
+        QCOMPARE(controller.stationScreen(), QStringLiteral("settings"));
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("PLACEHOLDER")));
+        controller.menuBack();
+        QCOMPARE(controller.stationScreen(), QStringLiteral("root"));
+
+        // D-123 confirmed order: Hangar, Construction shop, Achievements,
+        // Easter eggs, Launch. The remaining station options follow, and
+        // Settings is not a main-menu entry.
+        QStringList ids;
+        for (const QVariant &entry : controller.stationMenuItems()) {
+            ids.append(entry.toMap().value(QStringLiteral("id")).toString());
+        }
+        QCOMPARE(ids,
+                 (QStringList{QStringLiteral("hangar"),
+                              QStringLiteral("shop"),
+                              QStringLiteral("achievements"),
+                              QStringLiteral("easterEggs"),
+                              QStringLiteral("launch"),
+                              QStringLiteral("storage"),
+                              QStringLiteral("save"),
+                              QStringLiteral("newRun"),
+                              QStringLiteral("quit")}));
+        controller.menuBack();
+        QVERIFY(!controller.isDocked());
+
+        // Settings from the top bar is refused during an active expedition.
+        controller.openStationMenu();
+        activateMenuItemById(controller, QStringLiteral("launch"));
+        activateMenuItemById(controller, QStringLiteral("launchNow"));
+        QVERIFY(controller.isRunning());
+        controller.openSettings();
+        QCOMPARE(controller.state(), QStringLiteral("RUNNING"));
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("SETTINGS")));
+        controller.stopSimulation();
+
+        qunsetenv("ORBIT_JANITOR_SAVE_DIR");
+    }
+
+    void automaticDockingOpensCargoTransferPanelAndSaves()
+    {
+        QTemporaryDir saveDir;
+        QVERIFY(saveDir.isValid());
+        qputenv("ORBIT_JANITOR_SAVE_DIR", saveDir.path().toUtf8());
+
+        orbit::app::SimulationController controller;
+        controller.deploySatellite();
+        QVERIFY(controller.isRunning());
+        // Prototype coast rate is 120x, so the first docking pass is about
+        // 5,000 simulated seconds (about 42 real seconds).
+        QTRY_VERIFY_WITH_TIMEOUT(controller.isDocked(), 90000);
+        QCOMPARE(controller.state(), QStringLiteral("DOCKED"));
+        QCOMPARE(controller.stationScreen(), QStringLiteral("storage"));
+        QVERIFY(controller.stationHeader().contains(QStringLiteral("BASE STORAGE")));
+        QVERIFY(QFile::exists(saveDir.filePath(QStringLiteral("campaign.save"))));
+
+        controller.menuBack();
+        QCOMPARE(controller.stationScreen(), QStringLiteral("root"));
+
+        qunsetenv("ORBIT_JANITOR_SAVE_DIR");
+    }
+
+    void collisionWearDamagesFrameOncePerContact()
+    {
+        orbit::app::SimulationController controller;
+        controller.deploySatellite();
+        controller.pauseSimulation();
+        QCOMPARE(controller.frameConditionPercent(), 100.0);
+        QSignalSpy campaignChanged(
+            &controller, &orbit::app::SimulationController::campaignChanged);
+
+        const double slotBefore = controller.slotConditionForTest(0);
+        const double pduBefore = controller.pduConditionForTest();
+        const std::uint64_t id = controller.addCollisionContactForTest(
+            QStringLiteral("TEST SHARD"), 2.0, 0.0);
+        QVERIFY(id > 0);
+        // D-129: the frame takes 75% of the hit and the installed parts share
+        // 25% equally (eight slot parts plus the fixed PDU).
+        const orbit::core::CollisionDamageSplit split =
+            orbit::core::collisionDamageSplit(
+                2.0, orbit::core::FrameVariant::StandardMetal);
+        const double expectedLoss = split.frameLoss * 100.0;
+        QVERIFY(std::abs(controller.frameConditionPercent()
+                         - (100.0 - expectedLoss)) < 1e-6);
+        const double expectedPartLoss = split.installedPartsTotal / 9.0;
+        QVERIFY(std::abs(controller.slotConditionForTest(0)
+                         - (slotBefore - expectedPartLoss)) < 1e-9);
+        QVERIFY(std::abs(controller.pduConditionForTest()
+                         - (pduBefore - expectedPartLoss)) < 1e-9);
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("IMPACT")));
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("TEST SHARD")));
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("INSTALLED PART")));
+        QVERIFY(campaignChanged.count() >= 1);
+
+        // The same contact stays latched while it is near, so wear applies once.
+        const double slotAfterFirst = controller.slotConditionForTest(0);
+        controller.runCollisionCheckForTest();
+        QVERIFY(std::abs(controller.frameConditionPercent()
+                         - (100.0 - expectedLoss)) < 1e-6);
+        QVERIFY(std::abs(controller.slotConditionForTest(0) - slotAfterFirst) < 1e-12);
+        controller.stopSimulation();
+    }
+
+    void destroyedFrameTransitionsToLostSatellite()
+    {
+        QTemporaryDir saveDir;
+        QVERIFY(saveDir.isValid());
+        qputenv("ORBIT_JANITOR_SAVE_DIR", saveDir.path().toUtf8());
+
+        orbit::app::SimulationController controller;
+        controller.deploySatellite();
+        controller.pauseSimulation();
+        QSignalSpy stateChanged(
+            &controller, &orbit::app::SimulationController::stateChanged);
+
+        const std::uint64_t id = controller.addCollisionContactForTest(
+            QStringLiteral("TEST WRECK"), 100.0, 0.0);
+        QVERIFY(id > 0);
+        QVERIFY(controller.isDocked());
+        QCOMPARE(controller.state(), QStringLiteral("DOCKED"));
+        QCOMPARE(controller.stationScreen(), QStringLiteral("root"));
+        QCOMPARE(controller.frameConditionPercent(), 0.0);
+        QVERIFY(stateChanged.count() >= 1);
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("SIGNAL LOST")));
+
+        // The lost satellite is saved as debris and leaves the hangar empty.
+        const QString savePath = saveDir.filePath(QStringLiteral("campaign.save"));
+        QVERIFY(QFile::exists(savePath));
+        QVERIFY(readWholeFile(savePath).contains("LOSSSAT"));
+        const int hangarIndex = menuIndexOf(controller, QStringLiteral("hangar"));
+        QVERIFY(hangarIndex >= 0);
+        QVERIFY(controller.stationMenuItems()[hangarIndex]
+                    .toMap().value(QStringLiteral("detail")).toString()
+                    .contains(QStringLiteral("0 SATELLITE")));
+
+        qunsetenv("ORBIT_JANITOR_SAVE_DIR");
+    }
+
+    void basePowerDrainsWithSimulatedTimeAndWarns()
+    {
+        orbit::app::SimulationController controller;
+        controller.deploySatellite();
+        controller.pauseSimulation();
+        QCOMPARE(controller.basePowerFraction(), 1.0);
+        QVERIFY(controller.basePowerText().contains(QStringLiteral("100%")));
+        QSignalSpy powerChanged(
+            &controller, &orbit::app::SimulationController::basePowerChanged);
+
+        controller.advanceBasePowerForTest(3600.0);
+        QVERIFY(std::abs(controller.basePowerFraction() - 0.99) < 1e-9);
+        QVERIFY(!controller.basePowerWarning());
+        QVERIFY(controller.basePowerText().contains(QStringLiteral("99%")));
+        QVERIFY(powerChanged.count() >= 1);
+
+        // The provisional warning threshold is 25% of the charge.
+        controller.advanceBasePowerForTest(3600.0 * 75.0);
+        QVERIFY(controller.basePowerWarning());
+        QVERIFY(controller.basePowerText().contains(QStringLiteral("LOW")));
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("BASE POWER LOW")));
+
+        // Long time clamps at zero and never causes failure.
+        controller.advanceBasePowerForTest(3600.0 * 1000.0);
+        QCOMPARE(controller.basePowerFraction(), 0.0);
+        QVERIFY(controller.basePowerText().contains(QStringLiteral("0%")));
+        QVERIFY(controller.basePowerText().contains(QStringLiteral("NO FAILURE")));
+        QVERIFY(!controller.isDocked());
+        controller.stopSimulation();
+    }
+
+    void conditionWarningsUseEightyFiftyThirtyThresholds()
+    {
+        orbit::app::SimulationController controller;
+        controller.deploySatellite();
+        controller.pauseSimulation();
+
+        controller.setFrameConditionForTest(0.80);
+        controller.setPartConditionsForTest(0.79, 0.79);
+        controller.evaluateFlightChecksForTest();
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("CONDITION WARNING")));
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("BELOW 80%")));
+
+        // No new threshold crossing: no new warning replaces the message.
+        controller.emergencyRepair();
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("EMERGENCY REPAIR")));
+        controller.evaluateFlightChecksForTest();
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("EMERGENCY REPAIR")));
+
+        controller.setFrameConditionForTest(0.50);
+        controller.setPartConditionsForTest(0.49, 0.49);
+        controller.evaluateFlightChecksForTest();
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("CONDITION WARNING")));
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("BELOW 50%")));
+
+        controller.setFrameConditionForTest(0.30);
+        controller.setPartConditionsForTest(0.29, 0.29);
+        controller.evaluateFlightChecksForTest();
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("CONDITION WARNING")));
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("BELOW 30%")));
+
+        // Raising the condition resets the bands, so a later drop warns again.
+        controller.setFrameConditionForTest(0.85);
+        controller.setPartConditionsForTest(0.85, 0.85);
+        controller.evaluateFlightChecksForTest();
+        controller.setPartConditionsForTest(0.49, 0.49);
+        controller.evaluateFlightChecksForTest();
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("CONDITION WARNING")));
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("BELOW 50%")));
+        controller.stopSimulation();
+    }
+
+    void allInstalledPartsBelowTenPercentLosesFlyingSatellite()
+    {
+        QTemporaryDir saveDir;
+        QVERIFY(saveDir.isValid());
+        qputenv("ORBIT_JANITOR_SAVE_DIR", saveDir.path().toUtf8());
+
+        orbit::app::SimulationController controller;
+        controller.deploySatellite();
+        controller.pauseSimulation();
+
+        // Parts at exactly 10% are not below 10%: the satellite stays flying.
+        controller.setPartConditionsForTest(0.10, 0.10);
+        controller.evaluateFlightChecksForTest();
+        QCOMPARE(controller.state(), QStringLiteral("PAUSED"));
+        QVERIFY(!controller.isDocked());
+
+        // All eight slot parts and the PDU below 10% lose the satellite.
+        controller.setPartConditionsForTest(0.09, 0.09);
+        controller.evaluateFlightChecksForTest();
+        QVERIFY(controller.isDocked());
+        QCOMPARE(controller.state(), QStringLiteral("DOCKED"));
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("SIGNAL LOST")));
+        const int hangarIndex = menuIndexOf(controller, QStringLiteral("hangar"));
+        QVERIFY(hangarIndex >= 0);
+        QVERIFY(controller.stationMenuItems()[hangarIndex]
+                    .toMap().value(QStringLiteral("detail")).toString()
+                    .contains(QStringLiteral("0 SATELLITE")));
+        QVERIFY(readWholeFile(saveDir.filePath(QStringLiteral("campaign.save")))
+                    .contains("LOSSSAT"));
+        qunsetenv("ORBIT_JANITOR_SAVE_DIR");
+    }
+
+    void launchWithAllPartsBelowTenPercentIsLostInFlight()
+    {
+        QTemporaryDir saveDir;
+        QVERIFY(saveDir.isValid());
+        qputenv("ORBIT_JANITOR_SAVE_DIR", saveDir.path().toUtf8());
+
+        orbit::app::SimulationController controller;
+        controller.openStationMenu();
+        // D-130: launch is not refused; the satellite is lost in flight when
+        // the all-components check runs.
+        controller.setPartConditionsForTest(0.05, 0.05);
+        activateMenuItemById(controller, QStringLiteral("launch"));
+        activateMenuItemById(controller, QStringLiteral("launchNow"));
+        QVERIFY(controller.isDocked());
+        QCOMPARE(controller.state(), QStringLiteral("DOCKED"));
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("SIGNAL LOST")));
+        qunsetenv("ORBIT_JANITOR_SAVE_DIR");
+    }
+
+    void emergencyRepairSkipsFixedPdu()
+    {
+        orbit::app::SimulationController controller;
+        controller.deploySatellite();
+        controller.pauseSimulation();
+        // D-131: the fixed PDU is station-repair only.
+        controller.setPartConditionsForTest(1.0, 0.50);
+        controller.emergencyRepair();
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("NOTHING DAMAGED")));
+        QVERIFY(std::abs(controller.pduConditionForTest() - 0.50) < 1e-12);
+        controller.stopSimulation();
+    }
+
+    void quitDuringFlightMarksSatelliteLostAndResumesAtStation()
+    {
+        QTemporaryDir saveDir;
+        QVERIFY(saveDir.isValid());
+        qputenv("ORBIT_JANITOR_SAVE_DIR", saveDir.path().toUtf8());
+
+        orbit::app::SimulationController controller;
+        controller.openStationMenu();
+        controller.prepareQuitForTest();
+        // Quitting from the station does not lose the satellite.
+        const int stationHangar = menuIndexOf(controller, QStringLiteral("hangar"));
+        QVERIFY(stationHangar >= 0);
+        QVERIFY(!controller.stationMenuItems()[stationHangar]
+                     .toMap().value(QStringLiteral("detail")).toString()
+                     .contains(QStringLiteral("0 SATELLITE")));
+
+        activateMenuItemById(controller, QStringLiteral("launch"));
+        activateMenuItemById(controller, QStringLiteral("launchNow"));
+        QVERIFY(controller.isRunning());
+        controller.pauseSimulation();
+        controller.prepareQuitForTest();
+
+        // Quitting during flight marks the active satellite as lost debris and
+        // saves that before exit (D-132).
+        QCOMPARE(controller.state(), QStringLiteral("DOCKED"));
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("SIGNAL LOST")));
+        const int flightHangar = menuIndexOf(controller, QStringLiteral("hangar"));
+        QVERIFY(flightHangar >= 0);
+        QVERIFY(controller.stationMenuItems()[flightHangar]
+                    .toMap().value(QStringLiteral("detail")).toString()
+                    .contains(QStringLiteral("0 SATELLITE")));
+        const QString savePath = saveDir.filePath(QStringLiteral("campaign.save"));
+        QVERIFY(readWholeFile(savePath).contains("LOSSSAT"));
+
+        // A fresh controller loads the station without the lost satellite.
+        orbit::app::SimulationController reloaded;
+        reloaded.loadSavedCampaign();
+        QVERIFY(reloaded.flightComputerMessage().contains(QStringLiteral("CAMPAIGN LOADED")));
+        reloaded.openStationMenu();
+        const int loadedHangar = menuIndexOf(reloaded, QStringLiteral("hangar"));
+        QVERIFY(loadedHangar >= 0);
+        QVERIFY(reloaded.stationMenuItems()[loadedHangar]
+                    .toMap().value(QStringLiteral("detail")).toString()
+                    .contains(QStringLiteral("0 SATELLITE")));
+
+        qunsetenv("ORBIT_JANITOR_SAVE_DIR");
+    }
+
     void requestNewRunNeedsConfirmation()
     {
         orbit::app::SimulationController controller;
