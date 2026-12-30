@@ -21,6 +21,7 @@
 #include <QVariant>
 #include <QtQml/qqmlregistration.h>
 
+#include <array>
 #include <cstdint>
 #include <set>
 #include <string>
@@ -205,6 +206,7 @@ public:
     Q_INVOKABLE void launchExpedition();
     Q_INVOKABLE void openStationMenu();
     Q_INVOKABLE void toggleStationMenu();
+    Q_INVOKABLE void openSettings();
     Q_INVOKABLE void menuUp();
     Q_INVOKABLE void menuDown();
     Q_INVOKABLE void menuActivate();
@@ -215,6 +217,23 @@ public:
     Q_INVOKABLE void requestNewRun();
     Q_INVOKABLE void loadSavedCampaign();
     Q_INVOKABLE void quitApplication();
+
+#ifdef ORBIT_ENABLE_TEST_HOOKS
+    // Deterministic test hooks. Only the controller test target enables them;
+    // they are not part of the application or QML API.
+    void advanceBasePowerForTest(double simulatedSeconds);
+    std::uint64_t addCollisionContactForTest(
+        const QString &name,
+        double relativeVelocityXKmPerS,
+        double relativeVelocityYKmPerS);
+    void runCollisionCheckForTest();
+    void setFrameConditionForTest(double condition);
+    void setPartConditionsForTest(double slotCondition, double pduCondition);
+    [[nodiscard]] double slotConditionForTest(int slotIndex) const;
+    [[nodiscard]] double pduConditionForTest() const;
+    void evaluateFlightChecksForTest();
+    void prepareQuitForTest();
+#endif
 
 Q_SIGNALS:
     void telemetryChanged();
@@ -240,6 +259,7 @@ private:
         Launch,
         Achievements,
         EasterEggs,
+        Settings,
         ConfirmNewRun
     };
     struct MenuItem final {
@@ -268,6 +288,10 @@ private:
     void dockAtStation();
     void loseActiveSatellite();
     void handleCollisionCheck();
+    void updateConditionWarnings();
+    void evaluateFlightFailure();
+    void prepareForQuit();
+    void advanceCampaignSimulation(double simulatedSeconds);
     void updateBasePowerPresentation();
     bool writeSaveFile();
     void refreshStationMenu();
@@ -325,10 +349,16 @@ private:
     std::set<std::uint64_t> lostDebrisIds_;
     QString basePowerText_;
     bool basePowerWarningAnnounced_ = false;
+    int frameWarningLevel_ = 0;
+    std::array<int, core::StarterFrameSlotCount> slotWarningLevels_{};
+    int pduWarningLevel_ = 0;
     int selectedTransferIndex_ = 0;
     bool hasLastTrailPoint_ = false;
     core::Vector2 lastTrailPointKm_{};
     double previewRefreshAccumulatorSeconds_ = 0.0;
+#ifdef ORBIT_ENABLE_TEST_HOOKS
+    std::uint64_t nextTestCollisionId_ = 900000;
+#endif
 };
 
 } // namespace orbit::app
