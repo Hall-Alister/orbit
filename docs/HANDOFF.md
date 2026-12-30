@@ -3,7 +3,7 @@
 **Last updated:** 30 December 2026
 **Repository:** https://github.com/grepm/orbit
 **Main baseline:** `main` at `1ab4245` (PR #30; Dependabot #22–#25 and the Pages hidden-file fix merged)
-**Current integration:** `feature/repeatable-prototype-loop` at pushed docs/status commit `d23fc7e`; Task 4 code commit `4bc4b48`, Task 1 `3edf48c`, Task 2 `3417a33`, Task 3 integration/docs commit `60940bd`, merge `0c4bf20`.
+**Current integration:** `feature/repeatable-prototype-loop`; Task 4 code commit `4bc4b48` and subsequent pushed documentation follow-ups. Read `git log` for the latest branch head; Task 1 `3edf48c`, Task 2 `3417a33`, Task 3 integration/docs commit `60940bd`, merge `0c4bf20`.
 **Audience:** any coding agent (Freebuff CLI, Codex, or a subagent) working on the repository, and the project owner moving development from the web client to a CLI on an Ubuntu VM.
 
 This file records decisions, conventions, tooling facts, and validation recipes that were agreed in the 29–30 December 2026 work chat but were never written into the repository, together with the exact current state of the code. Read it before you write code. `DESIGN.md` remains the authoritative gameplay specification; if this file and `DESIGN.md` disagree on gameplay, `DESIGN.md` wins and this file must be corrected.
@@ -64,8 +64,8 @@ This is the concise guardrail list that also appears in `AGENTS.md`.
 | `main` | `1ab4245` — PR #30, including PR #21, PRs #26–#28, Dependabot #22–#25, and the Pages hidden-file fix |
 | Task 1 branch | `feature/component-condition-panel` at `3edf48c` — condition telemetry |
 | Task 2 branch | `feature/repeatable-prototype-loop` at `3417a33` before integration |
-| Current branch | `feature/repeatable-prototype-loop` at pushed commit `d23fc7e` (Task 4 code `4bc4b48` plus final docs/status follow-up) |
-| GitHub writes / CI | Pushes of `4bc4b48` and `d23fc7e` succeeded. “Build and test” run 359 for `d23fc7e` is queued; do not claim it passed until the run concludes. Historical CI results apply only to their recorded pushed heads. |
+| Current branch | `feature/repeatable-prototype-loop`, pushed; latest head is in `git log` |
+| GitHub writes / CI | Task 4 code and documentation commits were pushed successfully. Check “Build and test” for the latest head before reporting CI; no green result is assumed from an earlier commit. Historical CI results apply only to their recorded pushed heads. |
 | GitHub Pages | No deployment performed; the workflow stays manual and approval-gated. |
 
 Do not claim a green Actions result for the current local branch. Do not push from this workspace.
@@ -109,7 +109,7 @@ Do not claim a green Actions result for the current local branch. Do not push fr
 - Startup smoke: `set +e; timeout 5s env QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software /tmp/orbit_task4_native/orbit-janitor > /tmp/orbit_task4_startup.log 2>&1; smoke_code=$?; cat /tmp/orbit_task4_startup.log; printf 'smoke_exit=%s\n' "$smoke_code"; test "$smoke_code" -eq 124; ! rg -i 'qml.*(warning|error)|warning.*qml|error.*qml' /tmp/orbit_task4_startup.log` — exit 124 as expected, no QML warnings/errors.
 - Fresh WebAssembly configure/build: `source /tmp/emsdk/emsdk_env.sh >/dev/null && /tmp/QtWasm/6.8.3/wasm_singlethread/bin/qt-cmake -S . -B /tmp/orbit_task4_wasm -G Ninja -DCMAKE_BUILD_TYPE=MinSizeRel -DBUILD_TESTING=OFF -DQT_HOST_PATH=/tmp/Qt/6.8.3/gcc_64 && cmake --build /tmp/orbit_task4_wasm --parallel 2` — passed. Verified non-empty `orbit-janitor.html`, `orbit-janitor.js`, `orbit-janitor.wasm`, `qtloader.js`, and `qtlogo.svg`.
 - Python helpers: `python3 -m unittest discover -s scripts -p 'test_*.py'` — 5/5 passed. `git diff --check` — passed.
-- No visual UI inspection, browser interaction, or real-device testing was performed. GitHub Actions is in progress for the pushed head.
+- No visual UI inspection, browser interaction, or real-device testing was performed. GitHub Actions status is commit-specific; check the latest pushed head before reporting it.
 
 ## 4. Owner working agreements and preferences (from chat)
 
@@ -437,7 +437,7 @@ Recorded in `docs/REPOSITORY_HEALTH.md`:
 - Manual waypoint plotting (`P`, `W`/`A`/`D` cursor, `Enter` waypoints, `Enter` twice finalises) is designed in `DESIGN.md` but not implemented; cursor-to-orbit mapping is unresolved.
 - Passive capture pauses during an automatic transfer burn while debris keeps moving; manual steering is locked during a transfer. Hard-mode active crab-claw scoops are not implemented.
 - Browser real-device testing (Chromebook feel, storage, background-tab timing) has not been done. Visual UI inspection, local headless Chrome checks, and real-device testing remain unverified for the current local commits. Historical CI covered headless startup and keyboard interaction only for the exact pushed SHAs recorded in those historical entries.
-- The current combined success path is verified by automated local tests; GitHub Actions is in progress on the pushed Task 4 head, and no human visual playthrough was done in this workspace.
+- The current combined success path is verified by automated local tests; check GitHub Actions on the latest pushed head, and note that no human visual playthrough was done in this workspace.
 - Documentation now reflects the current baseline and local task branches (see section 14.2).
 
 ---
@@ -493,7 +493,7 @@ This handoff was created after auditing the full 29–30 December 2026 chat agai
 
 - Review result: each diff changes only one pinned SHA, and each SHA matches its release tag.
 - **The `.nojekyll` fix:** `upload-pages-artifact` v4 and later omit hidden files, so `web-dist/.nojekyll` (created by the build step) would be left out. The follow-up PR adds `include-hidden-files: true` under the `with:` block of the "Upload Pages artifact" step in `.github/workflows/deploy-browser-preview.yml`.
-- All Dependabot PRs #22–#25 and the Pages hidden-file fix are included in `main` at `1ab4245`. Historical checks do not validate Task 4; the current pushed head's Actions run is in progress.
+- All Dependabot PRs #22–#25 and the Pages hidden-file fix are included in `main` at `1ab4245`. Historical checks do not validate Task 4; check Actions on the current pushed head.
 
 ### 14.2 Documentation and handoff status
 
@@ -505,7 +505,7 @@ Task 3 updated README, STATUS, ROADMAP, DESIGN, ARCHITECTURE, DEVELOPMENT_STATUS
 
 ### 15.1 For the owner's CLI + subagent setup on an Ubuntu VM
 
-1. Fetch the repository and inspect local branch state before work. `main` baseline is `1ab4245`; Task 1/2 integration and Task 4 are on pushed branch `feature/repeatable-prototype-loop` (Task 4 head `4bc4b48`).
+1. Fetch the repository and inspect local branch state before work. `main` baseline is `1ab4245`; Task 1/2 integration and Task 4 are on pushed branch `feature/repeatable-prototype-loop` (Task 4 code commit `4bc4b48`, with docs follow-ups on top).
 2. Install the toolchain (section 7): Qt 6.8.3 desktop, CMake, Ninja, g++ (C++20), Python 3; optionally Emscripten 3.1.56 and Qt `wasm_singlethread` for browser builds.
 3. Re-run the exact combined checks in section 3.4 if the local tree or toolchain changes. Do not treat a headless startup as browser interaction validation.
 4. Keep future parallel work in disjoint file areas and separate build directories; read each report before integrating shared files.
@@ -518,7 +518,7 @@ Task 3 updated README, STATUS, ROADMAP, DESIGN, ARCHITECTURE, DEVELOPMENT_STATUS
 3. **Milestone E — manual plotting/navigation:** manual waypoint plotting and route recommendations remain blocked on owner decisions about cursor/waypoint-to-orbital-state mapping and route generation. Do not guess the mapping.
 4. **Lost-satellite recovery UX and correctness:** station orbit/age visibility, launch feedback, salvage labels, and originating-record completion attribution are implemented and tested. New recovery mechanics remain blocked on owner decisions listed in DESIGN.md.
 5. Continue the broader Milestone D loop using confirmed rules; final balance and risk/recovery decisions remain open. Then proceed to campaign/world building and packaging/browser validation as recorded in `ROADMAP.md`.
-6. Task 4 was pushed to `feature/repeatable-prototype-loop`; check the current Actions run for `4bc4b48` before any further work. A PR is still needed if the owner wants review against `main`; merge/deploy remains owner-controlled.
+6. Task 4 was pushed to `feature/repeatable-prototype-loop`; check the current Actions run on its latest head before any further work. A PR is still needed if the owner wants review against `main`; merge/deploy remains owner-controlled.
 
 ### 15.3 Known limits worth a future look (not yet owner decisions)
 
