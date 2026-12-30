@@ -772,6 +772,99 @@ private Q_SLOTS:
         qunsetenv("ORBIT_JANITOR_SAVE_DIR");
     }
 
+    void collisionWearDamagesFrameOncePerContact()
+    {
+        orbit::app::SimulationController controller;
+        controller.deploySatellite();
+        controller.pauseSimulation();
+        QCOMPARE(controller.frameConditionPercent(), 100.0);
+        QSignalSpy campaignChanged(
+            &controller, &orbit::app::SimulationController::campaignChanged);
+
+        const std::uint64_t id = controller.addCollisionContactForTest(
+            QStringLiteral("TEST SHARD"), 2.0, 0.0);
+        QVERIFY(id > 0);
+        const double expectedLoss = orbit::core::collisionConditionLoss(
+            2.0, orbit::core::FrameVariant::StandardMetal) * 100.0;
+        QVERIFY(std::abs(controller.frameConditionPercent()
+                         - (100.0 - expectedLoss)) < 1e-6);
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("IMPACT")));
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("TEST SHARD")));
+        QVERIFY(campaignChanged.count() >= 1);
+
+        // The same contact stays latched while it is near, so wear applies once.
+        controller.runCollisionCheckForTest();
+        QVERIFY(std::abs(controller.frameConditionPercent()
+                         - (100.0 - expectedLoss)) < 1e-6);
+        controller.stopSimulation();
+    }
+
+    void destroyedFrameTransitionsToLostSatellite()
+    {
+        QTemporaryDir saveDir;
+        QVERIFY(saveDir.isValid());
+        qputenv("ORBIT_JANITOR_SAVE_DIR", saveDir.path().toUtf8());
+
+        orbit::app::SimulationController controller;
+        controller.deploySatellite();
+        controller.pauseSimulation();
+        QSignalSpy stateChanged(
+            &controller, &orbit::app::SimulationController::stateChanged);
+
+        const std::uint64_t id = controller.addCollisionContactForTest(
+            QStringLiteral("TEST WRECK"), 100.0, 0.0);
+        QVERIFY(id > 0);
+        QVERIFY(controller.isDocked());
+        QCOMPARE(controller.state(), QStringLiteral("DOCKED"));
+        QCOMPARE(controller.stationScreen(), QStringLiteral("root"));
+        QCOMPARE(controller.frameConditionPercent(), 0.0);
+        QVERIFY(stateChanged.count() >= 1);
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("SIGNAL LOST")));
+
+        // The lost satellite is saved as debris and leaves the hangar empty.
+        const QString savePath = saveDir.filePath(QStringLiteral("campaign.save"));
+        QVERIFY(QFile::exists(savePath));
+        QVERIFY(readWholeFile(savePath).contains("LOSSSAT"));
+        const int hangarIndex = menuIndexOf(controller, QStringLiteral("hangar"));
+        QVERIFY(hangarIndex >= 0);
+        QVERIFY(controller.stationMenuItems()[hangarIndex]
+                    .toMap().value(QStringLiteral("detail")).toString()
+                    .contains(QStringLiteral("0 SATELLITE")));
+
+        qunsetenv("ORBIT_JANITOR_SAVE_DIR");
+    }
+
+    void basePowerDrainsWithSimulatedTimeAndWarns()
+    {
+        orbit::app::SimulationController controller;
+        controller.deploySatellite();
+        controller.pauseSimulation();
+        QCOMPARE(controller.basePowerFraction(), 1.0);
+        QVERIFY(controller.basePowerText().contains(QStringLiteral("100%")));
+        QSignalSpy powerChanged(
+            &controller, &orbit::app::SimulationController::basePowerChanged);
+
+        controller.advanceBasePowerForTest(3600.0);
+        QVERIFY(std::abs(controller.basePowerFraction() - 0.99) < 1e-9);
+        QVERIFY(!controller.basePowerWarning());
+        QVERIFY(controller.basePowerText().contains(QStringLiteral("99%")));
+        QVERIFY(powerChanged.count() >= 1);
+
+        // The provisional warning threshold is 25% of the charge.
+        controller.advanceBasePowerForTest(3600.0 * 75.0);
+        QVERIFY(controller.basePowerWarning());
+        QVERIFY(controller.basePowerText().contains(QStringLiteral("LOW")));
+        QVERIFY(controller.flightComputerMessage().contains(QStringLiteral("BASE POWER LOW")));
+
+        // Long time clamps at zero and never causes failure.
+        controller.advanceBasePowerForTest(3600.0 * 1000.0);
+        QCOMPARE(controller.basePowerFraction(), 0.0);
+        QVERIFY(controller.basePowerText().contains(QStringLiteral("0%")));
+        QVERIFY(controller.basePowerText().contains(QStringLiteral("NO FAILURE")));
+        QVERIFY(!controller.isDocked());
+        controller.stopSimulation();
+    }
+
     void requestNewRunNeedsConfirmation()
     {
         orbit::app::SimulationController controller;

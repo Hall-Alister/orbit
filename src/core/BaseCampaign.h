@@ -61,6 +61,30 @@ enum class RepairSize {
     Large
 };
 
+// Provisional condition gain of one station repair action (D-110).
+[[nodiscard]] double repairConditionGain(RepairSize size) noexcept;
+
+// Read-only repair plan used by the station menu. It uses the same rules as
+// the repair actions so presentation code does not repeat cost calculations.
+enum class RepairQuoteStatus {
+    NoSatellite,
+    MissingTarget,
+    Destroyed,
+    AtMaximum,
+    Ready
+};
+
+struct RepairQuote final {
+    RepairQuoteStatus status = RepairQuoteStatus::NoSatellite;
+    double currentCondition = 0.0;
+    double maximumCondition = 1.0;
+    double requestedGain = 0.0;
+    double gain = 0.0;
+    double costKg = 0.0;
+    double haveKg = 0.0;
+    std::vector<CargoMaterial> materials;
+};
+
 // Unlimited base storage (D-076): material masses and loose component
 // instances. Base storage is separate from the limited onboard CargoHold.
 class BaseStorage final {
@@ -267,6 +291,19 @@ public:
         RepairSize size,
         std::string *error = nullptr);
 
+    // Station repair plans for the menu. They report the same cost, material
+    // list, and stock as the repair actions without changing the campaign.
+    [[nodiscard]] RepairQuote quoteFrameRepair(
+        std::size_t satelliteIndex,
+        RepairSize size) const;
+    [[nodiscard]] RepairQuote quotePduRepair(
+        std::size_t satelliteIndex,
+        RepairSize size) const;
+    [[nodiscard]] RepairQuote quoteSlotRepair(
+        std::size_t satelliteIndex,
+        std::size_t slotIndex,
+        RepairSize size) const;
+
     // Replacement path for a destroyed fixed PDU: build a spare PDU from a
     // provisional recipe, then install it into a satellite whose PDU is gone.
     [[nodiscard]] bool buildSparePdu(std::string *error = nullptr);
@@ -319,7 +356,6 @@ private:
     friend std::string serializeCampaign(const BaseCampaign &campaign);
     friend bool deserializeCampaign(const std::string &text, BaseCampaign &campaign) noexcept;
 
-    [[nodiscard]] static double conditionGainFor(RepairSize size) noexcept;
     void resetToStarterState();
 
     BaseStorage storage_;
