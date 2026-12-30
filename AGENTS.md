@@ -9,6 +9,7 @@ Orbit Janitor is a keyboard-first, 2D orbital salvage and maintenance game. The 
 Repository: https://github.com/grepm/orbit
 
 Before making changes, inspect the current repository state and read:
+- [`docs/HANDOFF.md`](docs/HANDOFF.md) — **mandatory first read for any agent (Freebuff CLI, Codex, or a subagent) before writing code.** It holds working agreements, exact Ubuntu/CI commands, GitHub access, code and test conventions, current implementation state, known limits, open questions, and next steps.
 - [`DESIGN.md`](DESIGN.md) — canonical gameplay design and decision record.
 - [`README.md`](README.md) — project overview, build instructions, and current limitations.
 - [`STATUS.md`](STATUS.md) — plain-language project status.
@@ -17,6 +18,20 @@ Before making changes, inspect the current repository state and read:
 - [`docs/DEVELOPMENT_STATUS.md`](docs/DEVELOPMENT_STATUS.md) — implementation handoff and validation status.
 
 These documents can become stale. Verify claims against the code, current Git history, and current CI before relying on them.
+
+## Active Context & Guardrails
+
+This is a concise summary. The full detail is in [`docs/HANDOFF.md`](docs/HANDOFF.md); read it before writing code.
+
+- **State:** Milestone A, Milestone B, and the first Milestone C slice are merged into `main` through PR #21, #26, #27, and #28 (`main` at `abfaf23`, 30 December 2026: D-129 to D-132 implemented). All gameplay values in the current build are provisional placeholders (D-125), not final balance.
+- **Platforms:** standalone Linux desktop is primary; Arch/AUR is the intended distribution target; Omarchy/Quickshell stay optional. Browser gameplay (same Qt Quick/C++ app compiled to WebAssembly) is a desired delivery outcome for now because the owner has no Arch Linux for testing; it must never become a separate JavaScript game.
+- **Boundaries:** `src/core/` is authoritative, Qt-free, file-I/O-free, and owns rules once (recipe text and repair quotes come from core functions; the controller must not repeat them). `SimulationController` wires core to QML. QML is presentation and keyboard input only; no physics or duplicated game rules.
+- **Design authority:** `DESIGN.md` wins on gameplay. If a required rule or value is unresolved, stop before the dependent code, explain the ambiguity, give the smallest set of alternatives, and ask the owner in one consolidated check-in. Continue independent work. Never turn a placeholder or convenience into a permanent rule. Do not invent final balance, recipes, failure thresholds, narrative, or save-format rules.
+- **Validation:** never continue past a failed local test, build, or GitHub Actions check. Stop, tell the owner exactly what failed, fix the cause, and re-run. Check CI on every pushed head; a green run on an older commit does not cover a new head. Report only verified results and state what is unverified. Headless Chrome startup is not proof of playable browser interaction; real Chromebook/device testing has not been done.
+- **Git and release safety:** commit coherent batches only when asked; work on a short-lived feature branch and open a PR to `main`; merge with `gh pr merge --merge --delete-branch=false` only with explicit owner approval for that merge and green CI on the head; check `main` Build and test and CodeQL after a merge. Never force-push, delete branches, discard existing work, change repository settings, deploy, or publish without explicit owner approval. The manual Pages workflow stays manual and approval-gated.
+- **Tooling and secrets:** the GitHub token lives only in the project secret `grepm_orbit_freebuff` (used as `GH_TOKEN` in the shell) and must never appear in a file, commit, command, or chat. The local `gh` binary is untracked at `tools/bin/gh`. Local Ubuntu/WebAssembly toolchain recipes and CI polling commands are in `docs/HANDOFF.md` sections 7 and 8.
+- **Conventions:** `QT_NO_KEYWORDS` is set globally (core member `slots`); use `Q_SIGNALS`, `Q_SLOTS`, `Q_EMIT`. Test hooks are compiled only under `ORBIT_ENABLE_TEST_HOOKS` for `orbit_app_tests` and are named `...ForTest`; use `prepareQuitForTest` instead of `QCoreApplication::quit()` in tests. Save-layer rules, naming conventions, and the docs to update are in `docs/HANDOFF.md` section 9.
+- **Multi-agent work:** when using subagents (for example on an Ubuntu VM), give each a disjoint file area, a clear brief, and read every report before editing shared files. The Herdr debate workflow below may be unavailable; never pretend it ran. The owner wants large vertical playable slices, coherent commits, one consolidated design check-in, and plain factual reports (completed, playable now, remaining, next, decisions needed, verified/unverified).
 
 ## Authority and design decisions
 
