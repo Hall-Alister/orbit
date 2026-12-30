@@ -13,3 +13,11 @@
 /.vscode/
 .DS_Store
 Thumbs.db
+
+# Local tools and logs (not part of the project)
+/tools/
+*.log
+.env
+.env.*
+__pycache__/
+*.pyc

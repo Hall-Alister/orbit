@@ -20,7 +20,18 @@ The workflow builds the existing Qt Quick application for Qt 6.8 single-threaded
 
 It also adds `.nojekyll` and uploads only the staged runtime directory. It does not publish build-system files or native binaries.
 
-The preview is currently a technical orbital-simulation shell with prototype transfer selection and commit controls. It is **not yet the playable salvage game**.
+The preview contains the current playable flight and salvage prototype with clearly labelled placeholder values. It is **not yet the complete game**.
+
+## Test the CI artifact locally
+
+The latest WebAssembly build is attached to the newest successful `Build and test` run on the `feature/milestone-b-salvage` branch as the `orbit-janitor-webassembly` artifact. Open the run in the repository's Actions tab, or use the run link in [STATUS.md](../STATUS.md).
+
+1. Open the run in the repository's **Actions** tab and download `orbit-janitor-webassembly`.
+2. Unpack the ZIP file.
+3. From the unpacked folder, run `python3 -m http.server 8000`.
+4. Open `http://localhost:8000/orbit-janitor.html` in Chrome.
+
+This serves the same five runtime files that the Pages workflow publishes. It does not require public hosting.
 
 ## Publishing is deliberately manual
 

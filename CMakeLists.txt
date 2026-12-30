@@ -11,6 +11,11 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(Qt6 6.8 REQUIRED COMPONENTS Quick)
 qt_standard_project_setup(REQUIRES 6.8)
 
+# The Qt-free core has a struct member named `slots`. Disable the Qt keyword
+# macros for every target so Qt and core headers can be included in any order;
+# Qt code uses Q_SIGNALS, Q_SLOTS, and Q_EMIT instead.
+add_compile_definitions(QT_NO_KEYWORDS)
+
 add_subdirectory(src/core)
 
 qt_add_executable(orbit-janitor
@@ -35,6 +40,7 @@ qt_add_qml_module(orbit-janitor
         qml/components/OrbitalViewport.qml
         qml/components/TelemetryPanel.qml
         qml/components/FlightKeyboardHandler.qml
+        qml/components/StationMenu.qml
 )
 
 target_link_libraries(orbit-janitor PRIVATE Qt6::Quick orbit_core)

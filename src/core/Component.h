@@ -5,7 +5,8 @@
 namespace orbit::core {
 
 // Confirmed component families from DESIGN.md. This enum identifies a
-// component's gameplay role; it does not define slots or compatibility.
+// component's gameplay role; frame, cables, and the PDU were added for the
+// first-version core flight and power set (D-102, D-108).
 enum class ComponentFamily {
     Cpu,
     Battery,
@@ -13,7 +14,10 @@ enum class ComponentFamily {
     Insulation,
     Thruster,
     FuelTank,
-    CollectionScoop
+    CollectionScoop,
+    Frame,
+    Cables,
+    Pdu
 };
 
 // Data for one installed or recovered component.

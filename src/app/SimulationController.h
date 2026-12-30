@@ -1,5 +1,8 @@
 #pragma once
 
+#include "core/BaseCampaign.h"
+#include "core/CargoHold.h"
+#include "core/ComponentCatalog.h"
 #include "core/FlightCommandController.h"
 #include "core/ManualFlightController.h"
 #include "core/OrbitalElements.h"
@@ -8,6 +11,8 @@
 #include "core/PacedTransferExecution.h"
 #include "core/PropellantTank.h"
 #include "core/PrototypeNavigation.h"
+#include "core/PrototypeSalvage.h"
+#include "core/SalvageField.h"
 
 #include <QElapsedTimer>
 #include <QObject>
@@ -16,6 +21,9 @@
 #include <QVariant>
 #include <QtQml/qqmlregistration.h>
 
+#include <cstdint>
+#include <set>
+#include <string>
 #include <vector>
 
 namespace orbit::app {
@@ -56,6 +64,17 @@ class SimulationController : public QObject {
     Q_PROPERTY(bool hasOrbitalPeriod READ hasOrbitalPeriod NOTIFY telemetryChanged)
     Q_PROPERTY(double propellantMassKg READ propellantMassKg NOTIFY telemetryChanged)
     Q_PROPERTY(double propellantCapacityKg READ propellantCapacityKg NOTIFY telemetryChanged)
+    Q_PROPERTY(double captureRadiusKm READ captureRadiusKm CONSTANT)
+    Q_PROPERTY(double cargoCapacityKg READ cargoCapacityKg CONSTANT)
+    Q_PROPERTY(double cargoMassKg READ cargoMassKg NOTIFY salvageChanged)
+    Q_PROPERTY(double cargoRemainingKg READ cargoRemainingKg NOTIFY salvageChanged)
+    Q_PROPERTY(double totalSatelliteMassKg READ totalSatelliteMassKg NOTIFY telemetryChanged)
+    Q_PROPERTY(QVariantList debrisContacts READ debrisContacts NOTIFY salvageChanged)
+    Q_PROPERTY(QVariantList cargoMaterialEntries READ cargoMaterialEntries NOTIFY salvageChanged)
+    Q_PROPERTY(QVariantList cargoComponentEntries READ cargoComponentEntries NOTIFY salvageChanged)
+    Q_PROPERTY(QString nearestDebrisName READ nearestDebrisName NOTIFY salvageChanged)
+    Q_PROPERTY(double nearestDebrisDistanceKm READ nearestDebrisDistanceKm NOTIFY salvageChanged)
+    Q_PROPERTY(QString nearestDebrisDetail READ nearestDebrisDetail NOTIFY salvageChanged)
     Q_PROPERTY(QVariantList currentOrbitPathKm READ currentOrbitPathKm NOTIFY visualizationChanged)
     Q_PROPERTY(QVariantList selectedTransferArcKm READ selectedTransferArcKm NOTIFY visualizationChanged)
     Q_PROPERTY(QVariantList selectedTransferOrbitKm READ selectedTransferOrbitKm NOTIFY visualizationChanged)
@@ -78,6 +97,18 @@ class SimulationController : public QObject {
     Q_PROPERTY(bool isTransferActive READ isTransferActive NOTIFY navigationChanged)
     Q_PROPERTY(QString transferState READ transferState NOTIFY navigationChanged)
     Q_PROPERTY(double transferProgress READ transferProgress NOTIFY navigationChanged)
+
+    // Milestone C station and campaign presentation.
+    Q_PROPERTY(bool isDocked READ isDocked NOTIFY stateChanged)
+    Q_PROPERTY(QString stationScreen READ stationScreen NOTIFY stationMenuChanged)
+    Q_PROPERTY(QString stationHeader READ stationHeader NOTIFY stationMenuChanged)
+    Q_PROPERTY(QVariantList stationMenuItems READ stationMenuItems NOTIFY stationMenuChanged)
+    Q_PROPERTY(int stationMenuIndex READ stationMenuIndex NOTIFY stationMenuChanged)
+    Q_PROPERTY(double basePowerFraction READ basePowerFraction NOTIFY basePowerChanged)
+    Q_PROPERTY(bool basePowerWarning READ basePowerWarning NOTIFY basePowerChanged)
+    Q_PROPERTY(QString basePowerText READ basePowerText NOTIFY basePowerChanged)
+    Q_PROPERTY(QString frameConditionText READ frameConditionText NOTIFY campaignChanged)
+    Q_PROPERTY(double frameConditionPercent READ frameConditionPercent NOTIFY campaignChanged)
 
 public:
     explicit SimulationController(QObject *parent = nullptr);
@@ -111,6 +142,17 @@ public:
     [[nodiscard]] bool hasOrbitalPeriod() const noexcept;
     [[nodiscard]] double propellantMassKg() const noexcept;
     [[nodiscard]] double propellantCapacityKg() const noexcept;
+    [[nodiscard]] double captureRadiusKm() const noexcept;
+    [[nodiscard]] double cargoCapacityKg() const noexcept;
+    [[nodiscard]] double cargoMassKg() const noexcept;
+    [[nodiscard]] double cargoRemainingKg() const noexcept;
+    [[nodiscard]] double totalSatelliteMassKg() const noexcept;
+    [[nodiscard]] QVariantList debrisContacts() const;
+    [[nodiscard]] QVariantList cargoMaterialEntries() const;
+    [[nodiscard]] QVariantList cargoComponentEntries() const;
+    [[nodiscard]] QString nearestDebrisName() const;
+    [[nodiscard]] double nearestDebrisDistanceKm() const noexcept;
+    [[nodiscard]] QString nearestDebrisDetail() const;
     [[nodiscard]] QVariantList currentOrbitPathKm() const;
     [[nodiscard]] QVariantList selectedTransferArcKm() const;
     [[nodiscard]] QVariantList selectedTransferOrbitKm() const;
@@ -134,6 +176,17 @@ public:
     [[nodiscard]] QString transferState() const;
     [[nodiscard]] double transferProgress() const noexcept;
 
+    [[nodiscard]] bool isDocked() const noexcept;
+    [[nodiscard]] QString stationScreen() const;
+    [[nodiscard]] QString stationHeader() const;
+    [[nodiscard]] QVariantList stationMenuItems() const;
+    [[nodiscard]] int stationMenuIndex() const noexcept;
+    [[nodiscard]] double basePowerFraction() const noexcept;
+    [[nodiscard]] bool basePowerWarning() const noexcept;
+    [[nodiscard]] QString basePowerText() const;
+    [[nodiscard]] QString frameConditionText() const;
+    [[nodiscard]] double frameConditionPercent() const noexcept;
+
     Q_INVOKABLE void setSteeringLeft();
     Q_INVOKABLE void setSteeringRight();
     Q_INVOKABLE void clearSteering();
@@ -148,7 +201,22 @@ public:
     Q_INVOKABLE void resumeSimulation();
     Q_INVOKABLE void stopSimulation();
 
-signals:
+    // Milestone C keyboard-driven station menu and actions.
+    Q_INVOKABLE void launchExpedition();
+    Q_INVOKABLE void openStationMenu();
+    Q_INVOKABLE void toggleStationMenu();
+    Q_INVOKABLE void menuUp();
+    Q_INVOKABLE void menuDown();
+    Q_INVOKABLE void menuActivate();
+    Q_INVOKABLE void menuBack();
+    Q_INVOKABLE void emergencyRepair();
+    Q_INVOKABLE void saveGame();
+    Q_INVOKABLE void newRun();
+    Q_INVOKABLE void requestNewRun();
+    Q_INVOKABLE void loadSavedCampaign();
+    Q_INVOKABLE void quitApplication();
+
+Q_SIGNALS:
     void telemetryChanged();
     void stateChanged();
     void steeringIntentChanged();
@@ -156,22 +224,59 @@ signals:
     void flightComputerMessageChanged();
     void navigationChanged();
     void visualizationChanged();
+    void salvageChanged();
+    void stationMenuChanged();
+    void campaignChanged();
+    void basePowerChanged();
 
 private:
-    enum class State { Stowed, Running, Paused };
+    enum class State { Stowed, Running, Paused, Docked };
+    enum class StationScreen {
+        Root,
+        Hangar,
+        Storage,
+        Shop,
+        Repair,
+        Launch,
+        Achievements,
+        EasterEggs,
+        ConfirmNewRun
+    };
+    struct MenuItem final {
+        QString id;
+        QString label;
+        QString detail;
+    };
     [[nodiscard]] static core::OrbitalState initialOrbit() noexcept;
     [[nodiscard]] static QString transferStateName(
         core::PacedTransferExecution::Status status);
     [[nodiscard]] static QVariantList toPointList(
         const std::vector<core::Vector2> &points);
     [[nodiscard]] core::PrototypeTransferPlan selectedTransferPlan() const noexcept;
-    void resetPrototypeNavigationState() noexcept;
+    [[nodiscard]] core::PrototypeNavigationSettings flightNavigationSettings() const noexcept;
+    void resetPrototypeNavigationState();
     void resetTrail() noexcept;
     void appendTrailPoint();
     void refreshVisualization();
+    void updateSalvagePresentation();
+    void handleSalvageEvents(const std::vector<core::SalvageEvent> &events);
     void setFlightComputerMessage(const QString &message);
     void setSteering(core::LateralSteeringDirection direction);
     void onTimerTick();
+
+    // Milestone C helpers.
+    void dockAtStation();
+    void loseActiveSatellite();
+    void handleCollisionCheck();
+    void updateBasePowerPresentation();
+    bool writeSaveFile();
+    void refreshStationMenu();
+    void setStationScreen(StationScreen screen);
+    [[nodiscard]] QString satelliteSummary(const core::HangarSatellite &satellite) const;
+    [[nodiscard]] QString kitSummary(const core::HangarSatellite &satellite) const;
+    void setRepairTarget(const QString &target);
+    void applyRepair(core::RepairSize size);
+    void addLostSalvageToField();
 
     core::OrbitalRuntime runtime_;
     core::PropellantTank propellantTank_;
@@ -180,6 +285,9 @@ private:
     core::FlightCommandController flightCommands_;
     core::PrototypeNavigationSettings navigationSettings_;
     core::TransferPacingSettings pacingSettings_;
+    core::PrototypeSalvageSettings salvageSettings_;
+    core::CargoHold cargoHold_;
+    core::SalvageField salvageField_;
     core::TransferTrajectoryPreview activeTransferPreview_;
     bool hasActiveTransferPreview_ = false;
     QVariantList currentOrbitPathKm_;
@@ -188,6 +296,14 @@ private:
     QVariantList otherTransferArcKm_;
     QVariantList otherTransferOrbitKm_;
     QVariantList flightTrailKm_;
+    QVariantList debrisContacts_;
+    QVariantList cargoMaterialEntries_;
+    QVariantList cargoComponentEntries_;
+    QString nearestDebrisName_;
+    QString nearestDebrisDetail_;
+    double nearestDebrisDistanceKm_ = 0.0;
+    double salvagePresentationAccumulatorSeconds_ = 0.0;
+    double salvageNotifyAccumulatorSeconds_ = 0.0;
     bool hasSelectedTransferPreview_ = false;
     double selectedTransferPostEccentricity_ = 0.0;
     double selectedTransferPostPeriapsisKm_ = 0.0;
@@ -197,6 +313,18 @@ private:
     QTimer timer_;
     QElapsedTimer elapsedTimer_;
     State state_ = State::Stowed;
+    core::BaseCampaign campaign_;
+    core::EmergencyRepairTracker emergencyTracker_;
+    std::vector<MenuItem> currentMenu_;
+    QVariantList stationMenuItems_;
+    StationScreen stationScreen_ = StationScreen::Root;
+    QString stationHeader_;
+    int stationMenuIndex_ = 0;
+    QString repairTarget_;
+    std::set<std::uint64_t> collisionLatch_;
+    std::set<std::uint64_t> lostDebrisIds_;
+    QString basePowerText_;
+    bool basePowerWarningAnnounced_ = false;
     int selectedTransferIndex_ = 0;
     bool hasLastTrailPoint_ = false;
     core::Vector2 lastTrailPointKm_{};

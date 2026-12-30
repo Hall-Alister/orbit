@@ -1,0 +1,8 @@
+version: 2
+updates:
+  # Workflow actions are pinned to full commit SHAs. Dependabot keeps those
+  # pins current and opens a reviewable pull request when a new release lands.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

@@ -8,6 +8,8 @@ add_library(orbit_core STATIC
     TransferPacing.cpp
     Component.cpp
     ComponentInventory.cpp
+    ComponentCatalog.cpp
+    BaseCampaign.cpp
     SatelliteAssembly.cpp
     SatelliteMass.cpp
     PropellantTank.cpp
@@ -17,6 +19,9 @@ add_library(orbit_core STATIC
     PrototypeNavigation.cpp
     OrbitalTrajectory.cpp
     ManualFlightController.cpp
+    CargoHold.cpp
+    SalvageField.cpp
+    PrototypeSalvage.cpp
     ThrustPhysics.cpp
     FlightCommandController.cpp
 )

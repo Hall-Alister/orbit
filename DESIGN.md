@@ -439,6 +439,8 @@ The initial implementation uses a default maximum of 120 real seconds, a default
 
 The exact UI control and final balance curve remain open to playtesting. This pacing rule does not change the underlying orbital equations or fixed simulation timestep.
 
+**OWNER FEEDBACK — 29 December 2026:** The owner reports that time progression in the current browser prototype feels too slow and would prefer faster time acceleration. The 30x coast scale is still a labelled engineering placeholder; final pacing values remain open.
+
 ---
 
 # 7. Salvage and collection
@@ -485,15 +487,25 @@ The player is encouraged to weigh salvage value against danger. The flight compu
 
 No exact risk formula, spawn rate, reward table, or balancing values have been decided.
 
+## 7.5 Debris motion and pass timing
+
+**CONFIRMED — owner correction, 29 December 2026**
+
+- Debris is stationary or moves in a slower orbit than the satellite. It does not travel with the satellite.
+- The satellite passes an object once, then must orbit around again to make another pass.
+- The current browser prototype's debris field can keep pace with the satellite. That behaviour is a prototype defect and not the intended rule.
+- Lost satellites and their debris follow the same pass-and-return recovery rule.
+- The owner reports that current prototype time progression feels too slow. Faster time acceleration is desired; final pacing values remain open.
+
 ---
 
 # 8. Satellite components, condition, and resources
 
-## 8.1 Confirmed component families
+## 8.1 Component and system families
 
 **CONFIRMED**
 
-The satellite component set discussed by the user includes:
+The original satellite component families remain confirmed:
 
 | Component | Confirmed role / design intent |
 |---|---|
@@ -505,7 +517,85 @@ The satellite component set discussed by the user includes:
 | Fuel banks | Store fuel and determine available fuel capacity. |
 | Collection scoops | Recover debris and determine collection capability. |
 
-The exact number of component slots, mounting rules, and whether every satellite must contain at least one of each type are not decided.
+### 8.1.1 Owner-defined system families (29 December 2026)
+
+**CONFIRMED DIRECTION / DETAILS OPEN**
+
+The owner supplied the following expanded component and system families. The family structure and named members are confirmed direction; exact models, statistics, slot rules, and which members appear in the first playable version remain open.
+
+| Family | Owner-named members | Role / design notes |
+|---|---|---|
+| Computing and avionics | CPU, flight controller, RAM, storage | CPU sets processing, scan accuracy, route prediction, and recovery-estimate quality. Flight controller handles attitude control, navigation execution, and coordination between systems; it may be distinct from the CPU. RAM is working memory for simultaneous calculations, scans, or route options. Storage holds transmissions, navigation records, discoveries, and data. Potential additions: radar/scanner, communications array, navigation sensor. |
+| Power systems | Solar panels, battery, power distribution unit (PDU) | Panels generate power; different models could trade output, mass, and durability. Battery stores electricity. PDU distributes power between components; a damaged PDU could affect multiple systems. |
+| Propulsion and fuel | Thrusters, fuel banks, reaction wheels | Thrusters provide manoeuvring force; models could trade thrust, efficiency, mass, and reliability. Fuel banks store propellant; more capacity adds mass but extends expeditions. Reaction wheels control orientation without continuous propellant use and may add a maintenance system. |
+| Collection and salvage | Collection scoops, active collection claws, manipulator arm | Scoops capture ordinary debris; configurations could affect envelope, efficiency, and recovered kinds. Active claws are the hard-mode collection equipment and need timed activation. The manipulator arm is a later upgrade direction for large objects, dismantling derelict satellites, and awkward debris. |
+| Structure and protection | Structural frame, metal sheeting, insulation, impact shielding | Frame is the foundation; frames could differ in mass, mounting capacity, and durability. Metal sheeting is a structural material and repair/fabrication/reinforcement resource. Insulation protects components from environmental and temperature damage. Impact shielding trades extra mass for reduced collision damage. |
+| Connections and infrastructure | Cables, junction boxes, radiators | Cables carry power or data; damaged connections could disable functional equipment. Junction boxes connect and distribute systems and could provide construction connection points. Radiators remove excess heat, potentially important for powerful CPUs and energy-intensive equipment. |
+
+**CONFIRMED — 29 December 2026 (Stage 1 answers)**
+
+- Cables and insulation have a dual role. They can exist as installed systems with condition that can be damaged or protect equipment. They can also be consumed as resources in repair and fabrication recipes.
+- Metal sheeting is a consumable resource only. It is used in repair and fabrication and is not classified as an installed component.
+- Mounting uses typed slots. Each slot accepts only the compatible type. Frame recipes define their slots.
+- The flight controller is a separate installed component and an optional upgrade. The CPU remains the primary computing component.
+- The first-version functional set is core flight plus power dependency. Deferred members of the listed families remain planned. Hard mode remains planned as selectable from the start once it is implemented.
+- The starting state after New Run is one basic satellite in the hangar. Its exact component list remains open.
+
+**CONFIRMED — 29 December 2026 (Stage 1 second batch)**
+
+- Each frame recipe defines its own typed slots. The frame recipe sets the number and layout of its slots.
+- The construction shop presents one frame recipe with a material sub-choice. It does not list each material variant as a separate recipe.
+- Cables and insulation exist as installed instances with their own condition, plus loose consumable stock.
+- First-version components use minimal role-based statistics: mass, condition, quality, one main role statistic, and power draw where relevant.
+- Repairs are performed at the station. A limited emergency in-flight repair is also available.
+- Launching an expedition consumes a preparation kit of stored goods. The launch pop-up shows the kit. The kit depends on the launched satellite (third batch).
+
+**CONFIRMED — 29 December 2026 (Stage 1 third batch)**
+
+- First-version component set (core flight and power): structural frame, CPU, thruster, fuel bank, solar panel, battery, power distribution unit (PDU), cables (installed), insulation (installed), and collection scoop.
+- Deferred from the first version: flight controller (optional upgrade), RAM, storage, reaction wheels, junction boxes, radiators, impact shielding, active collection claw, and manipulator arm.
+- New Run starts with one ready-to-fly basic satellite: the starter frame with every slot filled by the lowest-quality core part, including fitted cables and insulation.
+- The first version has one frame recipe: the starter frame, with eight typed slots: 1 propulsion, 1 fuel, 1 computing, 2 power (solar panel and battery), 1 utility (collection scoop), 1 connection (cables), and 1 protection (insulation).
+- Emergency in-flight repair is limited to one repair per component per flight. It restores a small condition amount and uses only loose stock carried on board. The frame cannot be repaired in flight.
+- Each repair material has a clear repair use: metal sheeting repairs frame/structure damage; scrap or ordinary metal repairs general components; loose cables repair installed cables; loose insulation repairs installed insulation. Smaller amounts give smaller condition increases.
+- The preparation kit depends on the launched satellite: a heavier or larger satellite needs a larger kit.
+
+**CONFIRMED — 29 December 2026 (Stage 1 fourth batch)**
+
+- The PDU is a fixed fitting of the starter frame, not a swappable part. The frame keeps eight slots. The ready-to-fly satellite includes the PDU.
+- The preparation kit is a base kit plus an extra charge for each filled slot. The launch pop-up shows the base goods and the extra goods per filled slot.
+- For a repair, the player chooses a small or a large repair. Each uses the right material in proportion to the condition it restores.
+- Component statistics use provisional, realistic placeholder values chosen during implementation. They are clearly labelled as not final and are easy to replace.
+- Quality has three provisional levels (low, standard, high). Rarity has three provisional levels (common, uncommon, rare). Names and thresholds can change later.
+- The starter frame has two material variants: standard metal and scrap mix. The scrap mix is cheaper and loses condition faster.
+
+**CONFIRMED — 29 December 2026 (Stage 1 fifth batch)**
+
+- Construction recipe contents and amounts use provisional, realistic values for the first playable slice. They are clearly labelled as not final, like the component statistics.
+- The scrap-mix frame variant has both effects: a lower maximum condition and higher condition loss per impact than the standard metal frame.
+- Emergency in-flight repair applies to any installed part except the frame, including installed cables and insulation. It uses loose stock of the same material.
+- The base stays safe in the first playable slice. Base power, upkeep, and failure are not simulated yet; the confirmed base-maintenance direction remains planned. (Sixth batch added a very simple provisional base drain; see D-128.)
+- The first version has one automatic save plus one backup snapshot.
+- Base storage access uses a larger approach radius than the docking radius. Inside the approach radius, base storage is accessible. At the docking radius, docking happens automatically.
+
+**CONFIRMED — 29 December 2026 (Stage 1 sixth/final batch)**
+
+- Dismantling is allowed at the station with full part recovery: every installed part returns to storage, plus a share of the frame materials (share is a provisional realistic value, not final).
+- Station repairs are instant menu actions on an installed component. They have no time or power cost for now. The player chooses small or large.
+- Station radius: the owner clarified that when the satellite enters the station radius, it docks automatically, and the cargo transfer panel opens automatically. This supersedes D-119: there is one docking radius, not a larger approach radius.
+- Achievements and Easter eggs sit in the main station menu list (Hangar, Construction shop, Achievements, Easter eggs, Launch). The top bar keeps Settings and the Save/Quit/New Run button group.
+- A satellite can be saved in the hangar with empty slots, but launch requires all eight slots filled.
+- The owner authorised realistic provisional values for all remaining open balance numbers: scrap-mix effects, repair amounts, preparation kit base goods and per-slot charge, docking radius, storage radius, cargo limits, and collision damage. All are labelled not final and are easy to replace.
+- Debris collisions cause condition loss based on relative speed and a provisional damage value.
+- A component that reaches 0% condition is destroyed and must be replaced with another part.
+- The owner asked for a very simple provisional base drain in the overnight work: a slow power drain that gives warnings but does not cause failure yet. It is clearly labelled as provisional and replaceable.
+
+**DETAILS OPEN**
+- Final values for all provisional balance numbers (statistics, recipes, scrap-mix effects, repair amounts, preparation kit, radii, cargo limits, collision damage, base drain).
+- Final quality names and thresholds, and final rarity categories.
+- Base power, upkeep, and failure rules.
+- Whether the fixed PDU fitting can be repaired or must be replaced when destroyed.
+- Which goods can be moved in the cargo transfer panel, and how the station radius is shown on the map.
 
 ## 8.2 Rarity, quality, and condition
 
@@ -521,7 +611,9 @@ A rare component can be badly damaged. Repairing it restores condition; it does 
 
 Do not merge rarity, quality, and condition into one tier or one percentage.
 
-Exact rarity categories, quality scales, condition degradation, and repair curves remain unresolved.
+Three provisional quality levels (low, standard, high) and three provisional rarity levels (common, uncommon, rare) are confirmed for the first version (29 December 2026, Stage 1 fourth batch). Exact quality names, thresholds, final rarity categories, condition degradation, and repair curves remain open.
+
+**CONFIRMED — 29 December 2026 (sixth batch):** A component that reaches 0% condition is destroyed and must be replaced with another part. Debris collisions cause condition loss based on relative speed and a provisional damage value.
 
 ## 8.3 Mass and performance
 
@@ -546,22 +638,47 @@ Exact mass values, acceleration calculations, component performance curves, and 
 
 The user also described the flight computer identifying a route to find the materials needed for a repair, if the CPU is capable enough.
 
+**CONFIRMED — 29 December 2026**
+
+- Condition loss is caused by impacts. Degradation as time passes is a much smaller second cause.
+- Stored base goods are required for repairs and preparation. A certain amount of stored goods is needed to prepare an expedition.
+- Repairs can consume smaller amounts of goods for smaller condition increases.
+- Repairs are performed at the station. A limited emergency in-flight repair is also available.
+- Emergency in-flight repair is limited to one repair per component per flight. It gives a small condition increase and uses loose stock of the same material carried on board. Any installed part except the frame can receive it, including installed cables and insulation. The frame cannot be repaired in flight.
+- Each repair material has a clear repair use: metal sheeting repairs frame/structure damage; scrap or ordinary metal repairs general components; loose cables repair installed cables; loose insulation repairs installed insulation.
+- A repair is small or large. The player chooses the size, and the repair uses the right material in proportion to the condition it restores.
+- Station repairs are instant menu actions on an installed component. They have no time or power cost for now.
+- Debris collisions cause condition loss based on relative speed and a provisional damage value.
+- A component that reaches 0% condition is destroyed and must be replaced with another part.
+
 **UNRESOLVED**
-- Exact repair materials and quantities.
-- Whether repairs can be performed during flight, only at the station, or both.
-- Whether repairs consume time or power.
-- Whether all component types can be repaired.
-- Whether a component can be repaired while installed.
+- Final repair amounts and the condition increase for a small or a large repair (provisional realistic values are allowed).
+- Whether the fixed PDU fitting can be repaired at the station or must be replaced when destroyed.
 - Exact upgrade/replacement interface.
+- Cables and insulation can be both installed systems and consumables; metal sheeting is consumable only (see 8.1.1). Resolved 29 December 2026.
 
 ## 8.5 Satellite construction and hangar
 
 **CONFIRMED**
 
 - Recovered components and materials can be used to construct new satellites.
-- The player can own multiple satellites in a hangar.
+- The player can own multiple satellites in a hangar. The owner confirmed that hangar capacity is unlimited.
 - The player chooses which satellite to use for an expedition.
 - Only one expedition/run is active at a time.
+- Launch is a simple pop-up window with a launch action. The interface must remain keyboard-accessible; "click launch" does not remove the keyboard-only rule.
+- Construction uses fixed recipes. A recipe can require several units of materials or components, and available recipes depend on what is currently in the player's inventory.
+- **Construction model (confirmed 29 December 2026):** Construction combines a fixed frame/chassis recipe with player choice of compatible parts mounted in typed slots. Several crafting recipes exist, including alternative material variants for the same frame. For example, a chassis can use scrap metal and ordinary metal instead of ordinary metal alone. The chosen material variant affects how easily the frame loses condition (durability). The owner clarified that "several yk" meant several crafting recipes, not a unit.
+- Each frame recipe defines its own typed slots (number and layout).
+- The construction shop presents one frame recipe with a material sub-choice.
+- First-version components use minimal role-based statistics: mass, condition, quality, one main role statistic, and power draw where relevant.
+- The first version has one starter frame recipe with eight typed slots (1 propulsion, 1 fuel, 1 computing, 2 power, 1 utility, 1 connection, 1 protection).
+- The starter frame includes a fixed PDU fitting. The PDU does not use a slot and cannot be swapped in the first version.
+- The starter frame has two material variants: standard metal and scrap mix. The scrap mix is cheaper and loses condition faster.
+- New Run starts with a ready-to-fly basic satellite: every slot filled with the lowest-quality part of the core first-version set.
+- Construction recipe contents and amounts use provisional, realistic values for the first playable slice, labelled as not final.
+- The scrap-mix frame variant has both effects: a lower maximum condition and higher condition loss per impact than the standard metal variant.
+- Dismantling at the station gives full part recovery: every installed part returns to storage, plus a share of the frame materials (provisional share, not final).
+- A satellite can be saved in the hangar with empty slots, but launch requires all eight slots filled.
 
 The user selected the hangar approach for additional satellites, with fleet-style independent operations left as a possible future expansion or something that might make sense at larger scale or on another planet.
 
@@ -569,12 +686,27 @@ The user selected the hangar approach for additional satellites, with fleet-styl
 The user was interested in fleet expansion later, but did not confirm independent satellites performing autonomous salvage operations as a launch requirement.
 
 **UNRESOLVED**
-- Exact construction recipes.
-- Whether construction uses fixed slots or flexible component combinations.
-- Whether all component families are required.
-- How satellite size and compatibility work.
-- Whether satellites can be dismantled.
+- Final contents, amounts, and units of each fixed construction recipe, including the two starter-frame material variants (provisional realistic values are confirmed for now).
+- Final values and units of the minimal role-based component statistics, quality names, and rarity categories (provisional placeholders are confirmed for now).
+- Exact size of the scrap-mix frame effects, frame-material recovery share, and other provisional values.
+- Whether repairs consume time or power in a later version (currently instant and free).
 - Whether multiple satellites can be deployed in later campaign stages.
+
+## 8.6 Base storage and cargo unloading
+
+**CONFIRMED — 29 December 2026**
+
+- On arrival at the base, cargo unloads automatically into base storage.
+- Base storage is unlimited.
+- The player can use stored goods to repair satellites and prepare for an expedition; a certain amount of stored goods is required to prepare.
+- The player can access base storage while inside an owner-decided radius of the station. Outside that radius, only the satellite's limited onboard storage is available.
+- **Sixth batch (supersedes D-119):** When the satellite enters the station radius, it docks automatically. The cargo transfer panel opens automatically as part of docking. There is one station radius, not a separate larger approach radius.
+
+**DETAILS OPEN**
+- The exact station radius value (a provisional realistic value is allowed) and how it is shown to the player.
+- Which goods can be moved in the cargo transfer panel.
+- The preparation kit is a base kit plus an extra charge per filled slot (fourth batch).
+- The exact base kit goods and amounts, the per-slot extra charge, and the exact stored goods required for each repair action remain open; realistic provisional values are allowed.
 
 ---
 
@@ -594,8 +726,16 @@ The later clarification established that this does **not** automatically mean th
 
 The exact interpretation of "all components below 10%" should be preserved: the conversation did not say that one component falling below 10% ends the expedition. It referred to all components.
 
+**CONFIRMED DIRECTION — 29 December 2026**
+
+- Lost-satellite recovery can be partial or full.
+- The longer a lost satellite is left, the farther its parts drift apart and the more they degrade.
+- CPU and RAM degrade especially in freezing cold. They remain recoverable if the main enclosure is still intact.
+- The player must fly out and collect a lost satellite like other space junk, using the normal salvage passes. Recovery is not automatic or guaranteed.
+- A lost satellite and its debris can hit the base. Exact collision, damage, and base-failure consequences are open.
+
 **UNRESOLVED**
-Whether fuel exhaustion and the all-components-below-10% condition are the only ways to disable a satellite, or whether collision/other catastrophic events can also disable it.
+Whether fuel exhaustion and the all-components-below-10% condition are the only ways to disable a satellite, or whether collision/other catastrophic events can also disable it. Exact recovery duration, drift and degradation rates, which parts are lost, base-collision damage, and whether cargo remains recoverable are also open.
 
 ## 9.2 Lost satellites become debris
 
@@ -611,13 +751,18 @@ The satellite is a salvage target, not a guaranteed rescue marker.
 
 **CONFIRMED**
 
-The user explicitly distinguished:
-- A poor/dumb CPU: shows the satellite's last known location.
-- A capable/smart CPU: uses Newtonian physics to estimate the likely area in which the debris has moved.
+The owner refined the CPU-recovery information tiers on 29 December 2026:
+
+- **Low capability:** shows only the last known position.
+- **Medium capability:** provides a potential search grid.
+- **High capability:** uses factors including the last thrust and last position to map likely locations.
+- Drift applies to the estimates. Recovery uses normal salvage passes.
+
+**CONFIRMED DIRECTION / DETAILS OPEN**
 
 This is an important gameplay consequence of CPU quality. Better hardware helps the player find expensive lost equipment.
 
-The exact accuracy model, search-area size, drift calculation, and recovery interface remain unresolved.
+The exact accuracy model, search-grid size, CPU thresholds, drift calculation, confidence display, and recovery interface remain unresolved.
 
 ## 9.4 Quitting during an expedition
 
@@ -635,30 +780,32 @@ This is intentional. Quitting during an expedition is not a free save or pause f
 
 Quitting from the station menu is a normal application-exit action and is not itself campaign failure.
 
-## 9.5 Docking and station menu
+## 9.5 Docking, saving, and station menu
 
 **CONFIRMED**
 
-When the player reaches and docks with the orbital station:
-- The active flight session ends.
-- The game transitions to a station menu.
-- There is no playable station interior.
-- There is no walking around the station or operating machinery in a station level.
+- Arrival at the base automatically docks the satellite.
+- Docking ends flight and opens the station menu. The active flight session ends.
+- Docking automatically saves the campaign.
+- Save slots overwrite. One backup snapshot is kept: when a new save is written, the previous save becomes the snapshot.
+- There is no playable station interior. There is no walking around the station or operating machinery in a station level. The station is represented through menus.
+- The station menu is a normal menu.
+- The top bar includes Settings plus Save, Quit, and New Run buttons. A menu button on the top bar can group save, quit, and runs.
+- A hangar bar gives access to other satellites.
+- A construction shop handles building and repair.
+- The earlier confirmed station-menu options remain: Hangar, Achievements, Easter eggs, Quit, Save, and New run.
+- Achievements and Easter eggs sit in the main station menu list: Hangar, Construction shop, Achievements, Easter eggs, Launch. The top bar keeps Settings and the Save/Quit/New Run button group (sixth batch).
+- Launch is a simple pop-up window with a launch action. All core interactions must remain keyboard-accessible; "click launch" in the owner's description does not remove the keyboard-only requirement.
+- New Expedition sends the satellite/player out again for another pass without erasing campaign progress.
+- New Run is a factory reset. It erases storyline progress, recovered-component progress, all satellites, and all other campaign progress.
+- The starting state after New Run is one basic satellite in the hangar, built ready to fly from the lowest-quality core parts and the starter frame.
+- The first version has one automatic save plus one backup snapshot.
 
-The station is represented through menus.
-
-The user explicitly named these station-menu options:
-- Hangar.
-- Achievements.
-- Easter eggs.
-- Quit.
-- Save.
-- New run.
-
-Other management functions such as repair, construction, satellite selection, and preparation were discussed earlier and fit the menu-based structure, but their exact placement and menu hierarchy are not final.
-
-**UNRESOLVED**
-The conversation does not conclusively establish whether docking automatically saves, or whether the player must select **Save** after docking. The menu explicitly includes a Save option. Do not silently assume auto-save.
+**DETAILS OPEN**
+- The exact station radius that triggers automatic docking (a provisional realistic value is allowed).
+- The save format and migration rules.
+- Exact menu labels and ordering, and Settings contents.
+- Which construction-shop actions are repair and which are new construction (the shop handles both, per D-088).
 
 ## 9.6 Persistent campaign
 
@@ -666,9 +813,15 @@ The conversation does not conclusively establish whether docking automatically s
 
 The user selected persistent progression with elements of a larger campaign narrative. There is one active run/expedition at a time.
 
-Returning to the station and saving preserves campaign progress. The player builds on previous expeditions rather than treating every expedition as an entirely independent score-only run.
+- Returning to the station preserves campaign progress through automatic saving on arrival.
+- Save slots overwrite; the previous save becomes one backup snapshot.
+- The first version has one automatic save plus one backup snapshot.
+- New Expedition relaunches the satellite/player on another pass without wiping campaign progress.
+- New Expedition launch consumes a preparation kit of stored goods that depends on the launched satellite (a base kit plus an extra charge per filled slot), shown in the launch pop-up.
+- New Run is a factory reset that erases storyline progress, recovered-component progress, all satellites, and all other campaign progress.
 
-The exact save format, number of save slots, campaign reset rules, and distinction between "New run" and "New expedition" remain unresolved.
+**UNRESOLVED**
+The exact preparation kit contents and amounts, save format, and save migration rules remain unresolved.
 
 ---
 
@@ -691,6 +844,12 @@ The base needs power, and solar panels are specifically part of that power requi
 The player must maintain the orbital base's power and essential infrastructure. Failure to maintain the base can cause **campaign failure**.
 
 The base's solar panels are important to its continued power supply.
+
+**STATUS — 29 December 2026:** The owner supplied the component/system family list in section 8.1.1, but did not resolve base power storage, base consumers, degradation, time while away or closed, warning/failure thresholds, emergency recovery, or base repair/expansion. These remain unresolved and block only the base-upkeep parts of Milestone C.
+
+**CONFIRMED — 29 December 2026 (Stage 1 fifth batch):** The base stays safe in the first playable slice. Base power, upkeep, and failure are not simulated yet. The confirmed base-maintenance direction remains planned and must not be invented.
+
+**CONFIRMED — 29 December 2026 (Stage 1 sixth batch):** The owner asked for a very simple provisional base drain in the overnight work: a slow power drain that gives warnings but does not cause failure yet. This is a clearly labelled, replaceable placeholder, not a final base-power rule. Base power storage, consumers, degradation, thresholds, and failure remain open.
 
 **UNRESOLVED**
 The conversation does not define:
@@ -866,6 +1025,8 @@ The earlier code review reported prototype mechanics including:
 - Satellite assembly.
 - An Earth-to-Mars transfer.
 
+These prototype files were removed from the repository root on 30 December 2026 as part of repository cleanup; they remain available in Git history. The list above records the earlier review only.
+
 These are **historical prototype observations**, not automatic design requirements. Some of the original movement model differs from the confirmed orbital-navigation design. Existing code should be evaluated against this document rather than treated as the authority on intended gameplay.
 
 The old repository was Quickshell/Omarchy-oriented. The final product direction is standalone-first, with optional Omarchy integration later.
@@ -957,6 +1118,64 @@ This section is the short-form authority for the current design baseline.
 | D-068 | Orbital motion uses an Earth-centred 2D coordinate system with kilometres and seconds, simplified Newtonian gravity, and thrust-driven acceleration. Approved 28 December 2026. |
 | D-069 | Orbital transfers are simulated journeys with accelerated, player-customisable real-time pacing. Longer physical transfers take longer in real time; the default cap is 120 seconds and players may lower it. Approved 28 December 2026. |
 | D-070 | A playable browser build is a desired delivery outcome for now because Arch Linux is not available for testing. The standalone Linux desktop remains the primary product. Confirmed 29 December 2026. |
+| D-071 | Arrival at the base automatically docks the satellite and ends the flight session. Confirmed 29 December 2026. |
+| D-072 | Docking automatically saves the campaign. Confirmed 29 December 2026. |
+| D-073 | Save slots overwrite. One backup snapshot of the previous save is kept. Confirmed 29 December 2026; exact slot count and snapshot scope open. |
+| D-074 | New Expedition relaunches the satellite/player on another pass without erasing campaign progress. New Run is a factory reset that erases storyline progress, recovered-component progress, all satellites, and all other campaign progress. Confirmed 29 December 2026. |
+| D-075 | On arrival at the base, cargo unloads automatically into base storage. Confirmed 29 December 2026. |
+| D-076 | Base storage is unlimited. Confirmed 29 December 2026. |
+| D-077 | Base storage is accessible inside an owner-decided radius of the station. Outside that radius, only the satellite's limited onboard storage is available. Confirmed 29 December 2026; radius open. |
+| D-078 | Stored goods are used for repairs and expedition preparation; a certain amount of stored goods is required to prepare. Confirmed 29 December 2026; exact quantities open. |
+| D-079 | Owner-defined component/system families: computing and avionics (CPU, flight controller, RAM, storage; radar/scanner, communications array, navigation sensor as potential additions); power (solar panels, battery, PDU); propulsion and fuel (thrusters, fuel banks, reaction wheels); collection and salvage (scoops, active claws, manipulator arm); structure and protection (frame, metal sheeting, insulation, impact shielding); connections and infrastructure (cables, junction boxes, radiators). Confirmed direction 29 December 2026; exact models, statistics, slots, and first-version scope open. |
+| D-080 | Hangar capacity is unlimited. Launch is a simple pop-up window with a launch action, still keyboard-accessible. Confirmed 29 December 2026. |
+| D-081 | Condition loss is caused by impacts, with much slower degradation as time passes. Confirmed 29 December 2026. |
+| D-082 | Construction uses fixed recipes that depend on inventory. Repairs can consume smaller amounts for smaller condition increases. Confirmed 29 December 2026; exact quantities, units, and recipe contents open. |
+| D-083 | Lost-satellite recovery can be partial or full. Longer delay causes parts to drift farther apart and degrade more. Confirmed direction 29 December 2026. |
+| D-084 | CPU and RAM degrade especially in freezing cold but remain recoverable if the main enclosure is still intact. Confirmed direction 29 December 2026. |
+| D-085 | Debris is stationary or in a slower orbit; the satellite passes once and must come around again. Lost satellites are recovered like normal space junk with salvage passes. Confirmed 29 December 2026. |
+| D-086 | Lost-satellite debris can hit the base. Confirmed direction 29 December 2026; collision and damage details open. |
+| D-087 | CPU recovery estimates: low gives the last seen position; medium gives a potential search grid; high uses factors including last thrust and last position to map likely locations. Drift applies. Confirmed direction 29 December 2026; thresholds and accuracy values open. |
+| D-088 | Station menu is a normal menu. The top bar has Settings and Save, Quit, and New Run buttons, and a menu button can group save/quit/runs. A hangar bar accesses other satellites; a construction shop handles building and repair; launch uses a simple pop-up window. Confirmed direction 29 December 2026. |
+| D-089 | Owner feedback: prototype time progression feels too slow and faster time acceleration is desired. Confirmed direction 29 December 2026; final pacing values open. |
+| D-090 | Construction combines a fixed frame/chassis recipe with player choice of compatible parts in typed slots. Several crafting recipes exist, including alternative material variants for the same frame (for example, a chassis can use scrap metal and ordinary metal instead of ordinary metal alone). The chosen material variant affects how easily the frame loses condition. The owner's "several yk" note meant several crafting recipes, not a unit. Confirmed 29 December 2026. |
+| D-091 | Component mounting uses typed slots; each slot accepts only the compatible type, and frame recipes define their slots. Confirmed 29 December 2026; slot counts and compatibility details open. |
+| D-092 | Cables and insulation have a dual role as installed systems and as consumable resources. Metal sheeting is a consumable resource only and is not an installed component. Confirmed 29 December 2026. |
+| D-093 | The flight controller is a separate installed component and an optional upgrade, not part of the CPU. Confirmed 29 December 2026. |
+| D-094 | The first-version functional component scope is core flight plus power dependency. Deferred family members remain planned. Hard mode remains planned as selectable from the start once implemented. Confirmed 29 December 2026; exact member list open. |
+| D-095 | The starting state after New Run is one basic satellite in the hangar. Confirmed 29 December 2026; the basic satellite's components are open. |
+| D-096 | Each frame recipe defines its own typed slots, including the number and layout of slots. Confirmed 29 December 2026; exact per-frame slot counts remain open. |
+| D-097 | The construction shop presents one frame recipe with a material sub-choice, not a separate recipe for each material variant. Confirmed 29 December 2026. |
+| D-098 | Cables and insulation exist as installed instances with their own condition, plus loose consumable stock. Confirmed 29 December 2026. |
+| D-099 | First-version components use minimal role-based statistics: mass, condition, quality, one main role statistic, and power draw where relevant. Confirmed 29 December 2026; exact values, units, quality levels, and rarity categories remain open. |
+| D-100 | Repairs are performed at the station. A limited emergency in-flight repair is also available. Confirmed 29 December 2026; the limits and costs remain open. |
+| D-101 | Launching an expedition consumes a fixed preparation kit of stored goods, shown in the launch pop-up. Confirmed 29 December 2026; the kit contents and amounts remain open. Refined by D-106: the kit depends on the launched satellite. |
+| D-102 | First-version component set (core flight and power): structural frame, CPU, thruster, fuel bank, solar panel, battery, power distribution unit (PDU), installed cables, installed insulation, and collection scoop. Deferred: flight controller (optional upgrade), RAM, storage, reaction wheels, junction boxes, radiators, impact shielding, active collection claw, and manipulator arm. Confirmed 29 December 2026. |
+| D-103 | New Run starts with a ready-to-fly basic satellite: the starter frame with every slot filled by the lowest-quality part of the core set, including fitted cables and insulation. Confirmed 29 December 2026. |
+| D-104 | The first version has one starter frame recipe with eight typed slots: 1 propulsion, 1 fuel, 1 computing, 2 power, 1 utility (collection scoop), 1 connection (cables), and 1 protection (insulation). Confirmed 29 December 2026; PDU mounting is open because this layout has no dedicated PDU slot. |
+| D-105 | Emergency in-flight repair is limited to one repair per component per flight, gives a small condition increase, and uses only loose stock carried on board. The frame cannot be repaired in flight. Confirmed 29 December 2026; exact amounts open. |
+| D-106 | The preparation kit consumed on launch depends on the launched satellite: a heavier or larger satellite needs a larger kit. Confirmed 29 December 2026; exact scaling rule and amounts open. |
+| D-107 | Each repair material has a clear repair use: metal sheeting for frame/structure damage, scrap or ordinary metal for general components, loose cables for installed cables, and loose insulation for installed insulation. Smaller amounts give smaller condition increases. Confirmed 29 December 2026; exact amounts open. |
+| D-108 | The PDU is a fixed fitting of the starter frame, not a swappable part. The starter frame keeps eight slots, and the ready-to-fly satellite includes the PDU. Confirmed 29 December 2026. |
+| D-109 | The preparation kit is a base kit plus an extra charge for each filled slot. The launch pop-up shows the base goods and the extra goods per filled slot. Confirmed 29 December 2026; exact goods and amounts open. |
+| D-110 | For each repair, the player chooses a small or a large repair. Each uses the right material in proportion to the condition it restores. Confirmed 29 December 2026; exact amounts open. |
+| D-111 | Component statistics use provisional, realistic placeholder values chosen during implementation. The owner confirmed that these values are not final and can be replaced. |
+| D-112 | Quality has three provisional levels (low, standard, high) and rarity has three provisional levels (common, uncommon, rare) for the first version. Names and thresholds can change later. Confirmed 29 December 2026. |
+| D-113 | The starter frame has two material variants: standard metal and scrap mix. The scrap mix is cheaper and loses condition faster. Confirmed 29 December 2026; exact costs and durability effect open. |
+| D-114 | Construction recipe contents and amounts use provisional, realistic values for the first playable slice, clearly labelled as not final. Confirmed by the owner 29 December 2026. |
+| D-115 | The scrap-mix frame variant has both effects: a lower maximum condition and higher condition loss per impact than the standard metal variant. Confirmed 29 December 2026; exact size of the effects open. |
+| D-116 | Emergency in-flight repair applies to any installed part except the frame, including installed cables and insulation, using loose stock of the same material. Confirmed 29 December 2026. |
+| D-117 | The base stays safe in the first playable slice. Base power, upkeep, and failure are not simulated yet and remain planned. Confirmed 29 December 2026; base rules still open. |
+| D-118 | The first version has one automatic save plus one backup snapshot. Confirmed 29 December 2026; save format and migration rules open. |
+| D-119 | Base storage access uses a larger approach radius than the docking radius: inside the approach radius base storage is accessible, and at the docking radius automatic docking occurs. Confirmed 29 December 2026; exact radii open. Superseded by D-122. |
+| D-120 | Dismantling is allowed at the station with full part recovery: every installed part returns to storage, plus a share of the frame materials (provisional share). Confirmed 29 December 2026. |
+| D-121 | Station repairs are instant menu actions on an installed component, with no time or power cost for now. The player chooses small or large. Confirmed 29 December 2026. |
+| D-122 | When the satellite enters the station radius, it docks automatically, and the cargo transfer panel opens automatically. There is one station radius; the larger approach radius from D-119 is superseded. Confirmed 29 December 2026. |
+| D-123 | Achievements and Easter eggs sit in the main station menu list: Hangar, Construction shop, Achievements, Easter eggs, Launch. The top bar keeps Settings and the Save/Quit/New Run button group. Confirmed 29 December 2026. |
+| D-124 | A satellite can be saved in the hangar with empty slots, but launch requires all eight slots filled. Confirmed 29 December 2026. |
+| D-125 | The owner authorised realistic provisional values for all remaining open balance numbers: scrap-mix effects, repair amounts, preparation kit base goods and per-slot charge, docking radius, storage radius, cargo limits, and collision damage. All are labelled not final and easy to replace. Confirmed 29 December 2026. |
+| D-126 | Debris collisions cause condition loss based on relative speed and a provisional damage value. Confirmed 29 December 2026. |
+| D-127 | A component that reaches 0% condition is destroyed and must be replaced with another part. Confirmed 29 December 2026. |
+| D-128 | A very simple provisional base drain (a slow power drain that gives warnings but no failure yet) is added to the overnight work as a labelled, replaceable placeholder. Confirmed 29 December 2026; base power rules remain open. |
 
 ---
 
@@ -967,21 +1186,21 @@ The following ideas appeared in assistant messages or were discussed tentatively
 1. **A particular project directory structure or domain-model class list.** The repository has an initial layout, but the final domain model remains open.
 2. **A specific Omarchy theme file path or palette-reading implementation.** Verify current Omarchy documentation before using.
 3. **A specific Shift + arrow or Alt + arrow combination for generated route selection.** The modifier was not conclusively selected.
-4. **A precise CPU tier system or numerical accuracy scale.** No tiers or values were approved.
+4. **A precise CPU tier system or numerical accuracy scale.** Low/medium/high information types are confirmed direction (D-087); exact thresholds and values are not set.
 5. **A fixed maximum number of manual waypoints based on CPU.** The rule is not set.
 6. **A specific spline/curve algorithm for manually plotted paths.** Implementation is open.
-7. **A fixed list of base subsystems beyond the confirmed power/solar requirement.** Batteries, cooling, communications, life support, and similar systems are not confirmed.
-8. **Automatic saving immediately upon docking.** Auto-save behaviour remains unresolved.
+7. **A fixed list of base subsystems beyond the confirmed power/solar requirement.** Batteries, cooling, communications, life support, and similar systems are not confirmed; the owner's 29 December component list did not settle base upkeep.
+8. **Automatic saving immediately upon docking.** Superseded by D-072: auto-save on arrival is confirmed; exact slot count and backup scope remain open.
 9. **Independent autonomous fleet operations.** A possible later expansion, not a confirmed first-release feature.
-10. **A specific construction recipe or mandatory one-of-each component rule.** The future construction system is not locked to one recipe.
-11. **Exact repair costs, quantities, or field-repair rules.** Not decided.
+10. **A specific construction recipe or mandatory one-of-each component rule.** Fixed recipes that depend on inventory are confirmed (D-082); exact recipe contents and required-part rules are open.
+11. **Exact repair costs, quantities, or field-repair rules.** The owner confirmed that smaller amounts can give smaller condition increases (D-082); exact amounts and units are open.
 12. **Exact visual palette, accent colours, scanline intensity, flicker rate, or pixel-art pipeline.** Not decided.
 13. **Exact narrative explanation for humanity's disappearance.** Not decided.
 14. **Exact identity, dialogue, or backstory of the teenager on Titan.** Not decided.
 15. **A mandatory Mars progression stage.** Mars's role in the campaign is open.
 16. **A specific post-Titan free-roam or post-game mode.** Post-ending structure is open.
 17. **A particular campaign/base degradation rate, failure timer, or recovery grace period.** Not decided.
-18. **A particular save-slot count, autosave system, or campaign reset policy.** Not decided.
+18. **A particular save-slot count, autosave system, or campaign reset policy.** Partly superseded: auto-save on arrival, overwriting slots with one backup snapshot, New Expedition, and New Run factory reset are confirmed (D-071 to D-074); exact slot count and backup scope remain open.
 19. **A specific browser hosting or public deployment plan.** Browser gameplay is desired for now (D-070), but public hosting, automatic deployment, and a long-term browser release commitment remain open.
 
 # 16. Explicitly ruled out or clarified approaches
@@ -1014,8 +1233,11 @@ These questions are intentionally left open. They should be answered collaborati
 - Does the base degrade over time?
 - Does time advance while the player is away or while the game is closed?
 - What warnings occur before campaign failure?
-- Is there an emergency recovery period?- Can the player upgrade or expand the base?
-- Does docking automatically save, or must Save be selected?
+- Is there an emergency recovery period?
+- Can the player upgrade or expand the base?
+- What arrival radius or condition triggers automatic docking?
+- How many save slots exist, and is the one backup snapshot per slot or for the whole campaign?
+- Where do Achievements and Easter eggs live in the new station menu?
 
 ## 17.2 Flight and physics
 - What coordinate system and units are used?
@@ -1040,32 +1262,34 @@ These questions are intentionally left open. They should be answered collaborati
 
 ## 17.4 Salvage
 - What is the capture envelope for each scoop?
-- Is cargo capacity limited?
+- What is the onboard storage capacity, and does it differ by satellite or frame?
+- What defines the station storage-access radius?
 - Are all recovered objects automatically collected?
 - How does the player distinguish a component from raw material?
-- How many passes does a large object require?
-- Can large objects break apart or drift during salvage?
+- How many passes does a large object require in the final game?
+- Can large objects break apart or drift during ordinary salvage? Lost satellites do drift and degrade.
 - How are salvage risks and rewards calculated?
 
 ## 17.5 Components and construction
-- How many slots does a satellite have?
-- Are there size or compatibility constraints?
-- What are the quality levels and rarity categories?
-- What determines component condition loss?
+- What exact contents, material variants, amounts, and units does each construction and repair recipe use?
+- How many typed slots does each frame have, and which component types fit each slot?
+- What are the durability effects of frame material variants such as scrap metal versus ordinary metal?
+- What are the quality levels, rarity categories, and component statistics?
+- Which exact members are in the first-version functional set (core flight plus power dependency), and which members are deferred?
+- Which parts make up the New Run basic satellite?
 - Which repairs can be done in flight?
-- What exact materials are needed for repairs and construction?
 - Can a satellite be dismantled?
-- Is construction flexible or recipe-based?
 - What is the relationship between fuel-bank size, fuel mass, and total satellite mass?
 
 ## 17.6 Failure and recovery
 - Are fuel exhaustion and all components below 10% the only satellite-failure conditions?
 - What other collision or system failures can disable a satellite?
-- How long can a lost satellite remain recoverable?
-- What determines which components/materials are lost?
-- Does recovery salvage the entire satellite or only remaining parts?
-- Can a lost satellite collide with other debris or the base?
+- How long can a lost satellite remain recoverable, and at what rates do parts drift apart and degrade?
+- What determines which components/materials are lost, and what criteria allow partial or full recovery?
+- What exact protection does the "main enclosure" provide to CPU and RAM?
+- Can a lost satellite collide with other debris or the base, and what damage does it cause?
 - What happens to cargo aboard a satellite that is lost?
+- What are the CPU low/medium/high thresholds and search-grid rules?
 
 ## 17.7 Narrative and progression
 - Why has humanity disappeared or become unreachable?
@@ -1130,6 +1354,57 @@ For future design and implementation work:
 ---
 
 # 20. Change log
+
+## 29 December 2026 — Milestone C controller/QML wiring and provisional values
+
+- Wired the Milestone C core into `SimulationController` and QML: automatic docking inside the station radius with automatic cargo unload, automatic save plus one backup snapshot, keyboard-driven station menu (hangar, construction shop, launch pop-up, Achievements placeholder, Easter eggs placeholder, save, New Run with confirmation, quit), station repairs (small or large), dismantling, preparation-kit consumption on launch, emergency in-flight repair key, speed-based collision damage, and the provisional base drain with warnings in the footer and menu.
+- Added the destroyed fixed-PDU replacement path: build a spare PDU from a provisional recipe and install it on a satellite whose PDU is gone. Added lost-satellite recovery: a lost satellite becomes salvage objects on its last orbit; delay degrades parts (CPU faster) and drifts them apart; recovery uses normal salvage passes.
+- PROVISIONAL implementation values (D-125, not final balance, replaceable): station circular orbit radius 7400 km at initial angle 0.4655 rad; docking radius 450 km; collision radius 120 km (prototype passes graze at 86-250 km for the large wrecks, so close passes register as hits); collision reference speed 2 km/s, giving 25% frame loss at 2 km/s so those close passes cause about 10% frame wear per flight; New Run starter stock Scrap Metal 40 kg, Ordinary Metal 60 kg, Metal Sheeting 20 kg, Electronics 10 kg, Cables 6 kg, Insulation 6 kg; spare PDU recipe 4 kg Ordinary Metal + 1 kg Electronics; preparation kit 1 kg Scrap Metal base plus 0.5 kg Scrap Metal per filled slot and 1 kg Electronics (tuned so one coasting-flight salvage haul covers the next kit); lost-satellite degradation 3% per hour (CPU +3% per hour extra, floor 5%), drift 0.05 rad per hour, initial separation 0.02 rad; one small salvage object per slot part or PDU (1 kg Scrap Metal plus the degraded component) and one frame-debris object with half the frame recipe; save file `campaign.save` with one backup `campaign.backup` in the application data directory.
+- Completed the construction loop in the station menu: the construction shop lists compatible stored parts for each empty slot, removes installed parts back to storage, and the root menu has a base storage / cargo transfer panel showing all stored materials and loose parts. A Settings placeholder item exists in the main menu.
+- The replacement-PDU install item appears only when the active satellite has no PDU (a constructed frame arrives with its fixed PDU fitted). The in-flight footer shows frame condition with one decimal.
+- Known prototype reachability limits (not design decisions): collisions damage only the frame (D-126), so emergency repair on installed parts has no damaged part to act on in normal flight yet; the prototype field yields only CPU, solar-panel, and battery parts, so after losing the last launch-ready satellite only New Run is available (the five other slot part types have no replacement source yet). Lost-satellite debris objects are generated and recoverable once another launch-ready satellite flies. The provisional save format stores campaign time and lost-satellite debris records, so debris keeps drifting and degrading after a load.
+- Achievements, Easter eggs, and Settings screens are placeholders only; their content remains open.
+- Local verification (not committed): the controller and core were built and run with g++ against temporary Qt stub headers. A live flight run confirmed first salvage (3.5 kg at about 350 simulated seconds), collision damage from close passes of the large wrecks (frame fell to 89.4%), automatic docking at about 5068 simulated seconds, cargo unload, save, base drain, and the storage panel; a station large repair then restored the frame to 100%. A multi-flight run (ten coasting flights without repairs) wore the frame from 100% to 0% and triggered the lost-satellite transition on flight 10 (SIGNAL LOST, empty hangar, launch screen shows NO SATELLITE, save and backup written). On 29 December 2026 the branch was also built and tested locally with a real Qt 6.8.3 toolchain: the native build succeeded, CTest passed 26 of 26 tests (including the Qt Test controller suite and the Qt Quick Test keyboard-handler suite with 11 passed), and the app stayed up for the 5-second offscreen startup check with no QML errors. The build defines QT_NO_KEYWORDS because the Qt-free core uses `slots` as a struct member name. The provisional save format now stores campaign time and lost-satellite debris records. The WebAssembly build with Qt 6.8.3 wasm_singlethread and Emscripten 3.1.56 also succeeded locally and produced all five runtime files; headless-Chrome browser checks were not run locally. A menu harness covered save/backup/load, spare-PDU build, dismantle, fit and remove parts, launch, New Run confirmation, and emergency repair. Real Qt/WebAssembly CI validation on the pushed head is still required.
+
+## 29 December 2026 — Stage 1 sixth (final) answers
+
+- Recorded owner answers to the final Stage 1 batch (D-120 to D-128): station dismantling with full part recovery plus a frame-material share; instant station repairs on installed components; one station radius with automatic docking and automatic cargo transfer panel (supersedes D-119); Achievements and Easter eggs in the main station menu list; launch requires all eight slots filled; realistic provisional values allowed for all remaining open numbers; debris collisions cause speed-based condition loss; a component at 0% condition is destroyed and must be replaced; a very simple provisional base drain with warnings and no failure.
+- Updated sections 8.1.1, 8.2, 8.4, 8.5, 8.6, 9.5, 10.2, and the decision register.
+
+## 29 December 2026 — Stage 1 fifth answers
+
+- Recorded owner answers to the fifth batch (D-114 to D-119): provisional realistic construction recipe amounts; scrap-mix frame has both lower maximum condition and higher condition loss per impact; emergency in-flight repair applies to any installed part except the frame; the base stays safe in the first playable slice; one automatic save plus one backup snapshot; larger storage approach radius than the docking radius.
+- Updated sections 8.1.1, 8.4, 8.5, 8.6, 9.5, 9.6, 10.2, and the decision register.
+
+## 29 December 2026 — Stage 1 fourth answers
+
+- Recorded owner answers to the fourth Stage 1 batch (D-108 to D-113): PDU as a fixed fitting of the starter frame with eight slots kept; preparation kit as a base kit plus a charge per filled slot; small or large repair chosen by the player; provisional realistic placeholder statistics that are not final; three provisional quality and three provisional rarity levels; two starter-frame material variants (standard metal and scrap mix).
+- Updated sections 8.1.1, 8.2, 8.4, 8.5, 8.6, 9.6, and the decision register.
+
+## 29 December 2026 — Stage 1 third answers
+
+- Recorded owner answers to the third Stage 1 batch (D-102 to D-107): core flight and power first-version component set; ready-to-fly basic satellite with lowest-quality parts; one starter frame with eight typed slots; emergency in-flight repair limited to one repair per component per flight with a small gain and onboard stock only; satellite-dependent preparation kit; clear repair use per material.
+- Noted that the chosen eight-slot layout has no dedicated PDU slot; recorded PDU mounting as open.
+- Updated sections 8.1.1, 8.4, 8.5, 8.6, 9.6, and the decision register.
+
+## 29 December 2026 — Stage 1 second answers
+
+- Recorded owner answers to the second Stage 1 batch (D-096 to D-101): each frame recipe defines its own typed slots; one frame recipe with a material sub-choice; installed instances plus loose consumable stock for cables and insulation; minimal role-based component statistics; station repairs plus limited emergency in-flight repair; a fixed preparation kit consumed on launch.
+- Updated sections 8.1.1, 8.4, 8.5, 8.6, 9.6, and the decision register.
+
+## 29 December 2026 — Stage 1 first answers
+
+- Recorded owner answers to the first Stage 1 batch (D-090 to D-095): framed recipe with chosen parts and material variants whose material affects durability; typed slots; dual role for cables and insulation with metal sheeting consumable-only; flight controller as a separate optional upgrade; first-version scope of core flight plus power dependency; one basic satellite in the hangar after New Run.
+- Clarified that "several yk" meant several crafting recipes, not a unit.
+- Updated sections 8.1.1, 8.4, 8.5, 9.5, 17.5, and the decision register.
+
+## 29 December 2026 — Milestone C decisions, component families, and Stage 1 interview
+
+- Recorded owner answers on docking/saving, cargo unloading/storage, component/system families, hangar/construction/condition, lost-satellite recovery, and station menu (D-071 to D-089).
+- Corrected debris motion: debris is stationary or slower and does not travel with the satellite; a pass requires orbiting around again (section 7.5).
+- Recorded owner feedback that prototype time progression feels too slow.
+- Noted unresolved dual classification of cables, insulation, and metal sheeting; base upkeep remains open.
+- Started the Stage 1 components-and-construction design interview. The uploaded master design document was not available at the stated path, and Herdr was unavailable in the workspace.
 
 ## 29 December 2026 — Browser delivery correction
 

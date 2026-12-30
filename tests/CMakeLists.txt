@@ -82,3 +82,19 @@ add_test(NAME orbit_orbital_trajectory_tests COMMAND orbit_orbital_trajectory_te
 add_executable(orbit_manual_flight_tests test_manual_flight_controller.cpp)
 target_link_libraries(orbit_manual_flight_tests PRIVATE orbit_core)
 add_test(NAME orbit_manual_flight_tests COMMAND orbit_manual_flight_tests)
+
+add_executable(orbit_cargo_hold_tests test_cargo_hold.cpp)
+target_link_libraries(orbit_cargo_hold_tests PRIVATE orbit_core)
+add_test(NAME orbit_cargo_hold_tests COMMAND orbit_cargo_hold_tests)
+
+add_executable(orbit_salvage_field_tests test_salvage_field.cpp)
+target_link_libraries(orbit_salvage_field_tests PRIVATE orbit_core)
+add_test(NAME orbit_salvage_field_tests COMMAND orbit_salvage_field_tests)
+
+add_executable(orbit_base_campaign_tests test_base_campaign.cpp)
+target_link_libraries(orbit_base_campaign_tests PRIVATE orbit_core)
+add_test(NAME orbit_base_campaign_tests COMMAND orbit_base_campaign_tests)
+
+add_executable(orbit_prototype_salvage_tests test_prototype_salvage.cpp)
+target_link_libraries(orbit_prototype_salvage_tests PRIVATE orbit_core)
+add_test(NAME orbit_prototype_salvage_tests COMMAND orbit_prototype_salvage_tests)

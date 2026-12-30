@@ -42,8 +42,25 @@ Rectangle {
                     maxRadius = radius
             }
         }
+        const contacts = c.debrisContacts
+        if (contacts) {
+            for (let contactIndex = 0; contactIndex < contacts.length; ++contactIndex) {
+                const contact = contacts[contactIndex]
+                if (!contact)
+                    continue
+                const x = contact.xKm
+                const y = contact.yKm
+                if (typeof x !== "number" || typeof y !== "number"
+                    || !isFinite(x) || !isFinite(y))
+                    continue
+                const radius = Math.hypot(x, y)
+                if (radius > maxRadius)
+                    maxRadius = radius
+            }
+        }
         if (c.isDeployed) {
             const satelliteRadius = Math.hypot(c.satelliteXKm, c.satelliteYKm)
+                + c.captureRadiusKm
             if (satelliteRadius > maxRadius)
                 maxRadius = satelliteRadius
         }
@@ -119,6 +136,88 @@ Rectangle {
         ctx.restore()
     }
 
+    function paintDashedCircle(ctx, cx, cy, radius, color, lineWidth,
+                               alpha, dashCount) {
+        if (!(radius > 1.0) || !(dashCount > 0))
+            return
+        ctx.save()
+        ctx.globalAlpha = alpha
+        ctx.strokeStyle = "" + color
+        ctx.lineWidth = lineWidth
+        const step = Math.PI * 2 / dashCount
+        for (let i = 0; i < dashCount; ++i) {
+            const start = i * step
+            ctx.beginPath()
+            ctx.arc(cx, cy, radius, start, start + step * 0.55)
+            ctx.stroke()
+        }
+        ctx.restore()
+    }
+
+    function paintDebris(ctx, contact) {
+        if (!contact)
+            return
+        const x = mapX(contact.xKm)
+        const y = mapY(contact.yKm)
+        if (!isFinite(x) || !isFinite(y))
+            return
+
+        ctx.save()
+        if (contact.isLarge) {
+            const size = 7
+            ctx.beginPath()
+            ctx.moveTo(x - size, y - size)
+            ctx.lineTo(x + size, y - size)
+            ctx.lineTo(x + size, y + size)
+            ctx.lineTo(x - size, y + size)
+            ctx.closePath()
+            ctx.globalAlpha = 0.24
+            ctx.fillStyle = "" + Theme.danger
+            ctx.fill()
+            ctx.globalAlpha = 1.0
+            ctx.strokeStyle = "" + Theme.danger
+            ctx.lineWidth = 1.8
+            ctx.stroke()
+
+            const progress = Math.max(0, Math.min(1, contact.progress || 0))
+            if (progress > 0) {
+                ctx.beginPath()
+                ctx.strokeStyle = "" + Theme.warning
+                ctx.lineWidth = 2.2
+                ctx.arc(x, y, 11, -Math.PI / 2,
+                        -Math.PI / 2 + Math.PI * 2 * progress)
+                ctx.stroke()
+            }
+            if (contact.isInRange) {
+                ctx.beginPath()
+                ctx.strokeStyle = "" + Theme.success
+                ctx.lineWidth = 1.2
+                ctx.arc(x, y, 15, 0, Math.PI * 2)
+                ctx.stroke()
+            }
+        } else {
+            ctx.beginPath()
+            ctx.moveTo(x, y - 6)
+            ctx.lineTo(x + 6, y)
+            ctx.lineTo(x, y + 6)
+            ctx.lineTo(x - 6, y)
+            ctx.closePath()
+            ctx.fillStyle = "" + Theme.text
+            ctx.fill()
+            ctx.strokeStyle = "" + Theme.background
+            ctx.lineWidth = 1
+            ctx.stroke()
+            if (contact.isInRange) {
+                ctx.beginPath()
+                ctx.strokeStyle = "" + Theme.success
+                ctx.lineWidth = 1.2
+                ctx.arc(x, y, 10, 0, Math.PI * 2)
+                ctx.stroke()
+            }
+        }
+        ctx.restore()
+    }
+
     function paintScene(ctx) {
         ctx.clearRect(0, 0, width, height)
         if (!root.controller)
@@ -154,6 +253,19 @@ Rectangle {
                       2.6, 0.98, false, 0, 0)
             paintPath(ctx, c.flightTrailKm, false, Theme.success,
                       1.4, 0.5, false, 0, 0)
+        }
+
+        if (c.isDeployed) {
+            const satelliteX = mapX(c.satelliteXKm)
+            const satelliteY = mapY(c.satelliteYKm)
+            paintDashedCircle(ctx, satelliteX, satelliteY,
+                              c.captureRadiusKm * scalePxPerKm,
+                              Theme.success, 1.0, 0.45, 30)
+            const contacts = c.debrisContacts
+            if (contacts) {
+                for (let i = 0; i < contacts.length; ++i)
+                    paintDebris(ctx, contacts[i])
+            }
         }
 
         if (c.isDeployed) {
@@ -265,6 +377,7 @@ Rectangle {
         enabled: root.controller !== null
 
         function onVisualizationChanged() { canvas.requestPaint() }
+        function onSalvageChanged() { canvas.requestPaint() }
         function onStateChanged() { canvas.requestPaint() }
         function onNavigationChanged() { canvas.requestPaint() }
         function onSteeringIntentChanged() { canvas.requestPaint() }
@@ -310,6 +423,17 @@ Rectangle {
             font.family: Theme.fontFamily
             font.pixelSize: 9
         }
+        Label {
+            text: "DEBRIS: "
+                + (root.controller ? root.controller.debrisContacts.length : 0)
+                + "  /  CAPTURE RADIUS "
+                + (root.controller
+                   ? root.controller.captureRadiusKm.toFixed(0) : "400")
+                + " KM (PROTOTYPE)"
+            color: Theme.textMuted
+            font.family: Theme.fontFamily
+            font.pixelSize: 9
+        }
     }
 
     Column {
@@ -342,6 +466,18 @@ Rectangle {
                 + (root.controller ? root.controller.transferState : "IDLE")
             color: root.controller && root.controller.isTransferActive
                 ? Theme.warning : Theme.textMuted
+            font.family: Theme.fontFamily
+            font.pixelSize: 10
+        }
+        Label {
+            anchors.right: parent.right
+            text: "CARGO: "
+                + (root.controller
+                   ? root.controller.cargoMassKg.toFixed(2) + " / "
+                     + root.controller.cargoCapacityKg.toFixed(0) + " KG"
+                   : "0.00 KG")
+            color: root.controller && root.controller.cargoMassKg > 0
+                ? Theme.success : Theme.textMuted
             font.family: Theme.fontFamily
             font.pixelSize: 10
         }
@@ -382,6 +518,23 @@ Rectangle {
                 spacing: 6
                 Rectangle { width: 14; height: 2; color: Theme.success; anchors.verticalCenter: parent.verticalCenter }
                 Label { text: "FLIGHT TRAIL"; color: Theme.textMuted; font.family: Theme.fontFamily; font.pixelSize: 9 }
+            }
+            Row {
+                spacing: 6
+                Rectangle { width: 12; height: 12; color: "transparent"; anchors.verticalCenter: parent.verticalCenter
+                    Rectangle { width: 7; height: 7; rotation: 45; anchors.centerIn: parent; color: Theme.text }
+                }
+                Label { text: "SMALL DEBRIS"; color: Theme.textMuted; font.family: Theme.fontFamily; font.pixelSize: 9 }
+            }
+            Row {
+                spacing: 6
+                Rectangle { width: 12; height: 12; color: "transparent"; border.color: Theme.danger; border.width: 1.5; anchors.verticalCenter: parent.verticalCenter }
+                Label { text: "LARGE DEBRIS (3 PASSES)"; color: Theme.danger; font.family: Theme.fontFamily; font.pixelSize: 9 }
+            }
+            Row {
+                spacing: 6
+                Rectangle { width: 14; height: 2; color: Theme.success; opacity: 0.75; anchors.verticalCenter: parent.verticalCenter }
+                Label { text: "CAPTURE ENVELOPE"; color: Theme.success; font.family: Theme.fontFamily; font.pixelSize: 9 }
             }
         }
     }

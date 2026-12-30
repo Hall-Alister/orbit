@@ -1,9 +1,12 @@
 import QtQuick
 
-// Keyboard-only flight and prototype-navigation input adapter. A/D and H/L
-// drive manual lateral thrust while Space toggles deploy/pause/resume, X stows
-// the expedition, and the transfer keys select, commit, or abort a prototype
-// arc plan through the controller.
+// Keyboard-only flight, prototype-navigation, and station-menu input adapter.
+// In flight, A/D and H/L drive manual lateral thrust while Space toggles
+// deploy/pause/resume, X stows the expedition, R runs an emergency repair, the
+// transfer keys select, commit, or abort a prototype arc plan, and M opens the
+// station menu while stowed. While docked, the arrow keys or W/S move the menu
+// selection, Enter activates, Escape or Backspace goes back, and M closes the
+// menu at the main screen.
 Item {
     id: root
 
@@ -50,6 +53,37 @@ Item {
         if (event.isAutoRepeat)
             return
 
+        if (controller.isDocked) {
+            switch (event.key) {
+            case Qt.Key_Up:
+            case Qt.Key_W:
+                controller.menuUp()
+                event.accepted = true
+                return
+            case Qt.Key_Down:
+            case Qt.Key_S:
+                controller.menuDown()
+                event.accepted = true
+                return
+            case Qt.Key_Return:
+            case Qt.Key_Enter:
+                controller.menuActivate()
+                event.accepted = true
+                return
+            case Qt.Key_Escape:
+            case Qt.Key_Backspace:
+                controller.menuBack()
+                event.accepted = true
+                return
+            case Qt.Key_M:
+                controller.toggleStationMenu()
+                event.accepted = true
+                return
+            default:
+                return
+            }
+        }
+
         switch (event.key) {
         case Qt.Key_A:
             aHeld = true
@@ -87,6 +121,16 @@ Item {
         case Qt.Key_Backspace:
             controller.cancelTransfer()
             event.accepted = true
+            return
+        case Qt.Key_R:
+            controller.emergencyRepair()
+            event.accepted = true
+            return
+        case Qt.Key_M:
+            if (controller.state === "STOWED") {
+                controller.openStationMenu()
+                event.accepted = true
+            }
             return
         default:
             return
